@@ -19,7 +19,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/files/[id]"
     headers: {
       "Content-Type": inline ? file.type : "application/octet-stream",
       "Content-Disposition": contentDisposition(file.name, inline),
-      "Content-Security-Policy": "sandbox",
+      "Content-Security-Policy": "sandbox; frame-ancestors 'none'",
       "Cache-Control": "private, no-store",
     },
   });

@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import type { JobStatus } from "@/generated/prisma/enums";
-import { dayToDate, todayInIsrael } from "@/lib/dates";
+import { dateToDay, dayToDate, todayInIsrael } from "@/lib/dates";
 import { cleanFileName, MAX_FILE_BYTES, MAX_FILES_PER_JOB } from "@/lib/files";
 import { fromLegacyBackup } from "@/lib/legacy-backup";
 import { prisma } from "@/lib/prisma";
@@ -130,6 +130,7 @@ export async function deleteJob(jobId: string) {
     ...job,
     files: undefined,
     fileIds: job.files.map((f) => f.id),
+    statusSince: dateToDay(job.statusSince),
     appliedOn: job.appliedOn?.toISOString().slice(0, 10) ?? "",
     nextDate: job.nextDate?.toISOString().slice(0, 10) ?? "",
     events: job.events.map((e) => ({ kind: e.kind, status: e.status, text: e.text, createdAt: e.createdAt.toISOString() })),
