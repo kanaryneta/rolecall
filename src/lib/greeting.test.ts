@@ -11,12 +11,12 @@ describe("greeting", () => {
   });
 
   it("says hello by first name", () => {
-    expect(greetingText("new", "מיכל")).toBe("היי מיכל! אני העוזרת האישית שלך בחיפוש העבודה 👋 אפשר להתייעץ איתי על כל דבר.");
-    expect(greetingText("returning", "נטע")).toBe("היי נטע, טוב לראות אותך שוב! 👋");
+    expect(greetingText("new", "מיכל")).toBe("היי מיכל! 👋 אני העוזרת האישית שלך בחיפוש העבודה, אפשר להתייעץ איתי בכל נושא.");
+    expect(greetingText("returning", "נטע")).toBe("היי נטע 👋, טוב לראות אותך שוב!");
   });
 
   it("works without a name", () => {
-    expect(introText("")).toMatch(/^היי! אני העוזרת/);
-    expect(greetingText("returning", "")).toBe("היי, טוב לראות אותך שוב! 👋");
+    expect(introText("")).toMatch(/^היי! 👋 אני העוזרת/);
+    expect(greetingText("returning", "")).toBe("היי 👋, טוב לראות אותך שוב!");
   });
 });

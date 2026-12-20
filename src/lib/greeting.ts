@@ -16,10 +16,10 @@ export function greetingKind(sessionCreatedAt: Date, userCreatedAt: Date): Greet
 
 // The chat's first message, and the bubble for a new account.
 export function introText(name: string) {
-  return `היי${name ? ` ${name}` : ""}! אני העוזרת האישית שלך בחיפוש העבודה 👋 אפשר להתייעץ איתי על כל דבר.`;
+  return `היי${name ? ` ${name}` : ""}! 👋 אני העוזרת האישית שלך בחיפוש העבודה, אפשר להתייעץ איתי בכל נושא.`;
 }
 
 export function greetingText(kind: GreetingKind, name: string) {
   if (kind === "new") return introText(name);
-  return name ? `היי ${name}, טוב לראות אותך שוב! 👋` : "היי, טוב לראות אותך שוב! 👋";
+  return name ? `היי ${name} 👋, טוב לראות אותך שוב!` : "היי 👋, טוב לראות אותך שוב!";
 }
