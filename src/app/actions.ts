@@ -279,7 +279,7 @@ export async function saveAnswer(id: string | null, input: unknown): Promise<Act
 export async function deleteAnswer(id: string) {
   const user = await requireUser();
   const where = { id: idSchema.parse(id), userId: user.id };
-  const answer = await prisma.answer.findFirst({ where, select: { question: true, answer: true, starred: true, hidden: true, createdAt: true } });
+  const answer = await prisma.answer.findFirst({ where, select: { id: true, question: true, answer: true, starred: true, hidden: true, createdAt: true } });
   await prisma.answer.deleteMany({ where });
   refreshPages();
   return answer ? { ...answer, createdAt: answer.createdAt.toISOString() } : null;
@@ -287,13 +287,14 @@ export async function deleteAnswer(id: string) {
 
 export type AnswerSnapshot = NonNullable<Awaited<ReturnType<typeof deleteAnswer>>>;
 
-const answerSnapshot = answerSchema.extend({ starred: z.boolean(), hidden: z.boolean(), createdAt: z.iso.datetime() });
+const answerSnapshot = answerSchema.extend({ id: idSchema, starred: z.boolean(), hidden: z.boolean(), createdAt: z.iso.datetime() });
 
 // "ביטול" after deleting: the same answer, in the same place in the order.
 export async function restoreAnswer(snapshot: AnswerSnapshot) {
   const user = await requireUser();
   const { createdAt, ...data } = answerSnapshot.parse(snapshot);
-  await prisma.answer.create({ data: { ...data, createdAt: new Date(createdAt), userId: user.id } });
+  // The same id as before; skipDuplicates makes a second tap on "ביטול" harmless.
+  await prisma.answer.createMany({ data: [{ ...data, createdAt: new Date(createdAt), userId: user.id }], skipDuplicates: true });
   refreshPages();
 }
 

@@ -70,7 +70,8 @@ export function toJobView(row: JobRow): JobView {
 export async function loadTrackerData(userId: string): Promise<TrackerData> {
   const [jobs, answers, cvs, contacts, user] = await Promise.all([
     prisma.job.findMany({ where: { userId }, include: jobInclude, orderBy: { updatedAt: "desc" } }),
-    prisma.answer.findMany({ where: { userId }, orderBy: { createdAt: "asc" } }),
+    // Answers added together share a time; the id keeps their order.
+    prisma.answer.findMany({ where: { userId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
     prisma.cvVersion.findMany({ where: { userId }, include: { file: { select: fileSelect } }, orderBy: { createdAt: "asc" } }),
     prisma.contact.findMany({ where: { userId }, orderBy: { name: "asc" } }),
     prisma.user.findUnique({ where: { id: userId }, select: { weeklyGoal: true } }),
