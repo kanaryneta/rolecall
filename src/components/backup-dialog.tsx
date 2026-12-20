@@ -55,7 +55,7 @@ export function BackupDialog({ data, onClose }: { data: TrackerData; onClose: ()
           ...Object.fromEntries(BACKUP_FIELDS.map((key) => [key, job[key]])),
           events: [...job.events].reverse().map(({ kind, status, text, createdAt }) => ({ kind, status, text, createdAt })),
         })),
-        answers: data.answers.map(({ question, answer }) => ({ question, answer })),
+        answers: data.answers.map(({ question, answer, starred, hidden }) => ({ question, answer, starred, hidden })),
         cvs: data.cvs.map(({ name, forRoles, link, notes }) => ({ name, forRoles, link, notes })),
         contacts: data.contacts.map(({ name, org, kind, phone, email, notes }) => ({ name, org, kind, phone, email, notes })),
         weeklyGoal: data.weeklyGoal,

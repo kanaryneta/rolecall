@@ -18,6 +18,7 @@ import { ItemForm, type ItemKind } from "@/components/item-form";
 import { JobForm } from "@/components/job-form";
 import { JobList } from "@/components/job-list";
 import { Logo } from "@/components/logo";
+import { ReadyAnswers } from "@/components/ready-answers";
 import { Answers, Contacts, Cvs, Lessons, WeekCalendar } from "@/components/sections";
 import { Icon, StatusPill } from "@/components/ui";
 import { Attention, Numbers, WeeklyGoal } from "@/components/week-boxes";
@@ -45,7 +46,6 @@ export function Tracker({ data, account, today }: { data: TrackerData; account: 
   const { page, open } = parseView(useSearchParams());
   // True once this visit has moved between pages: "חזרה" can then go back.
   const moved = useRef(false);
-  const [answerOpen, setAnswerOpen] = useState<string | null>(null);
   const [jobForm, setJobForm] = useState<JobFormState>(null);
   const [itemForm, setItemForm] = useState<{ kind: ItemKind; id: string | null } | null>(null);
   const [backupOpen, setBackupOpen] = useState(false);
@@ -140,7 +140,6 @@ export function Tracker({ data, account, today }: { data: TrackerData; account: 
     ...found.contacts.map((c) => ({ key: `c${c.id}`, open: { type: "contact" as const, id: c.id }, title: c.name, sub: c.org || "איש קשר" })),
     ...found.jobs.map((j) => ({ key: `j${j.id}`, open: { type: "job" as const, id: j.id }, title: j.company, sub: j.role })),
   ];
-  const answer = data.answers.find((a) => a.id === answerOpen);
   const urgent = attentionItems(data.jobs, today).filter((i) => i.urgent).length;
   const openJobById = (id: string) => go("jobs", { type: "job", id });
   const editItem = (kind: ItemKind, id: string | null) => setItemForm({ kind, id });
@@ -225,17 +224,6 @@ export function Tracker({ data, account, today }: { data: TrackerData; account: 
                   ))}
               </div>
 
-              {data.answers.length > 0 && (
-                <div className="qa">
-                  <span className="lbl">תשובות מוכנות:</span>
-                  {data.answers.map((a) => (
-                    <button key={a.id} className="btn" aria-pressed={answerOpen === a.id} onClick={() => setAnswerOpen(answerOpen === a.id ? null : a.id)}>
-                      {a.question}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {answer && <div className="qa-out">{answer.answer || "עוד לא נכתבה תשובה. אפשר לכתוב אותה בעמוד \"הכנה לראיון\"."}</div>}
             </div>
           </section>
 
@@ -303,6 +291,11 @@ export function Tracker({ data, account, today }: { data: TrackerData; account: 
               ) : (
                 <JobList jobs={data.jobs} today={today} openJob={openJobById} addJob={() => setJobForm({ id: null })} />
               )}
+              <ReadyAnswers
+                answers={data.answers}
+                editAnswer={(id) => editItem("answer", id)}
+                notify={(text, undo) => setToast({ text, undo })}
+              />
             </div>
           </main>
         </>

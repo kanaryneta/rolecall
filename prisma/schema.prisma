@@ -225,6 +225,10 @@ model Answer {
   id        String   @id @default(cuid())
   question  String
   answer    String   @default("")
+  // Starred answers come first. Hidden ones aren't shown on the jobs page,
+  // but stay (on the interview-prep page, and to bring back).
+  starred   Boolean  @default(false)
+  hidden    Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

@@ -56,7 +56,7 @@ export const ITEM_KINDS = {
     title: string;
     fields: FieldSpec[];
     save: (id: string | null, input: unknown) => Promise<ActionResult>;
-    remove: (id: string) => Promise<void>;
+    remove: (id: string) => Promise<unknown>;
   }
 >;
 

@@ -275,9 +275,33 @@ export async function saveAnswer(id: string | null, input: unknown): Promise<Act
   return { ok: true };
 }
 
+// Returns what was deleted, so "ביטול" (undo) can put it back.
 export async function deleteAnswer(id: string) {
   const user = await requireUser();
-  await prisma.answer.deleteMany({ where: { id: idSchema.parse(id), userId: user.id } });
+  const where = { id: idSchema.parse(id), userId: user.id };
+  const answer = await prisma.answer.findFirst({ where, select: { question: true, answer: true, starred: true, hidden: true, createdAt: true } });
+  await prisma.answer.deleteMany({ where });
+  refreshPages();
+  return answer ? { ...answer, createdAt: answer.createdAt.toISOString() } : null;
+}
+
+export type AnswerSnapshot = NonNullable<Awaited<ReturnType<typeof deleteAnswer>>>;
+
+const answerSnapshot = answerSchema.extend({ starred: z.boolean(), hidden: z.boolean(), createdAt: z.iso.datetime() });
+
+// "ביטול" after deleting: the same answer, in the same place in the order.
+export async function restoreAnswer(snapshot: AnswerSnapshot) {
+  const user = await requireUser();
+  const { createdAt, ...data } = answerSnapshot.parse(snapshot);
+  await prisma.answer.create({ data: { ...data, createdAt: new Date(createdAt), userId: user.id } });
+  refreshPages();
+}
+
+// The star and "hide from the jobs page".
+export async function setAnswerFlags(id: string, flags: { starred?: boolean; hidden?: boolean }) {
+  const user = await requireUser();
+  const data = z.object({ starred: z.boolean().optional(), hidden: z.boolean().optional() }).strict().parse(flags);
+  await prisma.answer.updateMany({ where: { id: idSchema.parse(id), userId: user.id }, data });
   refreshPages();
 }
 

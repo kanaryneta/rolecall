@@ -51,7 +51,7 @@ describe("fromLegacyBackup", () => {
       { kind: "STATUS", status: "APPLIED", text: "סטטוס: הוגש", createdAt: "2026-12-01T08:00:00.000Z" },
       { kind: "NOTE", status: null, text: "דיברתי עם דנה", createdAt: "2026-12-05T09:00:00.000Z" },
     ]);
-    expect(result.answers).toEqual([{ question: "ספרי על עצמך", answer: "אני…" }]);
+    expect(result.answers).toEqual([{ question: "ספרי על עצמך", answer: "אני…", starred: false, hidden: false }]);
     expect(result.cvs[0].forRoles).toBe("Full Stack");
     expect(result.contacts[0].name).toBe("דנה");
     expect(result.weeklyGoal).toBe(7);

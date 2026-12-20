@@ -78,7 +78,7 @@ export async function loadTrackerData(userId: string): Promise<TrackerData> {
 
   return {
     jobs: jobs.map(toJobView),
-    answers: answers.map(({ id, question, answer }) => ({ id, question, answer })),
+    answers: answers.map(({ id, question, answer, starred, hidden }) => ({ id, question, answer, starred, hidden })),
     cvs: cvs.map(({ id, name, forRoles, link, notes, file }) => ({
       id, name, forRoles, link, notes, file: file ? toFileView(file) : null,
     })),

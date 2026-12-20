@@ -145,6 +145,16 @@ textarea.input { min-height: 90px; resize: vertical; }
 .qa .lbl { font-weight: 700; font-size: 14px; }
 .qa .btn { min-height: 38px; border-radius: 999px; font-size: 15px; font-weight: 500; }
 .btn[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); border-color: var(--acc); }
+/* Ready answers, at the bottom of the jobs page */
+.ready { margin-top: 18px; margin-bottom: 0; }
+.ready .ph { margin-bottom: 0; }
+.ready #ready-body { margin-top: 12px; }
+.ready .qa { margin-top: 0; }
+.qa .star, .qa-item .star { color: #d99a00; }
+.qa-out .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; white-space: normal; }
+.ready-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.hidden-list { margin-top: 10px; display: grid; gap: 6px; }
+.hidden-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px; background: var(--pan); border-radius: 10px; color: var(--mut); }
 .qa-out { margin-top: 10px; background: var(--card); border: 1px solid var(--line); border-inline-start: 3px solid var(--hi); border-radius: 0 12px 12px 0; padding: 14px; white-space: pre-wrap; }
 
 /* Pipeline and list */

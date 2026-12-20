@@ -92,7 +92,10 @@ export const backupJob = jobInputSchema.partial().extend({
 
 export const backupSchema = z.object({
   jobs: z.array(backupJob).max(2000).default([]),
-  answers: z.array(answerSchema).max(500).default([]),
+  answers: z
+    .array(answerSchema.extend({ starred: z.boolean().default(false), hidden: z.boolean().default(false) }))
+    .max(500)
+    .default([]),
   cvs: z.array(cvSchema).max(200).default([]),
   contacts: z.array(contactSchema).max(2000).default([]),
   weeklyGoal: goalSchema.optional(),

@@ -53,7 +53,7 @@ export type JobView = {
   events: JobEventView[]; // newest first
 };
 
-export type AnswerView = { id: string; question: string; answer: string };
+export type AnswerView = { id: string; question: string; answer: string; starred: boolean; hidden: boolean };
 export type CvView = { id: string; name: string; forRoles: string; link: string; notes: string; file: FileView | null };
 export type ContactView = {
   id: string;

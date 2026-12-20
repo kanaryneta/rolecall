@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { addCommonQuestions } from "@/app/actions";
+import { orderAnswers } from "@/lib/answers";
 import { addDays, numericDay, shortDay, weekStart, type Day } from "@/lib/dates";
 import { jobsOfContact } from "@/lib/search";
 import { cvStats, sentOn } from "@/lib/stats";
@@ -83,11 +84,15 @@ export function Answers({ data, editItem }: Pick<Props, "data" | "editItem">) {
         </div>
       </div>
       {data.answers.length === 0 ? (
-        <p className="warn">כותבים פעם אחת תשובה טובה, והיא מופיעה ככפתור מתחת לחיפוש בעמוד המשרות, כדי לשלוף אותה באמצע שיחה.</p>
+        <p className="warn">כותבים פעם אחת תשובה טובה, והיא מחכה בתחתית עמוד המשרות, תחת &quot;תשובות מוכנות&quot;, כדי לשלוף אותה באמצע שיחה.</p>
       ) : (
-        data.answers.map((a) => (
+        [...orderAnswers(data.answers).shown, ...orderAnswers(data.answers).hidden].map((a) => (
           <details key={a.id} className="qa-item">
-            <summary>{a.question}</summary>
+            <summary>
+              {a.starred && <span className="star" aria-label="מסומנת בכוכב">★ </span>}
+              {a.question}
+              {a.hidden && <span className="warn"> (מוסתרת בעמוד המשרות)</span>}
+            </summary>
             <p className={a.answer ? "" : "no"}>{a.answer || "עוד לא נכתבה תשובה"}</p>
             <button className="btn sm" onClick={() => editItem("answer", a.id)}>עריכה</button>
           </details>
