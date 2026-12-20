@@ -1,7 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { dateToDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
-import type { JobView, Source, TrackerData } from "@/lib/types";
+import type { AccountView, JobView, Source, TrackerData } from "@/lib/types";
 
 // Never the bytes: the page would carry every file.
 const fileSelect = { id: true, name: true, type: true, size: true, createdAt: true } satisfies Prisma.JobFileSelect;
@@ -84,6 +84,20 @@ export async function loadTrackerData(userId: string): Promise<TrackerData> {
     })),
     contacts: contacts.map(({ id, name, org, kind, phone, email, notes }) => ({ id, name, org, kind, phone, email, notes })),
     weeklyGoal: user?.weeklyGoal ?? 10,
+  };
+}
+
+// "החשבון שלי". A Google-only account has no password until one is set there.
+export async function loadAccount(userId: string): Promise<AccountView> {
+  const [user, credential] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true, username: true, displayUsername: true } }),
+    prisma.account.findFirst({ where: { userId, providerId: "credential", password: { not: null } }, select: { id: true } }),
+  ]);
+  return {
+    name: user?.name ?? "",
+    email: user?.email ?? "",
+    username: user?.displayUsername || user?.username || "",
+    hasPassword: Boolean(credential),
   };
 }
 

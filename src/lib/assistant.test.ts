@@ -18,7 +18,7 @@ const data: TrackerData = { jobs: [job], answers: [], cvs: [], contacts: [], wee
 
 describe("assistant", () => {
   it("knows the jobs, but never the phone or the email", () => {
-    const system = assistantSystem(data, "2026-12-20");
+    const system = assistantSystem(data, "2026-12-20", "נטע");
     expect(system).toContain('<job id="j1">');
     expect(system).toContain("company: מנדיי");
     expect(system).toContain("recruiter: דנה");
@@ -26,6 +26,13 @@ describe("assistant", () => {
     expect(system).toContain("Today is 2026-12-20");
     expect(system).not.toContain("5551234");
     expect(system).not.toContain("dana@");
+  });
+
+  it("calls the user by their first name, or by none", () => {
+    expect(assistantSystem(data, "2026-12-20", "נטע")).toContain("personal assistant of נטע");
+    const nameless = assistantSystem(data, "2026-12-20", "");
+    expect(nameless).toContain("personal assistant of the user");
+    expect(nameless).toContain("wording without gender");
   });
 
   it("accepts a suggestion only for her own job and a real status", () => {
@@ -50,9 +57,9 @@ describe("assistant", () => {
       },
     ];
     const turns = turnsForApi(messages, [job]);
-    // Starts with one of Neta's messages.
+    // Starts with one of the user's messages.
     expect(turns[0]).toEqual({ role: "user", text: "הנה מייל" });
-    expect(turns[1].text).toContain('הצעתי לעדכן את מנדיי ל"ראיונות". נטע אישרה ועודכן.');
+    expect(turns[1].text).toContain('הצעתי לעדכן את מנדיי ל"ראיונות". אושר ועודכן.');
   });
 
   it("keeps only the last turns", () => {

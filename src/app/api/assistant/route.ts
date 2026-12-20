@@ -1,8 +1,11 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { assistantSystem, chatBodySchema, parseProposal, PROPOSE_TOOL, type ChatEvent } from "@/lib/assistant";
+import { AI_LIMIT_TEXT } from "@/lib/ai-limit";
+import { takeAiCredit } from "@/lib/ai-usage";
 import { ASSISTANT_MODEL, client, errorText, FALLBACK } from "@/lib/claude";
 import { loadTrackerData } from "@/lib/data";
 import { todayInIsrael } from "@/lib/dates";
+import { firstName } from "@/lib/names";
 import { getSession } from "@/lib/session";
 
 // The assistant's chat. POST /api/assistant with the conversation so far
@@ -23,10 +26,15 @@ export async function POST(request: Request) {
   if (!session) return new Response("Unauthorized", { status: 401 });
   const body = chatBodySchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return new Response("Bad request", { status: 400 });
+  // Over the daily limit: the answer is one line in the chat, not an error.
+  if (!(await takeAiCredit(session.user))) {
+    const event: ChatEvent = { t: "error", v: AI_LIMIT_TEXT };
+    return new Response(`${JSON.stringify({ t: "seen" })}\n${JSON.stringify(event)}\n`, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" } });
+  }
 
   const data = await loadTrackerData(session.user.id);
   const jobIds = data.jobs.map((j) => j.id);
-  const system = assistantSystem(data, todayInIsrael());
+  const system = assistantSystem(data, todayInIsrael(), firstName(session.user.name));
   const messages: Anthropic.Beta.BetaMessageParam[] = body.data.messages.map((m) => ({ role: m.role, content: m.text }));
 
   const encoder = new TextEncoder();
@@ -67,7 +75,7 @@ export async function POST(request: Request) {
               type: "tool_result",
               tool_use_id: block.id,
               content: proposal
-                ? "Shown to Neta as a suggestion with an approve button. She hasn't decided yet."
+                ? "Shown to the user as a suggestion with an approve button. They haven't decided yet."
                 : "Invalid: use a job id from <job id=...> and one of the statuses.",
               is_error: !proposal,
             });

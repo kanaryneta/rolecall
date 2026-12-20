@@ -20,9 +20,9 @@ const STORAGE_KEY = "assistant-chat-v1";
 const KEEP = 60;
 const INTRO_KEY = "assistant-intro-seen";
 
-// Neta's wording. In the bubble by the button on the first visit, and as the
-// chat's first message.
-const GREETING = "היי! אני העוזרת האישית שלך בחיפוש העבודה 👋 אפשר להתייעץ איתי על כל דבר";
+// Neta's wording, with the user's first name. In the bubble by the button on
+// the first visit, and as the chat's first message.
+const greeting = (name: string) => `היי${name ? ` ${name}` : ""}! אני העוזרת האישית שלך בחיפוש העבודה 👋 אפשר להתייעץ איתי על כל דבר`;
 
 const STARTERS = [
   "קיבלתי מייל ממגייסת, אדביק אותו",
@@ -32,7 +32,7 @@ const STARTERS = [
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 
-export function Assistant({ jobs }: { jobs: JobView[] }) {
+export function Assistant({ jobs, firstName }: { jobs: JobView[]; firstName: string }) {
   const [open, setOpen] = useState(false);
   const [intro, setIntro] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -243,7 +243,7 @@ export function Assistant({ jobs }: { jobs: JobView[] }) {
               setOpen(true);
             }}
           >
-            {GREETING}
+            {greeting(firstName)}
           </button>
           <button className="x" aria-label="סגירה" onClick={() => setIntro(false)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
@@ -284,7 +284,7 @@ export function Assistant({ jobs }: { jobs: JobView[] }) {
         </header>
 
         <div className="log" ref={logRef}>
-          <div className="msg bot">{GREETING}</div>
+          <div className="msg bot">{greeting(firstName)}</div>
           {messages.length === 0 && (
             <div className="starters">
               {STARTERS.map((s, i) =>

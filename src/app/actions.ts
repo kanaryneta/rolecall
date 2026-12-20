@@ -1,10 +1,13 @@
 "use server";
 
+import { headers } from "next/headers";
 import { z } from "zod";
 import type { JobStatus } from "@/generated/prisma/enums";
+import { auth } from "@/lib/auth";
 import { dateToDay, dayToDate, todayInIsrael } from "@/lib/dates";
 import { cleanFileName, cvNameFromFile, MAX_FILE_BYTES, MAX_FILES_PER_JOB } from "@/lib/files";
 import { fromLegacyBackup } from "@/lib/legacy-backup";
+import { authErrorText, MIN_PASSWORD } from "@/lib/login";
 import { prisma } from "@/lib/prisma";
 import { refreshPages } from "@/lib/refresh-pages";
 import { requireUser } from "@/lib/session";
@@ -374,4 +377,22 @@ export async function importBackup(json: string): Promise<ActionResult<{ count: 
 
   refreshPages();
   return { ok: true, count: jobs.length + answers.length + cvs.length + contacts.length };
+}
+
+// "החשבון שלי": a first password for an account that signed up with Google,
+// so it can also sign in with a username or email. Better Auth allows this
+// only from the server (setPassword); changing an existing password is done
+// in the browser with the current one (authClient.changePassword).
+export async function setFirstPassword(password: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireUser();
+  const parsed = z.string().min(MIN_PASSWORD).max(128).safeParse(password);
+  if (!parsed.success) return { ok: false, error: authErrorText({ code: "PASSWORD_TOO_SHORT" }) };
+  try {
+    await auth.api.setPassword({ body: { newPassword: parsed.data }, headers: await headers() });
+  } catch (error) {
+    const body = (error as { body?: { code?: string } }).body;
+    return { ok: false, error: authErrorText({ code: body?.code }) };
+  }
+  refreshPages();
+  return { ok: true };
 }

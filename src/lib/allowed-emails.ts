@@ -1,9 +1,6 @@
-// Who may open a new account. Google's "Testing" mode limits sign-in to its
-// test users today, but that is one click away in Google Cloud; this list is
-// the app's own lock, so strangers can never use (and pay for) the Claude
-// analyses or storage. ALLOWED_EMAILS: comma-separated, case doesn't matter.
-// Missing or empty: no new accounts at all. People who already have an
-// account sign in as usual either way.
+// ALLOWED_EMAILS: the people whose use of Claude has no daily limit (Neta and
+// whoever she adds). Anyone can sign up since 22.12.2026; everyone else gets
+// the daily limit in src/lib/ai-limit.ts. Comma-separated, case doesn't matter.
 export function parseAllowedEmails(value: string | undefined) {
   return (value ?? "")
     .split(",")

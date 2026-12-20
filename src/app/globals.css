@@ -460,13 +460,45 @@ dialog.dlg form > .foot:last-child {
 }
 @media (prefers-reduced-motion: reduce) { .face .eyes, .asst, .asst .dots span { animation: none; } }
 
-/* Landing (signed out) */
-.landing { min-height: 100svh; display: grid; align-content: center; gap: 28px; }
-.landing h1 { font-size: clamp(40px, 7vw, 72px); }
-.landing p { font-size: 20px; color: var(--mut); max-width: 40ch; }
-.landing ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-.landing li { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
-.landing li b { display: block; font-size: 18px; margin-bottom: 4px; }
+/* Signed out: sign in, sign up, forgot and reset password
+   (src/components/auth-forms.tsx). Like Semel: the logo on top, one white
+   card, a list of checks under it. One narrow column, also on a computer. */
+.auth { min-height: 100svh; display: grid; place-items: center; }
+.auth-col { width: min(440px, 100%); display: grid; gap: 18px; }
+.auth-head { display: grid; justify-items: center; gap: 6px; text-align: center; margin-bottom: 6px; }
+.auth-head .auth-logo { width: 72px; height: 72px; margin-bottom: 6px; box-shadow: 0 6px 18px color-mix(in srgb, var(--acc) 25%, transparent); border-radius: 18px; }
+.auth-head h1 { font-size: 30px; }
+.auth-head p { color: var(--mut); }
+.auth-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: clamp(20px, 5vw, 32px); display: grid; gap: 14px; }
+.auth-card h2 { font-size: 24px; }
+.auth-form { display: grid; gap: 14px; }
+.auth-form .label { font-size: 15px; font-weight: 700; color: var(--ink); }
+.auth-form .input { min-height: 50px; font-size: 17px; }
+.auth-form .hint { font-size: 13px; font-weight: 400; color: var(--mut); }
+.auth-text { color: var(--mut); }
+.auth-wide { width: 100%; min-height: 50px; font-size: 17px; }
+.auth-hello { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 20px; }
+.auth-pass { display: grid; }
+.auth-forgot { justify-self: start; margin-top: 6px; font-size: 14px; }
+.check { display: flex; align-items: center; gap: 10px; font-size: 15px; cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: var(--hi); flex: none; }
+.auth-err { color: var(--err); font-size: 15px; }
+.auth-ok { color: var(--ok); font-size: 15px; }
+.auth-msg { background: var(--note); border-radius: 10px; padding: 10px 12px; font-size: 15px; }
+.auth-or { display: flex; align-items: center; gap: 12px; color: var(--mut); font-size: 14px; }
+.auth-or::before, .auth-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.auth-google { width: 100%; min-height: 50px; gap: 10px; font-size: 16px; }
+.auth-switch { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; text-align: center; }
+.auth-checks { display: grid; gap: 10px; padding: 4px 6px; color: var(--mut); }
+.auth-checks li { display: flex; gap: 10px; align-items: baseline; }
+.auth-checks li::before { content: "✓"; color: var(--ok); font-weight: 800; font-size: 18px; flex: none; }
+/* A button that looks like a link (no page to go to, so not an <a>). */
+.link { background: none; border: 0; padding: 0; color: var(--hi); text-decoration: underline; font: inherit; font-weight: 700; cursor: pointer; }
+.auth-switch .link, .auth-switch a { font-weight: 700; }
+/* "החשבון שלי": two forms one under the other; their buttons don't stick. */
+.account .auth-form + .auth-form { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+dialog.dlg .account form { padding: 0; }
+dialog.dlg .account form > .foot:last-child { position: static; padding: 0; margin: 4px 0 0; background: none; border: 0; }
 
 footer.band { color: var(--mut); font-size: 14px; border-top: 1px solid var(--line); }
 kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 13px; }

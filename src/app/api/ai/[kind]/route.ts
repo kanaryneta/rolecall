@@ -1,6 +1,8 @@
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { fillPrompt, MAIL_TYPES, mailPrompt, prepPrompt, researchPrompt, splitWebsite, type MailType } from "@/lib/ai-prompts";
+import { AI_LIMIT_TEXT } from "@/lib/ai-limit";
+import { takeAiCredit } from "@/lib/ai-usage";
 import { loadJob } from "@/lib/data";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
@@ -14,7 +16,8 @@ import type { Source } from "@/lib/types";
 // it word by word. prep and research are saved on the job when done.
 //
 // Each call costs money on the ANTHROPIC_API_KEY account, so only signed-in
-// users (and sign-up is limited to ALLOWED_EMAILS) can call it.
+// users can call it, and users who are not on ALLOWED_EMAILS have a daily
+// limit (src/lib/ai-limit.ts).
 
 // Research with web search can take a minute or more.
 export const maxDuration = 300;
@@ -45,6 +48,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/ai/[kind]">
   const { kind } = await ctx.params;
   const body = bodySchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return new Response("Bad request", { status: 400 });
+  if (!(await takeAiCredit(session.user))) return Response.json({ error: AI_LIMIT_TEXT }, { status: 429 });
 
   try {
     if (kind === "fill") {

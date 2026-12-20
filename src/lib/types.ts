@@ -73,6 +73,14 @@ export type TrackerData = {
   weeklyGoal: number;
 };
 
+// "החשבון שלי": who is signed in, and whether they can sign in with a password.
+export type AccountView = {
+  name: string;
+  email: string;
+  username: string;
+  hasPassword: boolean;
+};
+
 // The fields a person edits in the job form.
 export type JobInputFields = Pick<
   JobView,

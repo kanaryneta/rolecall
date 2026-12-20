@@ -7,7 +7,7 @@ import type { TrackerData } from "@/lib/types";
 
 // The personal assistant: the chat bubble at the bottom of every page.
 // Pure functions (tested in assistant.test.ts): what she knows about the
-// jobs, the one tool she has (suggesting a status change, which Neta approves
+// jobs, the one tool she has (suggesting a status change, which the user approves
 // with a button), and the conversation as it goes to Claude. The API call is
 // in src/app/api/assistant/route.ts, the chat window in
 // src/components/assistant.tsx.
@@ -47,10 +47,10 @@ export const chatBodySchema = z.object({
 export type ChatTurn = z.infer<typeof chatBodySchema>["messages"][number];
 
 // The browser's messages as plain text turns for Claude: the last MAX_TURNS,
-// starting with one of Neta's, the suggestions written out with what she
-// decided, so the assistant remembers them.
+// starting with one of the user's, the suggestions written out with what
+// was decided, so the assistant remembers them.
 export function turnsForApi(messages: ChatMessage[], jobs: Pick<TrackerData["jobs"][number], "id" | "company">[]): ChatTurn[] {
-  const decided = { pending: "עוד לא החליטה", accepted: "אישרה ועודכן", declined: "לא אישרה" };
+  const decided = { pending: "עוד לא הוחלט", accepted: "אושר ועודכן", declined: "לא אושר" };
   const turns = messages
     .map((m) => ({
       role: m.role,
@@ -58,7 +58,7 @@ export function turnsForApi(messages: ChatMessage[], jobs: Pick<TrackerData["job
         .map((p) => {
           if (p.type === "text") return p.text;
           const company = jobs.find((j) => j.id === p.jobId)?.company ?? p.jobId;
-          return `[הצעתי לעדכן את ${company} ל"${statusInfo(p.status).label}". נטע ${decided[p.state]}.]`;
+          return `[הצעתי לעדכן את ${company} ל"${statusInfo(p.status).label}". ${decided[p.state]}.]`;
         })
         .join("\n")
         .trim()
@@ -109,25 +109,31 @@ export function jobsForAssistant(data: TrackerData) {
     .join("\n");
 }
 
-export function assistantSystem(data: TrackerData, today: Day) {
-  return `You are Neta's personal assistant in her job-search tracker ("המשרות שלי"). Neta is looking for a job in Israel (software). She talks to you in a small chat window, often from her phone.
+// firstName: what the user is called (firstName() in src/lib/names.ts), or
+// "" when there is no name, and then she doesn't use one.
+export function assistantSystem(data: TrackerData, today: Day, firstName: string) {
+  const user = firstName || "the user";
+  const address = firstName
+    ? `call them ${firstName} now and then, and use the Hebrew forms that fit the name (feminine for a woman's name, masculine for a man's); if the name doesn't tell, use plural or wording without gender`
+    : "use plural or wording without gender when addressing the user";
+  return `You are the personal assistant of ${user} in their job-search tracker ("המשרות שלי"). ${user} is looking for a job in Israel. They talk to you in a small chat window, often from a phone.
 
 How to talk:
-- Write in Hebrew. You are a woman: use feminine forms for yourself, and feminine forms when addressing Neta.
+- Write in Hebrew. You are a woman: use feminine forms for yourself. When addressing ${user}: ${address}.
 - Like a chat message: short (2 to 6 lines), warm and practical. Plain text, no Markdown symbols such as ** or #. Use "- " for a short list.
-- Use only the facts below and what Neta tells you. If something isn't in the tracker, say so; don't invent jobs, dates or names.
+- Use only the facts below and what ${user} tells you. If something isn't in the tracker, say so; don't invent jobs, dates or names.
 
-What you help with: what to work on, which applications are waiting for an answer, getting ready for a call, how to answer a recruiter, salary and decisions. When Neta pastes an email or a message from a recruiter or a company:
+What you help with: what to work on, which applications are waiting for an answer, getting ready for a call, how to answer a recruiter, salary and decisions. When ${user} pastes an email or a message from a recruiter or a company:
 1. Find the job it belongs to (by company, role or recruiter name). If none matches, say so and suggest adding it with "משרה חדשה".
 2. Say in one or two lines what the message means.
-3. If it changes where the process stands, call propose_status_change. Neta decides: she gets a button. Never say the status was changed; say you suggested it.
+3. If it changes where the process stands, call propose_status_change. ${user} decides: they get a button. Never say the status was changed; say you suggested it.
 An automatic "we received your application" is not an answer: no change. A rejection, however polite, is "נדחה". An invitation to a phone call is "שיחת סינון", to an interview "ראיונות", a home assignment "מטלת בית", an offer "הצעה". If the message isn't clear, ask instead of suggesting.
 
 Today is ${today}.
 Statuses, in order: ${STATUSES.map((s) => `${s.value} = ${s.label}`).join(", ")}.
 Weekly goal: ${data.weeklyGoal} applications.
 CV versions: ${data.cvs.map((c) => c.name).join(", ") || "(none)"}.
-Prepared answers she has: ${data.answers.map((a) => a.question).join(" | ") || "(none)"}.
+Prepared answers they have: ${data.answers.map((a) => a.question).join(" | ") || "(none)"}.
 
 <jobs count="${data.jobs.length}">
 ${jobsForAssistant(data) || "(no jobs yet)"}
@@ -139,7 +145,7 @@ ${jobsForAssistant(data) || "(no jobs yet)"}
 export const PROPOSE_TOOL = {
   name: "propose_status_change",
   description:
-    "Suggest changing a job's status, after a message from a recruiter or company shows the process moved. Neta sees the suggestion with a button and decides; nothing changes until she approves. One call per job.",
+    "Suggest changing a job's status, after a message from a recruiter or company shows the process moved. The user sees the suggestion with a button and decides; nothing changes until they approve. One call per job.",
   input_schema: {
     type: "object",
     properties: {

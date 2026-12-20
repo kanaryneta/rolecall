@@ -6,9 +6,11 @@ import { deleteJob, restoreJob } from "@/app/actions";
 import { attentionItems } from "@/lib/attention";
 import type { Day } from "@/lib/dates";
 import { jobsOfContact, phoneDigits, quickSearch } from "@/lib/search";
-import type { JobInputFields, TrackerData } from "@/lib/types";
+import { firstName } from "@/lib/names";
+import type { AccountView, JobInputFields, TrackerData } from "@/lib/types";
 import { parseView, viewUrl, type Open, type Page } from "@/lib/view";
 import { Assistant } from "@/components/assistant";
+import { AccountDialog } from "@/components/account-dialog";
 import { SignOutButton } from "@/components/auth-buttons";
 import { BackupDialog } from "@/components/backup-dialog";
 import { CheatCard } from "@/components/cheat-card";
@@ -38,7 +40,7 @@ const NAV: { page: Page; label: string; short?: string; icon: Parameters<typeof 
 
 type JobFormState = { id: string | null; preset?: Partial<JobInputFields> } | null;
 
-export function Tracker({ data, today }: { data: TrackerData; today: Day }) {
+export function Tracker({ data, account, today }: { data: TrackerData; account: AccountView; today: Day }) {
   const [query, setQuery] = useState("");
   const { page, open } = parseView(useSearchParams());
   // True once this visit has moved between pages: "חזרה" can then go back.
@@ -47,6 +49,7 @@ export function Tracker({ data, today }: { data: TrackerData; today: Day }) {
   const [jobForm, setJobForm] = useState<JobFormState>(null);
   const [itemForm, setItemForm] = useState<{ kind: ItemKind; id: string | null } | null>(null);
   const [backupOpen, setBackupOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const [, startTransition] = useTransition();
   const ai = useAiStream();
@@ -175,6 +178,7 @@ export function Tracker({ data, today }: { data: TrackerData; today: Day }) {
             <button className="btn pri" onClick={() => setJobForm({ id: null })}><Icon name="plus" /> משרה חדשה</button>
             <span className="wide-only">
               <button className="btn" onClick={() => setBackupOpen(true)}>ייצוא לאקסל</button>
+              <button className="btn gh" onClick={() => setAccountOpen(true)}>החשבון שלי</button>
               <SignOutButton />
             </span>
           </div>
@@ -341,6 +345,7 @@ export function Tracker({ data, today }: { data: TrackerData; today: Day }) {
           {/* On a phone the header keeps only "משרה חדשה"; these two live here. */}
           <div className="phone-only">
             <button className="btn" onClick={() => setBackupOpen(true)}>ייצוא לאקסל</button>
+            <button className="btn gh" onClick={() => setAccountOpen(true)}>החשבון שלי</button>
             <SignOutButton />
           </div>
           הכול נשמר אוטומטית בחשבון שלך ומסתנכרן בין המחשב לטלפון. טיפ: אחרי כל שיחה לכתוב סיכום קצר בציר הזמן של המשרה. הוא יחכה לך בשיחה הבאה.
@@ -363,7 +368,8 @@ export function Tracker({ data, today }: { data: TrackerData; today: Day }) {
       )}
       {itemForm && <ItemForm kind={itemForm.kind} item={itemData} onClose={() => setItemForm(null)} />}
       {backupOpen && <BackupDialog data={data} onClose={() => setBackupOpen(false)} />}
-      <Assistant jobs={data.jobs} />
+      {accountOpen && <AccountDialog account={account} onClose={() => setAccountOpen(false)} />}
+      <Assistant jobs={data.jobs} firstName={firstName(account.name)} />
 
       {toast && (
         <div className="toast" role="status">

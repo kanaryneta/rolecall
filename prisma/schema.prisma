@@ -13,14 +13,21 @@ datasource db {
   provider = "postgresql"
 }
 
-// ---------- Better Auth (sign in with Google) ----------
+// ---------- Better Auth (username or email and password, or Google) ----------
 
 model User {
   id            String   @id @default(cuid())
   email         String   @unique
+  // Full name, as typed at sign-up (or from Google). The assistant calls her
+  // by the first word (firstName in src/lib/names.ts).
   name          String
   emailVerified Boolean  @default(false)
   image         String?
+  // Better Auth's username plugin: the name to sign in with, saved in lower
+  // case; displayUsername keeps it as typed. Empty for a Google-only account
+  // until one is chosen in "החשבון שלי".
+  username        String? @unique
+  displayUsername String?
   // "יעד שבועי": how many applications to send each week (Sunday to Saturday).
   weeklyGoal    Int      @default(10)
   createdAt     DateTime @default(now())
@@ -33,6 +40,7 @@ model User {
   cvVersions CvVersion[]
   contacts   Contact[]
   files      JobFile[]
+  aiUsage    AiUsage[]
 }
 
 model Session {
@@ -79,6 +87,28 @@ model Verification {
   updatedAt  DateTime @updatedAt
 
   @@index([identifier])
+}
+
+// Better Auth's rate limit (rateLimit.storage "database" in src/lib/auth.ts):
+// one row per address and path, e.g. sign-in attempts. In the database and
+// not in memory, because every Vercel instance has its own memory.
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+}
+
+// How many times a user called Claude on a given day (Israel time), for the
+// daily limit of users who are not on ALLOWED_EMAILS (src/lib/ai-limit.ts).
+model AiUsage {
+  day   DateTime @db.Date
+  count Int      @default(0)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
 }
 
 // ---------- The job hunt ----------
