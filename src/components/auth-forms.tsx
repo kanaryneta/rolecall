@@ -162,7 +162,12 @@ export function SignInPage() {
       <AuthShell>
         <h2>לבדוק את המייל</h2>
         <p className="auth-text">{sent}</p>
-        <p className="warn">לא הגיע? כדאי לבדוק בספאם. הקישור תקף לשעה.</p>
+        {/* The site's emails often land in spam (a new Gmail account and a
+            vercel.app link), so this is a highlighted box, not a grey line. */}
+        <p className="auth-msg">
+          <b>לא רואים את המייל?</b> כדאי לבדוק בתיקיית הספאם. אם הוא שם, לסמן &quot;לא ספאם&quot;, וככה המיילים הבאים יגיעו לתיבה הרגילה.
+        </p>
+        <p className="warn">הקישור תקף לשעה.</p>
         <button className="btn pri auth-wide" onClick={() => go("signin")}>חזרה לכניסה</button>
       </AuthShell>
     );
