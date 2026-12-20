@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { acceptProposal } from "@/app/actions";
 import { turnsForApi, type ChatEvent, type ChatMessage, type ChatPart } from "@/lib/assistant";
+import { greetingText, introText, type Greet } from "@/lib/greeting";
 import type { JobView } from "@/lib/types";
 import { AssistantFace } from "@/components/assistant-face";
 import { StatusPill } from "@/components/ui";
@@ -18,11 +19,9 @@ import { StatusPill } from "@/components/ui";
 
 const STORAGE_KEY = "assistant-chat-v1";
 const KEEP = 60;
-const INTRO_KEY = "assistant-intro-seen";
+// The sign-in (session) the bubble last said hello for, on this device.
+const GREETED_KEY = "assistant-greeted-session";
 
-// Neta's wording, with the user's first name. In the bubble by the button on
-// the first visit, and as the chat's first message.
-const greeting = (name: string) => `היי${name ? ` ${name}` : ""}! אני העוזרת האישית שלך בחיפוש העבודה 👋 אפשר להתייעץ איתי על כל דבר`;
 
 const STARTERS = [
   "קיבלתי מייל ממגייסת, אדביק אותו",
@@ -32,7 +31,7 @@ const STARTERS = [
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 
-export function Assistant({ jobs, firstName }: { jobs: JobView[]; firstName: string }) {
+export function Assistant({ jobs, firstName, greet }: { jobs: JobView[]; firstName: string; greet: Greet }) {
   const [open, setOpen] = useState(false);
   const [intro, setIntro] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -65,20 +64,20 @@ export function Assistant({ jobs, firstName }: { jobs: JobView[]; firstName: str
     } catch {}
   }, [messages, restored]);
 
-  // The first visit on this device: she says hello by the button for a few
-  // seconds, once. Opening the chat also counts as having met her.
+  // After every sign-in (a new session), she says hello by the button for a
+  // few seconds (src/lib/greeting.ts). Not on every visit.
   useEffect(() => {
     try {
-      if (localStorage.getItem(INTRO_KEY)) return;
+      if (localStorage.getItem(GREETED_KEY) === greet.sessionId) return;
     } catch {
       return;
     }
-    // Marked as seen only once it shows: leaving within the first moment
+    // Marked as greeted only once it shows: leaving within the first moment
     // doesn't use it up.
     const show = setTimeout(() => {
       setIntro(true);
       try {
-        localStorage.setItem(INTRO_KEY, "1");
+        localStorage.setItem(GREETED_KEY, greet.sessionId);
       } catch {}
     }, 1500);
     const hide = setTimeout(() => setIntro(false), 1500 + 8000);
@@ -86,7 +85,7 @@ export function Assistant({ jobs, firstName }: { jobs: JobView[]; firstName: str
       clearTimeout(show);
       clearTimeout(hide);
     };
-  }, []);
+  }, [greet.sessionId]);
 
   // Down to the newest message, while she writes too.
   useEffect(() => {
@@ -243,7 +242,7 @@ export function Assistant({ jobs, firstName }: { jobs: JobView[]; firstName: str
               setOpen(true);
             }}
           >
-            {greeting(firstName)}
+            {greetingText(greet.kind, firstName)}
           </button>
           <button className="x" aria-label="סגירה" onClick={() => setIntro(false)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
@@ -284,7 +283,7 @@ export function Assistant({ jobs, firstName }: { jobs: JobView[]; firstName: str
         </header>
 
         <div className="log" ref={logRef}>
-          <div className="msg bot">{greeting(firstName)}</div>
+          <div className="msg bot">{introText(firstName)}</div>
           {messages.length === 0 && (
             <div className="starters">
               {STARTERS.map((s, i) =>

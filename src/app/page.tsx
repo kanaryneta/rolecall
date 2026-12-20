@@ -3,6 +3,7 @@ import { SignInPage } from "@/components/auth-forms";
 import { Tracker } from "@/components/tracker";
 import { loadAccount, loadTrackerData } from "@/lib/data";
 import { todayInIsrael } from "@/lib/dates";
+import { greetingKind } from "@/lib/greeting";
 import { getSession } from "@/lib/session";
 
 export default function Home() {
@@ -22,7 +23,12 @@ async function HomeContent() {
     const [data, account] = await Promise.all([loadTrackerData(session.user.id), loadAccount(session.user.id)]);
     // "Today" comes from the server, in Israel time, so the server's render and
     // the browser's agree.
-    return <Tracker data={data} account={account} today={todayInIsrael()} />;
+    // A new session is a new sign-in: the assistant says hello once for it.
+    const greet = {
+      sessionId: session.session.id,
+      kind: greetingKind(new Date(session.session.createdAt), new Date(session.user.createdAt)),
+    };
+    return <Tracker data={data} account={account} greet={greet} today={todayInIsrael()} />;
   }
 
   return <SignInPage />;

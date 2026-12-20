@@ -6,6 +6,7 @@ import { deleteJob, restoreJob } from "@/app/actions";
 import { attentionItems } from "@/lib/attention";
 import type { Day } from "@/lib/dates";
 import { jobsOfContact, phoneDigits, quickSearch } from "@/lib/search";
+import type { Greet } from "@/lib/greeting";
 import { firstName } from "@/lib/names";
 import type { AccountView, JobInputFields, TrackerData } from "@/lib/types";
 import { parseView, viewUrl, type Open, type Page } from "@/lib/view";
@@ -41,7 +42,7 @@ const NAV: { page: Page; label: string; short?: string; icon: Parameters<typeof 
 
 type JobFormState = { id: string | null; preset?: Partial<JobInputFields> } | null;
 
-export function Tracker({ data, account, today }: { data: TrackerData; account: AccountView; today: Day }) {
+export function Tracker({ data, account, greet, today }: { data: TrackerData; account: AccountView; greet: Greet; today: Day }) {
   const [query, setQuery] = useState("");
   const { page, open } = parseView(useSearchParams());
   // True once this visit has moved between pages: "חזרה" can then go back.
@@ -362,7 +363,7 @@ export function Tracker({ data, account, today }: { data: TrackerData; account: 
       {itemForm && <ItemForm kind={itemForm.kind} item={itemData} onClose={() => setItemForm(null)} />}
       {backupOpen && <BackupDialog data={data} onClose={() => setBackupOpen(false)} />}
       {accountOpen && <AccountDialog account={account} onClose={() => setAccountOpen(false)} />}
-      <Assistant jobs={data.jobs} firstName={firstName(account.name)} />
+      <Assistant jobs={data.jobs} firstName={firstName(account.name)} greet={greet} />
 
       {toast && (
         <div className="toast" role="status">
