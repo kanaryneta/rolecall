@@ -1,10 +1,13 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { deleteJob, restoreJob } from "@/app/actions";
+import { attentionItems } from "@/lib/attention";
 import type { Day } from "@/lib/dates";
 import { jobsOfContact, phoneDigits, quickSearch } from "@/lib/search";
 import type { JobInputFields, TrackerData } from "@/lib/types";
+import { parseView, viewUrl, type Open, type Page } from "@/lib/view";
 import { SignOutButton } from "@/components/auth-buttons";
 import { BackupDialog } from "@/components/backup-dialog";
 import { CheatCard } from "@/components/cheat-card";
@@ -12,21 +15,33 @@ import { ItemForm, type ItemKind } from "@/components/item-form";
 import { JobForm } from "@/components/job-form";
 import { JobList } from "@/components/job-list";
 import { Logo } from "@/components/logo";
-import { SidePanel } from "@/components/side-panel";
-import { Toolbox } from "@/components/toolbox";
+import { Answers, Contacts, Cvs, Lessons, WeekCalendar } from "@/components/sections";
 import { Icon, StatusPill } from "@/components/ui";
+import { Attention, Numbers, WeeklyGoal } from "@/components/week-boxes";
 import { useAiStream } from "@/components/use-ai-stream";
 
-// The signed-in home page. The data comes from the server (src/lib/data.ts);
-// every change goes through a Server Action (src/app/actions.ts), after which
-// the server sends the page again with fresh data.
+// The signed-in site: five pages (משרות, השבוע, קו״ח, הכנה לראיון, אנשי
+// קשר) under one menu, at the top on a computer and at the bottom on a phone.
+// The data comes from the server once (src/lib/data.ts), so moving between
+// pages is instant: the page and the open card are kept in the address
+// (src/lib/view.ts). Every change goes through a Server Action
+// (src/app/actions.ts), after which the server sends fresh data.
 
-type Open = { type: "job"; id: string } | { type: "contact"; id: string } | null;
+const NAV: { page: Page; label: string; short?: string; icon: Parameters<typeof Icon>[0]["name"] }[] = [
+  { page: "jobs", label: "משרות", icon: "briefcase" },
+  { page: "week", label: "השבוע", icon: "calendar" },
+  { page: "cv", label: "קו״ח", icon: "file" },
+  { page: "prep", label: "הכנה לראיון", short: "הכנה", icon: "chat" },
+  { page: "contacts", label: "אנשי קשר", short: "אנשים", icon: "users" },
+];
+
 type JobFormState = { id: string | null; preset?: Partial<JobInputFields> } | null;
 
 export function Tracker({ data, today }: { data: TrackerData; today: Day }) {
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState<Open>(null);
+  const { page, open } = parseView(useSearchParams());
+  // True once this visit has moved between pages: "חזרה" can then go back.
+  const moved = useRef(false);
   const [answerOpen, setAnswerOpen] = useState<string | null>(null);
   const [jobForm, setJobForm] = useState<JobFormState>(null);
   const [itemForm, setItemForm] = useState<{ kind: ItemKind; id: string | null } | null>(null);
@@ -47,8 +62,15 @@ export function Tracker({ data, today }: { data: TrackerData; today: Day }) {
       const typing = e.target instanceof HTMLElement && e.target.closest("input, textarea, select, dialog");
       if (e.key === "/" && !typing) {
         e.preventDefault();
-        searchRef.current?.focus();
-        searchRef.current?.select();
+        // From another page: to the jobs page first, then the search.
+        if (!searchRef.current) {
+          window.history.pushState(null, "", "/");
+          moved.current = true;
+        }
+        setTimeout(() => {
+          searchRef.current?.focus();
+          searchRef.current?.select();
+        }, 50);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -71,9 +93,23 @@ export function Tracker({ data, today }: { data: TrackerData; today: Day }) {
     });
   }, [scrollRequest]);
 
-  function show(next: Open, scroll = true) {
-    setOpen(next);
-    if (scroll) setScrollRequest((n) => n + 1);
+  // Another page, or a card: a new entry in the browser's history.
+  function go(next: Page, card: Open = null) {
+    window.history.pushState(null, "", viewUrl(next, card));
+    moved.current = true;
+    if (card) setScrollRequest((n) => n + 1);
+    else window.scrollTo({ top: 0 });
+  }
+  // From the search, the card changes as she types: no history entries.
+  function setOpen(card: Open) {
+    window.history.replaceState(null, "", viewUrl("jobs", card));
+  }
+  function back() {
+    if (query) {
+      setQuery("");
+      setOpen(null);
+    } else if (moved.current) window.history.back();
+    else go("jobs");
   }
 
   // Typing in the search opens the best match: the only job found, or the
@@ -90,6 +126,7 @@ export function Tracker({ data, today }: { data: TrackerData; today: Day }) {
   function removeJob(id: string, company: string) {
     startTransition(async () => {
       const snapshot = await deleteJob(id);
+      setQuery("");
       setOpen(null);
       if (snapshot) setToast({ text: `המשרה ב${company} נמחקה`, undo: () => startTransition(() => restoreJob(snapshot)) });
     });
@@ -100,6 +137,9 @@ export function Tracker({ data, today }: { data: TrackerData; today: Day }) {
     ...found.jobs.map((j) => ({ key: `j${j.id}`, open: { type: "job" as const, id: j.id }, title: j.company, sub: j.role })),
   ];
   const answer = data.answers.find((a) => a.id === answerOpen);
+  const urgent = attentionItems(data.jobs, today).filter((i) => i.urgent).length;
+  const openJobById = (id: string) => go("jobs", { type: "job", id });
+  const editItem = (kind: ItemKind, id: string | null) => setItemForm({ kind, id });
   const itemData =
     itemForm?.id == null
       ? null
@@ -110,139 +150,198 @@ export function Tracker({ data, today }: { data: TrackerData; today: Day }) {
       <header className="band top">
         <div className="wrap">
           <h1><Logo /> המשרות שלי</h1>
+          <nav className="nav" aria-label="עמודים">
+            {NAV.map((n) => (
+              <a
+                key={n.page}
+                href={viewUrl(n.page)}
+                aria-current={page === n.page && !(n.page === "jobs" && open) ? "page" : undefined}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                  e.preventDefault();
+                  if (n.page === "jobs") setQuery("");
+                  go(n.page);
+                }}
+              >
+                <Icon name={n.icon} />
+                <span className="long">{n.label}</span>
+                <span className="short">{n.short ?? n.label}</span>
+                {n.page === "week" && urgent > 0 && <b className="count" aria-label={`${urgent} דורשים טיפול`}>{urgent}</b>}
+              </a>
+            ))}
+          </nav>
           <div className="acts">
             <button className="btn pri" onClick={() => setJobForm({ id: null })}><Icon name="plus" /> משרה חדשה</button>
-            <button className="btn" onClick={() => setBackupOpen(true)}>ייצוא לאקסל</button>
-            <SignOutButton />
+            <span className="wide-only">
+              <button className="btn" onClick={() => setBackupOpen(true)}>ייצוא לאקסל</button>
+              <SignOutButton />
+            </span>
           </div>
         </div>
       </header>
 
-      <section className="band call" aria-labelledby="call-title">
-        <div className="wrap">
-          <span className="badge"><Icon name="phone" /> שליפה מהירה</span>
-          <h2 id="call-title">מתקשרים אלייך? <span className="hl">תדעי מי זה</span></h2>
-          <p className="s">להקליד שם חברה, שם המגייס/ת או כמה ספרות מהטלפון שמופיע על המסך, ודף השליפה יופיע מיד.<span className="kbd-hint"> קיצור: <kbd>/</kbd></span></p>
-          <div className="sbox">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-            <input
-              ref={searchRef}
-              type="search"
-              autoComplete="off"
-              enterKeyHint="search"
-              placeholder="למשל: וויקס, דנה, 0541234…"
-              aria-label="חיפוש מהיר"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-          </div>
+      {page === "jobs" && (
+        <>
+          <section className="band call" aria-labelledby="call-title">
+            <div className="wrap">
+              <h2 id="call-title">מתקשרים אלייך? <span className="hl">תדעי מי זה</span></h2>
+              <p className="s">שם חברה, שם המגייס/ת או כמה ספרות מהטלפון שעל המסך.<span className="kbd-hint"> קיצור: <kbd>/</kbd></span></p>
+              <div className="sbox">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+                <input
+                  ref={searchRef}
+                  type="search"
+                  autoComplete="off"
+                  enterKeyHint="search"
+                  placeholder="למשל: וויקס, דנה, 0541234…"
+                  aria-label="חיפוש מהיר"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
+              </div>
 
-          <div className="hits">
-            {query.trim() && hits.length === 0 && (
-              <>
-                <span className="warn">לא נמצאה משרה. אולי זו הגשה שלא נרשמה?</span>
-                <button
-                  className="btn"
-                  onClick={() => setJobForm({ id: null, preset: phoneDigits(query).length >= 6 ? { phone: query.trim() } : { company: query.trim() } })}
-                >
-                  להוסיף &quot;{query.trim()}&quot;
-                </button>
-              </>
-            )}
-            {hits.length > 1 &&
-              hits.map((h) => (
-                <button key={h.key} className="btn" aria-pressed={open?.type === h.open.type && open.id === h.open.id} onClick={() => show(h.open, false)}>
-                  <b>{h.title}</b> {h.sub}
-                </button>
-              ))}
-          </div>
-
-          {data.answers.length > 0 && (
-            <div className="qa">
-              <span className="lbl">תשובות מוכנות:</span>
-              {data.answers.map((a) => (
-                <button key={a.id} className="btn" aria-pressed={answerOpen === a.id} onClick={() => setAnswerOpen(answerOpen === a.id ? null : a.id)}>
-                  {a.question}
-                </button>
-              ))}
-            </div>
-          )}
-          {answer && <div className="qa-out">{answer.answer || "עוד לא נכתבה תשובה. אפשר לכתוב אותה בארגז הכלים למטה."}</div>}
-
-          <div ref={cardRef}>
-            {openJob && (
-              <CheatCard
-                key={openJob.id}
-                job={openJob}
-                cv={data.cvs.find((c) => c.name === openJob.cvName)}
-                today={today}
-                ai={ai}
-                onEdit={() => setJobForm({ id: openJob.id })}
-                onDelete={() => removeJob(openJob.id, openJob.company)}
-                onClose={() => setOpen(null)}
-              />
-            )}
-            {openContact && (
-              <article className="card">
-                <div className="head">
-                  <div>
-                    <h2>{openContact.name}</h2>
-                    <div className="role">{[openContact.org, openContact.kind].filter(Boolean).join(" · ")}</div>
-                  </div>
-                </div>
-                <div className="facts">
-                  {openContact.phone && <div><span>טלפון</span><b><a href={`tel:${openContact.phone}`} dir="ltr">{openContact.phone}</a></b></div>}
-                  {openContact.email && <div><span>מייל</span><b dir="ltr">{openContact.email}</b></div>}
-                  <div><span>משרות ממנו/ה</span><b>{jobsOfContact(openContact, data.jobs).length}</b></div>
-                </div>
-                {openContact.notes && <div className="blk"><h4>הערות</h4><p>{openContact.notes}</p></div>}
-                <div className="blk sp">
-                  <h4>המשרות</h4>
-                  {jobsOfContact(openContact, data.jobs).map((j) => (
-                    <button key={j.id} className="row" onClick={() => show({ type: "job", id: j.id })}>
-                      <div><div className="co">{j.company}</div><div className="ro">{j.role}</div></div>
-                      <StatusPill status={j.status} />
+              <div className="hits">
+                {query.trim() && hits.length === 0 && (
+                  <>
+                    <span className="warn">לא נמצאה משרה. אולי זו הגשה שלא נרשמה?</span>
+                    <button
+                      className="btn"
+                      onClick={() => setJobForm({ id: null, preset: phoneDigits(query).length >= 6 ? { phone: query.trim() } : { company: query.trim() } })}
+                    >
+                      להוסיף &quot;{query.trim()}&quot;
+                    </button>
+                  </>
+                )}
+                {hits.length > 1 &&
+                  hits.map((h) => (
+                    <button key={h.key} className="btn" aria-pressed={open?.type === h.open.type && open.id === h.open.id} onClick={() => setOpen(h.open)}>
+                      <b>{h.title}</b> {h.sub}
                     </button>
                   ))}
-                  {jobsOfContact(openContact, data.jobs).length === 0 && <p className="warn">אין משרות מקושרות. אולי זו משרה חדשה שהוא/היא מציע/ה?</p>}
+              </div>
+
+              {data.answers.length > 0 && (
+                <div className="qa">
+                  <span className="lbl">תשובות מוכנות:</span>
+                  {data.answers.map((a) => (
+                    <button key={a.id} className="btn" aria-pressed={answerOpen === a.id} onClick={() => setAnswerOpen(answerOpen === a.id ? null : a.id)}>
+                      {a.question}
+                    </button>
+                  ))}
                 </div>
-                <div className="acts">
-                  <button
-                    className="btn pri"
-                    onClick={() =>
-                      setJobForm({
-                        id: null,
-                        preset: {
-                          contactName: openContact.name,
-                          phone: openContact.phone,
-                          email: openContact.email,
-                          source: openContact.kind === "חברת השמה" ? "חברת השמה" : "",
-                        },
-                      })
-                    }
-                  >
-                    <Icon name="plus" /> משרה חדשה ממנו/ה
-                  </button>
-                  <button className="btn" onClick={() => setItemForm({ kind: "contact", id: openContact.id })}>עריכה</button>
-                  <button className="btn gh" onClick={() => setOpen(null)}>סגירה</button>
-                </div>
-              </article>
-            )}
+              )}
+              {answer && <div className="qa-out">{answer.answer || "עוד לא נכתבה תשובה. אפשר לכתוב אותה בעמוד \"הכנה לראיון\"."}</div>}
+            </div>
+          </section>
+
+          <main className="band">
+            <div className="wrap" ref={cardRef}>
+              {(openJob || openContact) && (
+                <button className="btn gh back" onClick={back}>→ {query ? "לנקות את החיפוש" : "חזרה"}</button>
+              )}
+              {openJob ? (
+                <CheatCard
+                  key={openJob.id}
+                  job={openJob}
+                  cv={data.cvs.find((c) => c.name === openJob.cvName)}
+                  today={today}
+                  ai={ai}
+                  onEdit={() => setJobForm({ id: openJob.id })}
+                  onDelete={() => removeJob(openJob.id, openJob.company)}
+                  onClose={back}
+                />
+              ) : openContact ? (
+                <article className="card">
+                  <div className="head">
+                    <div>
+                      <h2>{openContact.name}</h2>
+                      <div className="role">{[openContact.org, openContact.kind].filter(Boolean).join(" · ")}</div>
+                    </div>
+                  </div>
+                  <div className="facts">
+                    {openContact.phone && <div><span>טלפון</span><b><a href={`tel:${openContact.phone}`} dir="ltr">{openContact.phone}</a></b></div>}
+                    {openContact.email && <div><span>מייל</span><b dir="ltr">{openContact.email}</b></div>}
+                    <div><span>משרות ממנו/ה</span><b>{jobsOfContact(openContact, data.jobs).length}</b></div>
+                  </div>
+                  {openContact.notes && <div className="blk"><h4>הערות</h4><p>{openContact.notes}</p></div>}
+                  <div className="blk sp">
+                    <h4>המשרות</h4>
+                    {jobsOfContact(openContact, data.jobs).map((j) => (
+                      <button key={j.id} className="row" onClick={() => openJobById(j.id)}>
+                        <div><div className="co">{j.company}</div><div className="ro">{j.role}</div></div>
+                        <StatusPill status={j.status} />
+                      </button>
+                    ))}
+                    {jobsOfContact(openContact, data.jobs).length === 0 && <p className="warn">אין משרות מקושרות. אולי זו משרה חדשה שהוא/היא מציע/ה?</p>}
+                  </div>
+                  <div className="acts">
+                    <button
+                      className="btn pri"
+                      onClick={() =>
+                        setJobForm({
+                          id: null,
+                          preset: {
+                            contactName: openContact.name,
+                            phone: openContact.phone,
+                            email: openContact.email,
+                            source: openContact.kind === "חברת השמה" ? "חברת השמה" : "",
+                          },
+                        })
+                      }
+                    >
+                      <Icon name="plus" /> משרה חדשה ממנו/ה
+                    </button>
+                    <button className="btn" onClick={() => editItem("contact", openContact.id)}>עריכה</button>
+                    <button className="btn gh" onClick={back}>סגירה</button>
+                  </div>
+                </article>
+              ) : (
+                <JobList jobs={data.jobs} today={today} openJob={openJobById} addJob={() => setJobForm({ id: null })} />
+              )}
+            </div>
+          </main>
+        </>
+      )}
+
+      {page === "week" && (
+        <main className="band">
+          <div className="wrap grid2">
+            <div className="stack">
+              <Attention data={data} today={today} openJob={openJobById} />
+              <section className="box"><WeekCalendar data={data} today={today} openJob={openJobById} /></section>
+            </div>
+            <aside className="stack">
+              <WeeklyGoal key={data.weeklyGoal} data={data} today={today} />
+              <Numbers data={data} />
+            </aside>
           </div>
-        </div>
-      </section>
+        </main>
+      )}
 
-      <main className="band">
-        <div className="wrap grid2">
-          <JobList jobs={data.jobs} today={today} openJob={(id) => show({ type: "job", id })} addJob={() => setJobForm({ id: null })} />
-          <SidePanel key={data.weeklyGoal} data={data} today={today} openJob={(id) => show({ type: "job", id })} />
-        </div>
-      </main>
+      {page === "cv" && (
+        <main className="band"><div className="wrap"><Cvs data={data} editItem={editItem} /></div></main>
+      )}
 
-      <Toolbox data={data} today={today} openJob={(id) => show({ type: "job", id })} editItem={(kind, id) => setItemForm({ kind, id })} />
+      {page === "prep" && (
+        <main className="band">
+          <div className="wrap stack">
+            <section className="box"><Answers data={data} editItem={editItem} /></section>
+            <section className="box"><Lessons data={data} openJob={openJobById} /></section>
+          </div>
+        </main>
+      )}
+
+      {page === "contacts" && (
+        <main className="band"><div className="wrap"><Contacts data={data} openJob={openJobById} editItem={editItem} /></div></main>
+      )}
 
       <footer className="band">
         <div className="wrap">
+          {/* On a phone the header keeps only "משרה חדשה"; these two live here. */}
+          <div className="phone-only">
+            <button className="btn" onClick={() => setBackupOpen(true)}>ייצוא לאקסל</button>
+            <SignOutButton />
+          </div>
           הכול נשמר אוטומטית בחשבון שלך ומסתנכרן בין המחשב לטלפון. טיפ: אחרי כל שיחה לכתוב סיכום קצר בציר הזמן של המשרה. הוא יחכה לך בשיחה הבאה.
         </div>
       </footer>
@@ -257,7 +356,7 @@ export function Tracker({ data, today }: { data: TrackerData; today: Day }) {
           onClose={() => setJobForm(null)}
           onSaved={(id) => {
             setJobForm(null);
-            show({ type: "job", id });
+            go("jobs", { type: "job", id });
           }}
         />
       )}

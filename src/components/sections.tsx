@@ -11,18 +11,10 @@ import { Icon, StatusPill } from "@/components/ui";
 import type { ItemKind } from "@/components/item-form";
 import { CvFile, NewCvFromFile } from "@/components/job-files";
 
-// "ארגז הכלים": the week's calendar, ready answers, contacts, CV versions
-// and lessons, as tabs.
+// The sections of the other pages (once "ארגז הכלים"): the week's calendar
+// (השבוע), CV versions (קו״ח), ready answers and lessons (הכנה לראיון), and
+// contacts (אנשי קשר). tracker.tsx puts each on its page.
 
-const TABS = [
-  ["week", "יומן השבוע"],
-  ["answers", "תשובות מוכנות"],
-  ["contacts", "אנשי קשר"],
-  ["cvs", "גרסאות קו״ח"],
-  ["lessons", "לקחים"],
-] as const;
-
-type Tab = (typeof TABS)[number][0];
 const DAY_NAMES = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
 
 type Props = {
@@ -32,32 +24,7 @@ type Props = {
   editItem: (kind: ItemKind, id: string | null) => void;
 };
 
-export function Toolbox({ data, today, openJob, editItem }: Props) {
-  const [tab, setTab] = useState<Tab>("week");
-  return (
-    <section className="band tools" aria-labelledby="tools-title">
-      <div className="wrap">
-        <h2 id="tools-title">ארגז הכלים</h2>
-        <div className="tabs" role="tablist">
-          {TABS.map(([value, label]) => (
-            <button key={value} role="tab" aria-selected={tab === value} className="btn" onClick={() => setTab(value)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <div role="tabpanel">
-          {tab === "week" && <Week data={data} today={today} openJob={openJob} />}
-          {tab === "answers" && <Answers data={data} editItem={editItem} />}
-          {tab === "contacts" && <Contacts data={data} openJob={openJob} editItem={editItem} />}
-          {tab === "cvs" && <Cvs data={data} editItem={editItem} />}
-          {tab === "lessons" && <Lessons data={data} openJob={openJob} />}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Week({ data, today, openJob }: Pick<Props, "data" | "today" | "openJob">) {
+export function WeekCalendar({ data, today, openJob }: Pick<Props, "data" | "today" | "openJob">) {
   const [offset, setOffset] = useState(0);
   const start = weekStart(today, offset);
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
@@ -100,7 +67,7 @@ function Week({ data, today, openJob }: Pick<Props, "data" | "today" | "openJob"
   );
 }
 
-function Answers({ data, editItem }: Pick<Props, "data" | "editItem">) {
+export function Answers({ data, editItem }: Pick<Props, "data" | "editItem">) {
   const [pending, startTransition] = useTransition();
   return (
     <>
@@ -116,7 +83,7 @@ function Answers({ data, editItem }: Pick<Props, "data" | "editItem">) {
         </div>
       </div>
       {data.answers.length === 0 ? (
-        <p className="warn">כותבים פעם אחת תשובה טובה, והיא מופיעה ככפתור ליד שורת החיפוש, כדי לשלוף אותה באמצע שיחה.</p>
+        <p className="warn">כותבים פעם אחת תשובה טובה, והיא מופיעה ככפתור מתחת לחיפוש בעמוד המשרות, כדי לשלוף אותה באמצע שיחה.</p>
       ) : (
         data.answers.map((a) => (
           <details key={a.id} className="qa-item">
@@ -130,7 +97,7 @@ function Answers({ data, editItem }: Pick<Props, "data" | "editItem">) {
   );
 }
 
-function Contacts({ data, openJob, editItem }: Pick<Props, "data" | "openJob" | "editItem">) {
+export function Contacts({ data, openJob, editItem }: Pick<Props, "data" | "openJob" | "editItem">) {
   return (
     <>
       <div className="ph">
@@ -141,7 +108,7 @@ function Contacts({ data, openJob, editItem }: Pick<Props, "data" | "openJob" | 
       </div>
       {data.contacts.length === 0 ? (
         <p className="warn">
-          משרה מקושרת לאיש קשר כשהשם או הטלפון שלו מופיעים בשדה &quot;מגייס/ת&quot; של המשרה. מתקשר/ת מגייס/ת מחברת השמה? החיפוש למעלה
+          משרה מקושרת לאיש קשר כשהשם או הטלפון שלו מופיעים בשדה &quot;מגייס/ת&quot; של המשרה. מתקשר/ת מגייס/ת מחברת השמה? החיפוש בעמוד המשרות
           ימצא אותו/ה ויראה את כל המשרות שהציע/ה.
         </p>
       ) : (
@@ -174,7 +141,7 @@ function Contacts({ data, openJob, editItem }: Pick<Props, "data" | "openJob" | 
   );
 }
 
-function Cvs({ data, editItem }: Pick<Props, "data" | "editItem">) {
+export function Cvs({ data, editItem }: Pick<Props, "data" | "editItem">) {
   return (
     <>
       <div className="ph">
@@ -210,7 +177,7 @@ function Cvs({ data, editItem }: Pick<Props, "data" | "editItem">) {
   );
 }
 
-function Lessons({ data, openJob }: Pick<Props, "data" | "openJob">) {
+export function Lessons({ data, openJob }: Pick<Props, "data" | "openJob">) {
   const withLessons = data.jobs.filter((j) => j.learned);
   return (
     <>
