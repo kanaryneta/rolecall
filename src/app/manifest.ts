@@ -2,14 +2,14 @@ import type { MetadataRoute } from "next";
 
 // Bump after regenerating the icons (scripts/make-icons.mjs). Phones keep an
 // installed app's icon by URL, so a new image at the same URL never shows up.
-const ICON_VERSION = 3;
+const ICON_VERSION = 4;
 
 // Makes the site installable ("Add to Home Screen"): it opens like an app,
 // full screen, from an icon on the phone.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "המשרות שלי",
-    short_name: "המשרות שלי",
+    name: "RoleCall",
+    short_name: "RoleCall",
     description: "מעקב אחרי משרות שהגשתי",
     start_url: "/",
     display: "standalone",

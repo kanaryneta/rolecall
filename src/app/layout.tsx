@@ -6,10 +6,10 @@ import "./globals.css";
 const heebo = Heebo({ variable: "--font-heebo", subsets: ["hebrew", "latin"], weight: ["400", "500", "700", "800"] });
 
 export const metadata: Metadata = {
-  title: "המשרות שלי",
+  title: "RoleCall",
   description: "מעקב אחרי משרות שהגשתי: סטטוס, מגייסים, ודף שליפה כשמתקשרים",
   // Opens without Safari's address bar when added to the iPhone Home Screen.
-  appleWebApp: { capable: true, title: "המשרות שלי", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "RoleCall", statusBarStyle: "default" },
   robots: { index: false, follow: false },
 };
 

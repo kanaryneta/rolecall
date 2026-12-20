@@ -1,13 +1,16 @@
 // Renders scripts/app-icon.svg into every app icon size:
 //   node scripts/make-icons.mjs
 // iPhone home screen: src/app/apple-icon.png (180). Install / Android:
-// public/icon-192.png, public/icon-512.png. Browser tab: src/app/favicon.ico.
+// public/icon-192.png, public/icon-512.png. Browser tab: src/app/favicon.ico,
+// drawn from app-icon-small.svg (thicker lines that stay sharp at 16 pixels).
 // After running it, bump ICON_VERSION in src/app/manifest.ts.
 import { readFile, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 
-const svg = await readFile(new URL("./app-icon.svg", import.meta.url));
+const large = await readFile(new URL("./app-icon.svg", import.meta.url));
+const small = await readFile(new URL("./app-icon-small.svg", import.meta.url));
 const png = (size, { alpha = false } = {}) => {
+  const svg = size <= 48 ? small : large;
   const image = sharp(svg, { density: 72 * (size / 100) * 2 })
     .resize(size, size)
     .flatten({ background: "#eef4f2" }); // iOS shows transparency as black

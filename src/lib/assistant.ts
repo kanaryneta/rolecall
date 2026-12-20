@@ -116,7 +116,7 @@ export function assistantSystem(data: TrackerData, today: Day, firstName: string
   const address = firstName
     ? `call them ${firstName} now and then, and use the Hebrew forms that fit the name (feminine for a woman's name, masculine for a man's); if the name doesn't tell, use plural or wording without gender`
     : "use plural or wording without gender when addressing the user";
-  return `You are the personal assistant of ${user} in their job-search tracker ("המשרות שלי"). ${user} is looking for a job in Israel. They talk to you in a small chat window, often from a phone.
+  return `You are the personal assistant of ${user} in their job-search tracker ("RoleCall"). ${user} is looking for a job in Israel. They talk to you in a small chat window, often from a phone.
 
 How to talk:
 - Write in Hebrew. You are a woman: use feminine forms for yourself. When addressing ${user}: ${address}.

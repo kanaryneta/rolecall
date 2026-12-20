@@ -153,7 +153,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
     <>
       <header className="band top">
         <div className="wrap">
-          <h1><Logo /> המשרות שלי</h1>
+          <h1><Logo /> RoleCall</h1>
           <nav className="nav" aria-label="עמודים">
             {NAV.map((n) => (
               <a

@@ -21,7 +21,7 @@ export async function sendEmail(to: string, email: Email) {
     return;
   }
   await transport.sendMail({
-    from: { name: "המשרות שלי", address: process.env.GMAIL_USER },
+    from: { name: "RoleCall", address: process.env.GMAIL_USER },
     to,
     subject: email.subject,
     text: email.text,

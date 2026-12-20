@@ -44,7 +44,7 @@ export function AuthShell({ children, below }: { children: ReactNode; below?: Re
       <div className="auth-col">
         <header className="auth-head">
           <Logo className="logo auth-logo" />
-          <h1>המשרות שלי</h1>
+          <h1>RoleCall</h1>
           <p>כל חיפוש העבודה במקום אחד</p>
         </header>
         <div className="auth-card">{children}</div>
