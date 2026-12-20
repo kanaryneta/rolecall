@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authErrorText, isValidUsername, loginKind } from "@/lib/login";
+import { authErrorText, isValidUsername, isWrongLogin, loginKind } from "@/lib/login";
 
 describe("login", () => {
   it("tells an email from a username", () => {
@@ -20,5 +20,12 @@ describe("login", () => {
     expect(authErrorText({ status: 429, code: "X" })).toContain("יותר מדי ניסיונות");
     expect(authErrorText({ code: "SOMETHING_NEW" })).toBe("משהו השתבש. לנסות שוב.");
     expect(authErrorText(null)).toBe("משהו השתבש. לנסות שוב.");
+  });
+
+  it("knows a wrong login from other errors", () => {
+    expect(isWrongLogin({ code: "INVALID_USERNAME_OR_PASSWORD" })).toBe(true);
+    expect(isWrongLogin({ code: "INVALID_EMAIL_OR_PASSWORD" })).toBe(true);
+    expect(isWrongLogin({ code: "EMAIL_NOT_VERIFIED" })).toBe(false);
+    expect(isWrongLogin(null)).toBe(false);
   });
 });

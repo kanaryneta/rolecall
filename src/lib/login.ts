@@ -38,3 +38,10 @@ export function authErrorText(error: { code?: string; status?: number } | null |
   if (error?.status === 429) return "יותר מדי ניסיונות. לחכות דקה ולנסות שוב.";
   return (error?.code && ERRORS[error.code]) || "משהו השתבש. לנסות שוב.";
 }
+
+// A wrong username, email or password. The sign-in form then also offers
+// "יצירת משתמש חדש", without saying whether the account exists (Neta's
+// choice, 20.12.2026: saying so would tell strangers who is registered).
+export function isWrongLogin(error: { code?: string } | null | undefined) {
+  return error?.code === "INVALID_USERNAME_OR_PASSWORD" || error?.code === "INVALID_EMAIL_OR_PASSWORD";
+}

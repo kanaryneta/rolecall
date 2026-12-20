@@ -483,6 +483,7 @@ dialog.dlg form > .foot:last-child {
 .check { display: flex; align-items: center; gap: 10px; font-size: 15px; cursor: pointer; }
 .check input { width: 20px; height: 20px; accent-color: var(--hi); flex: none; }
 .auth-err { color: var(--err); font-size: 15px; }
+.auth-err-more { color: var(--ink); margin-top: 4px; }
 .auth-ok { color: var(--ok); font-size: 15px; }
 .auth-msg { background: var(--note); border-radius: 10px; padding: 10px 12px; font-size: 15px; }
 .auth-or { display: flex; align-items: center; gap: 12px; color: var(--mut); font-size: 14px; }

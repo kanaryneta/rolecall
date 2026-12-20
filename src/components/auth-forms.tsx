@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { authClient } from "@/lib/auth-client";
-import { authErrorText, isValidUsername, loginKind, MIN_PASSWORD, USERNAME_HINT } from "@/lib/login";
+import { authErrorText, isValidUsername, isWrongLogin, loginKind, MIN_PASSWORD, USERNAME_HINT } from "@/lib/login";
 import { firstName } from "@/lib/names";
 
 // The signed-out pages (Neta's choice, 20.12.2026), built like Semel's sign-in
@@ -126,11 +126,15 @@ function Or() {
 }
 
 type Mode = "signin" | "signup" | "forgot";
+// What was typed in the sign-in form, carried to the sign-up form.
+type Prefill = { email: string; username: string };
+const NO_PREFILL: Prefill = { email: "", username: "" };
 
 export function SignInPage() {
   const [mode, setMode] = useState<Mode>("signin");
   const [sent, setSent] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const [prefill, setPrefill] = useState<Prefill>(NO_PREFILL);
 
   // A link from an email that didn't work lands back here with ?error=.
   useEffect(() => {
@@ -145,7 +149,8 @@ export function SignInPage() {
     window.history.replaceState(null, "", "/");
   }, []);
 
-  const go = (next: Mode) => {
+  const go = (next: Mode, carry: Prefill = NO_PREFILL) => {
+    setPrefill(carry);
     setMode(next);
     setSent(null);
     setNotice("");
@@ -166,7 +171,7 @@ export function SignInPage() {
   if (mode === "signup") {
     return (
       <AuthShell below={<p className="auth-switch">כבר יש לך חשבון? <button className="link" onClick={() => go("signin")}>כניסה</button></p>}>
-        <SignUpForm onSent={setSent} />
+        <SignUpForm onSent={setSent} prefill={prefill} />
       </AuthShell>
     );
   }
@@ -182,18 +187,22 @@ export function SignInPage() {
   return (
     <AuthShell below={<p className="auth-switch">אין לך חשבון? <button className="link" onClick={() => go("signup")}>יצירת משתמש חדש</button></p>}>
       {notice && <p className="auth-msg" role="alert">{notice}</p>}
-      <SignInForm onForgot={() => go("forgot")} />
+      <SignInForm
+        onForgot={() => go("forgot")}
+        onSignUp={(login) => go("signup", loginKind(login) === "email" ? { email: login, username: "" } : { email: "", username: login })}
+      />
     </AuthShell>
   );
 }
 
-function SignInForm({ onForgot }: { onForgot: () => void }) {
+function SignInForm({ onForgot, onSignUp }: { onForgot: () => void; onSignUp: (login: string) => void }) {
   const [remembered, setRemembered] = useState<Remembered | null>(null);
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState("");
+  const [wrongLogin, setWrongLogin] = useState(false);
   const [busy, setBusy] = useState(false);
 
   // The device's last sign-in, after the first render (the server can't know it).
@@ -218,12 +227,14 @@ function SignInForm({ onForgot }: { onForgot: () => void }) {
     if (!id || !password) return;
     setBusy(true);
     setError("");
+    setWrongLogin(false);
     const { data, error } =
       loginKind(id) === "email"
         ? await authClient.signIn.email({ email: id, password })
         : await authClient.signIn.username({ username: id, password });
     if (error || !data) {
       setError(authErrorText(error));
+      setWrongLogin(isWrongLogin(error));
       setBusy(false);
       return;
     }
@@ -263,7 +274,16 @@ function SignInForm({ onForgot }: { onForgot: () => void }) {
       </div>
       <Check checked={show} onChange={setShow}>הצגת הסיסמה</Check>
       <Check checked={remember} onChange={setRemember}>לזכור אותי במכשיר הזה</Check>
-      {error && <p className="auth-err" role="alert">{error}</p>}
+      {error && (
+        <div className="auth-err" role="alert">
+          <p>{error}</p>
+          {wrongLogin && (
+            <p className="auth-err-more">
+              עוד אין לך חשבון? <button type="button" className="link" onClick={() => onSignUp(login.trim())}>יצירת משתמש חדש</button>
+            </p>
+          )}
+        </div>
+      )}
       <button className="btn pri auth-wide" disabled={busy}>{busy ? "נכנסים…" : "כניסה"}</button>
       <Or />
       <GoogleButton label="כניסה עם Google" />
@@ -271,10 +291,10 @@ function SignInForm({ onForgot }: { onForgot: () => void }) {
   );
 }
 
-function SignUpForm({ onSent }: { onSent: (text: string) => void }) {
+function SignUpForm({ onSent, prefill }: { onSent: (text: string) => void; prefill: Prefill }) {
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState(prefill.email);
+  const [username, setUsername] = useState(prefill.username);
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
