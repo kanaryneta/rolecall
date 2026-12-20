@@ -323,7 +323,7 @@ dialog.dlg form > .foot:last-child {
 .toast .btn { min-height: 36px; background: transparent; color: inherit; border-color: currentColor; }
 
 /* The assistant: a round button with her face, at the bottom corner (left,
-   in Hebrew), and the chat it opens. Neta's messages in peach on the right,
+   in Hebrew), and the chat it opens. Neta's messages in light blue on the right,
    the assistant's in grey on the left, like a chat app. On a phone the chat
    fills the screen. */
 .asst-fab {
@@ -339,8 +339,8 @@ dialog.dlg form > .foot:last-child {
 @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
 
 .asst {
-  --me: light-dark(#fcd5c2, #5b3426);
-  --me-ink: light-dark(#3b1a0c, #ffe7da);
+  --me: light-dark(#d6ebff, #1c3a63);
+  --me-ink: light-dark(#0b2545, #e3efff);
   --them: light-dark(#eff1f4, #1b263b);
   position: fixed; z-index: 45; inset-inline-end: max(20px, env(safe-area-inset-left)); bottom: calc(max(20px, env(safe-area-inset-bottom)) + 74px);
   width: min(410px, calc(100vw - 40px)); height: min(660px, calc(100dvh - 130px));
@@ -396,9 +396,11 @@ dialog.dlg form > .foot:last-child {
 @media (max-width: 760px) {
   .asst-fab { width: 56px; height: 56px; bottom: calc(76px + env(safe-area-inset-bottom)); inset-inline-end: 14px; }
   .asst {
-    inset: 0; width: auto; height: auto; border-radius: 0; border: 0; z-index: 60;
+    inset: var(--vv-top, 0px) 0 auto; width: auto; height: var(--vv-h, 100dvh); border-radius: 0; border: 0; z-index: 60;
     padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); animation-name: asst-up;
   }
+  html.asst-open, html.asst-open body { overflow: hidden; }
+  .asst.kb { padding-bottom: 0; }
   @keyframes asst-up { from { translate: 0 30px; opacity: 0; } }
 }
 @media (prefers-reduced-motion: reduce) { .face .eyes, .asst, .asst .dots span { animation: none; } }

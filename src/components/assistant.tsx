@@ -37,24 +37,27 @@ export function Assistant({ jobs }: { jobs: JobView[] }) {
   const [, startTransition] = useTransition();
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const loaded = useRef(false);
+  const panelRef = useRef<HTMLElement>(null);
+  const [restored, setRestored] = useState(false);
 
   // The conversation from the last visit, after the first render (the server
   // can't know it).
+  // Saving waits until the saved one is back in the state, or it would write
+  // over it with the empty start.
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
       // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the browser's storage once
       if (Array.isArray(saved)) setMessages(saved);
     } catch {}
-    loaded.current = true;
+    setRestored(true);
   }, []);
   useEffect(() => {
-    if (!loaded.current) return;
+    if (!restored) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-KEEP)));
     } catch {}
-  }, [messages]);
+  }, [messages, restored]);
 
   // Down to the newest message, while she writes too.
   useEffect(() => {
@@ -64,10 +67,40 @@ export function Assistant({ jobs }: { jobs: JobView[] }) {
 
   useEffect(() => {
     if (!open) return;
-    inputRef.current?.focus({ preventScroll: true });
+    // With a mouse, straight to typing. On a phone, not: the keyboard would
+    // cover half the chat before she read anything.
+    if (matchMedia("(pointer: fine)").matches) inputRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  // On a phone the chat fills the screen. The keyboard doesn't shrink the
+  // page on an iPhone, it covers it: the chat follows the part still visible
+  // (visualViewport), so the box she types in stays above the keyboard. The
+  // page behind it doesn't scroll meanwhile.
+  useEffect(() => {
+    const panel = panelRef.current;
+    const vv = window.visualViewport;
+    if (!open || !panel || !vv || !matchMedia("(max-width: 760px)").matches) return;
+    const fit = () => {
+      panel.style.setProperty("--vv-top", `${vv.offsetTop}px`);
+      panel.style.setProperty("--vv-h", `${vv.height}px`);
+      // The keyboard is open: no room to leave for the home bar.
+      panel.classList.toggle("kb", vv.height < window.innerHeight - 120);
+      const log = logRef.current;
+      if (log) log.scrollTop = log.scrollHeight;
+    };
+    fit();
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    document.documentElement.classList.add("asst-open");
+    return () => {
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+      document.documentElement.classList.remove("asst-open");
+      panel.classList.remove("kb");
+    };
   }, [open]);
 
   async function send(text: string) {
@@ -177,12 +210,12 @@ export function Assistant({ jobs }: { jobs: JobView[] }) {
         <AssistantFace />
       </button>
 
-      <section id="assistant" className="asst" role="dialog" aria-label="העוזרת" hidden={!open}>
+      <section ref={panelRef} id="assistant" className="asst" role="dialog" aria-label="העוזרת" hidden={!open}>
         <header>
           <AssistantFace className="face sm" />
           <div className="who">
             <b>העוזרת</b>
-            <span aria-live="polite">{typing ? "מקלידה…" : "מחוברת · Claude"}</span>
+            <span aria-live="polite">{typing ? "מקלידה…" : "מחוברת"}</span>
           </div>
           <button className="btn gh sm" onClick={restart} disabled={busy || messages.length === 0}>שיחה חדשה</button>
           <button className="btn gh sm x" aria-label="סגירה" onClick={() => setOpen(false)}>
@@ -247,6 +280,7 @@ export function Assistant({ jobs }: { jobs: JobView[] }) {
             placeholder="לכתוב לעוזרת או להדביק מייל…"
             aria-label="הודעה לעוזרת"
             enterKeyHint="send"
+            autoComplete="off"
             dir="auto"
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
