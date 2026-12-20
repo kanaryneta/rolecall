@@ -112,11 +112,15 @@ export function Assistant({ jobs }: { jobs: JobView[] }) {
     const panel = panelRef.current;
     const vv = window.visualViewport;
     if (!open || !panel || !vv || !matchMedia("(max-width: 760px)").matches) return;
+    // The screen's full height, to tell when the keyboard is open. Not
+    // window.innerHeight: on an iPhone it shrinks with the keyboard too.
+    let full = Math.max(document.documentElement.clientHeight, vv.height);
     const fit = () => {
+      full = Math.max(full, vv.height);
       panel.style.setProperty("--vv-top", `${vv.offsetTop}px`);
       panel.style.setProperty("--vv-h", `${vv.height}px`);
       // The keyboard is open: no room to leave for the home bar.
-      panel.classList.toggle("kb", vv.height < window.innerHeight - 120);
+      panel.classList.toggle("kb", vv.height < full - 120);
       const log = logRef.current;
       if (log) log.scrollTop = log.scrollHeight;
     };
