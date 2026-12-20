@@ -149,6 +149,7 @@ export function SignInPage() {
     setMode(next);
     setSent(null);
     setNotice("");
+    window.scrollTo(0, 0);
   };
 
   if (sent) {
@@ -300,6 +301,7 @@ function SignUpForm({ onSent }: { onSent: (text: string) => void }) {
       setError(authErrorText(error));
       return;
     }
+    window.scrollTo(0, 0);
     onSent(`שלחנו קישור לאישור ל-${email.trim()}. אחרי הלחיצה עליו נכנסים לאתר.`);
   }
 
@@ -355,6 +357,7 @@ function ForgotForm({ onSent }: { onSent: (text: string) => void }) {
       return;
     }
     // The same answer whether or not there is such an account.
+    window.scrollTo(0, 0);
     onSent(`אם יש חשבון עם ${email.trim()}, שלחנו אליו קישור לבחירת סיסמה חדשה.`);
   }
 
