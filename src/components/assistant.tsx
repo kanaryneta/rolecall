@@ -211,14 +211,16 @@ export function Assistant({ jobs }: { jobs: JobView[] }) {
       </button>
 
       <section ref={panelRef} id="assistant" className="asst" role="dialog" aria-label="העוזרת" hidden={!open}>
+        {/* Like the Claude app: round floating buttons, her face in the middle. */}
         <header>
-          <AssistantFace className="face sm" />
+          <button className="circ" aria-label="שיחה חדשה" title="שיחה חדשה" onClick={restart} disabled={busy || messages.length === 0}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6" /><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z" /></svg>
+          </button>
           <div className="who">
-            <b>העוזרת</b>
-            <span aria-live="polite">{typing ? "מקלידה…" : "מחוברת"}</span>
+            <span className="avatar"><AssistantFace /></span>
+            <span className="status" aria-live="polite"><b>העוזרת</b> · {typing ? "מקלידה…" : "מחוברת"}</span>
           </div>
-          <button className="btn gh sm" onClick={restart} disabled={busy || messages.length === 0}>שיחה חדשה</button>
-          <button className="btn gh sm x" aria-label="סגירה" onClick={() => setOpen(false)}>
+          <button className="circ" aria-label="סגירה" onClick={() => setOpen(false)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
         </header>
@@ -272,12 +274,16 @@ export function Assistant({ jobs }: { jobs: JobView[] }) {
             send(draft);
           }}
         >
+          {/* First, so it's on the right, like in the Claude app. */}
+          <button className="send" aria-label="שליחה" disabled={busy || !draft.trim()}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+          </button>
           <textarea
             ref={inputRef}
             rows={1}
             value={draft}
             maxLength={15000}
-            placeholder="לכתוב לעוזרת או להדביק מייל…"
+            placeholder="הודעה לעוזרת"
             aria-label="הודעה לעוזרת"
             enterKeyHint="send"
             autoComplete="off"
@@ -290,9 +296,6 @@ export function Assistant({ jobs }: { jobs: JobView[] }) {
               }
             }}
           />
-          <button className="send" aria-label="שליחה" disabled={busy || !draft.trim()}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
-          </button>
         </form>
       </section>
     </>
