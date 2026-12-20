@@ -27,6 +27,15 @@ export function contentDisposition(name: string, inline: boolean) {
   return `${inline ? "inline" : "attachment"}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
 }
 
+// A new CV version made from an uploaded file is named after the file
+// ("קו״ח פיתוח.pdf" → "קו״ח פיתוח"), with a number if that name is taken.
+export function cvNameFromFile(fileName: string, taken: string[]) {
+  const base = cleanFileName(fileName).replace(/\.[^.]{1,6}$/, "").trim().slice(0, 190) || "קורות חיים";
+  const names = new Set(taken);
+  if (!names.has(base)) return base;
+  for (let n = 2; ; n++) if (!names.has(`${base} (${n})`)) return `${base} (${n})`;
+}
+
 export function fileSize(bytes: number) {
   if (bytes < 1024) return `${bytes} בתים`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} ק״ב`;

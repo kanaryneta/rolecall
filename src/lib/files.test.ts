@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanFileName, contentDisposition, fileSize, isViewable } from "@/lib/files";
+import { cleanFileName, contentDisposition, cvNameFromFile, fileSize, isViewable } from "@/lib/files";
 
 describe("files", () => {
   it("opens PDFs and images in the browser, and downloads anything that could run as a page", () => {
@@ -22,6 +22,13 @@ describe("files", () => {
     expect(header).toMatch(/^inline; filename="[\x20-\x7e]+"; filename\*=UTF-8''/);
     expect(header).toContain(encodeURIComponent("מטלה.pdf"));
     expect(contentDisposition("a.docx", false)).toMatch(/^attachment;/);
+  });
+
+  it("names a CV version after its file, without repeating a name", () => {
+    expect(cvNameFromFile("קו״ח פיתוח.pdf", [])).toBe("קו״ח פיתוח");
+    expect(cvNameFromFile("קו״ח פיתוח.docx", ["קו״ח פיתוח"])).toBe("קו״ח פיתוח (2)");
+    expect(cvNameFromFile("cv.pdf", ["cv", "cv (2)"])).toBe("cv (3)");
+    expect(cvNameFromFile(".pdf", [])).toBe("קורות חיים");
   });
 
   it("shows sizes in Hebrew units", () => {

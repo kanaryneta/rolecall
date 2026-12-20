@@ -3,7 +3,7 @@
 import { z } from "zod";
 import type { JobStatus } from "@/generated/prisma/enums";
 import { dateToDay, dayToDate, todayInIsrael } from "@/lib/dates";
-import { cleanFileName, MAX_FILE_BYTES, MAX_FILES_PER_JOB } from "@/lib/files";
+import { cleanFileName, cvNameFromFile, MAX_FILE_BYTES, MAX_FILES_PER_JOB } from "@/lib/files";
 import { fromLegacyBackup } from "@/lib/legacy-backup";
 import { prisma } from "@/lib/prisma";
 import { refreshPages } from "@/lib/refresh-pages";
@@ -177,15 +177,17 @@ async function createFromBackup(userId: string, job: z.infer<typeof backupJob>) 
 type UploadResult = { ok: true } | { ok: false; error: string };
 
 // A file from "העלאת קובץ": with a jobId, one more file of that job (the
-// cheat card); with a cvId, the CV version's file, replacing the one before
-// (the toolbox). The form is limited to 4.5 MB in next.config.ts
-// (experimental.serverActions.bodySizeLimit).
+// cheat card); with a cvId, the CV version's file, replacing the one before;
+// with newCv, a new CV version named after the file (the toolbox). The form
+// is limited to 4.5 MB in next.config.ts (experimental.serverActions.bodySizeLimit).
 export async function uploadFile(form: FormData): Promise<UploadResult> {
   const user = await requireUser();
   const jobId = idSchema.safeParse(form.get("jobId"));
   const cvId = idSchema.safeParse(form.get("cvId"));
+  const newCv = form.get("newCv") === "1";
   const file = form.get("file");
-  if (!(file instanceof File) || jobId.success === cvId.success) return { ok: false, error: "לא נבחר קובץ" };
+  const targets = [jobId.success, cvId.success, newCv].filter(Boolean).length;
+  if (!(file instanceof File) || targets !== 1) return { ok: false, error: "לא נבחר קובץ" };
   if (file.size === 0) return { ok: false, error: "הקובץ ריק" };
   if (file.size > MAX_FILE_BYTES) return { ok: false, error: "הקובץ גדול מ-4 מ״ב" };
   const fields = {
@@ -211,6 +213,15 @@ export async function uploadFile(form: FormData): Promise<UploadResult> {
       where: { cvId: cv.id },
       create: { ...fields, data, cvId: cv.id },
       update: { ...fields, data, createdAt: new Date() },
+    });
+  } else {
+    const taken = await prisma.cvVersion.findMany({ where: { userId: user.id }, select: { name: true } });
+    await prisma.cvVersion.create({
+      data: {
+        name: cvNameFromFile(file.name, taken.map((c) => c.name)),
+        userId: user.id,
+        file: { create: { ...fields, data: new Uint8Array(await file.arrayBuffer()) } },
+      },
     });
   }
   refreshPages();

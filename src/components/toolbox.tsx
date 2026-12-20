@@ -9,7 +9,7 @@ import { isClosed } from "@/lib/statuses";
 import type { TrackerData } from "@/lib/types";
 import { Icon, StatusPill } from "@/components/ui";
 import type { ItemKind } from "@/components/item-form";
-import { CvFile } from "@/components/job-files";
+import { CvFile, NewCvFromFile } from "@/components/job-files";
 
 // "ארגז הכלים": the week's calendar, ready answers, contacts, CV versions
 // and lessons, as tabs.
@@ -180,11 +180,12 @@ function Cvs({ data, editItem }: Pick<Props, "data" | "editItem">) {
       <div className="ph">
         <h3>גרסאות קורות חיים</h3>
         <div className="r">
-          <button className="btn" onClick={() => editItem("cv", null)}><Icon name="plus" /> גרסה חדשה</button>
+          <NewCvFromFile />
+          <button className="btn" onClick={() => editItem("cv", null)}><Icon name="plus" /> גרסה חדשה בלי קובץ</button>
         </div>
       </div>
       {data.cvs.length === 0 ? (
-        <p className="warn">כל גרסה שמוסיפים כאן מופיעה לבחירה בטופס המשרה, ורואים לכמה משרות נשלחה וכמה מהן התקדמו. ככה יודעים איזו גרסה עובדת.</p>
+        <p className="warn">אפשר להעלות כאן את קובץ קורות החיים (PDF או Word, עד 4 מ״ב). כל גרסה שמוסיפים כאן מופיעה לבחירה בטופס המשרה, ורואים לכמה משרות נשלחה וכמה מהן התקדמו. ככה יודעים איזו גרסה עובדת.</p>
       ) : (
         <div className="cgrid">
           {data.cvs.map((c) => {
@@ -195,7 +196,7 @@ function Cvs({ data, editItem }: Pick<Props, "data" | "editItem">) {
                 {c.forRoles && <span className="k">ל: {c.forRoles}</span>}
                 {c.notes && <span>{c.notes}</span>}
                 <span className="k">
-                  {stats.sent === 1 ? "נשלחה למשרה אחת" : `נשלחה ל-${stats.sent} משרות`}
+                  {stats.sent === 0 ? "עוד לא נשלחה" : stats.sent === 1 ? "נשלחה למשרה אחת" : `נשלחה ל-${stats.sent} משרות`}
                   {stats.sent > 0 && ` · ${stats.advanced} התקדמו`}
                 </span>
                 <CvFile cvId={c.id} file={c.file} link={c.link} />
