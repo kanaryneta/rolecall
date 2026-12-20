@@ -7,7 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import { authErrorText, isValidUsername, loginKind, MIN_PASSWORD, USERNAME_HINT } from "@/lib/login";
 import { firstName } from "@/lib/names";
 
-// The signed-out pages (Neta's choice, 22.12.2026), built like Semel's sign-in
+// The signed-out pages (Neta's choice, 20.12.2026), built like Semel's sign-in
 // with GitHub's order: the logo on top, a card with username or email and
 // password, Google below it, and "יצירת משתמש חדש" at the bottom. Under the
 // card, a short list of what the site does.
