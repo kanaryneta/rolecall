@@ -6,8 +6,10 @@ import { statusInfo } from "@/lib/statuses";
 import type { TrackerData } from "@/lib/types";
 import { Modal } from "@/components/ui";
 
-// "גיבוי וייצוא": copy the jobs as a table (paste into Excel or Google
-// Sheets), copy a full backup as JSON, or restore one.
+// "ייצוא לאקסל": copy the jobs as a table (paste into Excel or Google
+// Sheets). Tucked below: copy a full copy as JSON, or import one (also from
+// the first, artifact version of the app). Everything saves on its own; this
+// is never needed to keep the data.
 
 const COLUMNS: [keyof TrackerData["jobs"][number], string][] = [
   ["company", "חברה"], ["role", "תפקיד"], ["status", "סטטוס"], ["appliedOn", "הוגש"], ["source", "מקור"],
@@ -65,36 +67,47 @@ export function BackupDialog({ data, onClose }: { data: TrackerData; onClose: ()
   function restore() {
     startTransition(async () => {
       const result = await importBackup(text);
-      setMsg(result.ok ? `יובאו ${result.count} פריטים.` : "הטקסט אינו גיבוי תקין.");
+      setMsg(result.ok ? `יובאו ${result.count} פריטים.` : "הטקסט שהודבק אינו עותק תקין מהאתר.");
     });
   }
 
   return (
     <Modal onClose={onClose}>
       <div className="in">
-        <h2>גיבוי וייצוא</h2>
-        <p>להעתיק את המשרות כטבלה (להדבקה באקסל או בגוגל שיטס), או גיבוי מלא של הכול. לשחזור: להדביק גיבוי בתיבה או לבחור קובץ. השחזור מוסיף, ולא מוחק כלום.</p>
+        <h2>ייצוא לאקסל</h2>
+        <p>כל מה שמכניסים לאתר נשמר אוטומטית בחשבון שלך, ומופיע גם במחשב וגם בטלפון. אין צורך לגבות.</p>
+        <p>כאן אפשר להעתיק את כל המשרות כטבלה, ולהדביק אותה באקסל או ב-Google Sheets.</p>
         <div className="foot">
-          <button className="btn sl" onClick={() => copy(table(), "הועתק. להדביק בגיליון.")}>העתקה כטבלה</button>
-          <button className="btn" onClick={() => copy(backup(), "הגיבוי הועתק. לשמור אותו בקובץ או במייל לעצמך.")}>העתקת גיבוי מלא</button>
-        </div>
-        <label className="label" style={{ marginTop: 16 }}>
-          שחזור מגיבוי
-          <textarea className="input" dir="ltr" value={text} onChange={(e) => setText(e.target.value)} placeholder='{"jobs": [...]}' />
-        </label>
-        <div className="foot">
-          <input
-            type="file"
-            accept=".json,application/json"
-            aria-label="קובץ גיבוי"
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              if (file) setText(await file.text());
-            }}
-          />
-          <button className="btn pri" disabled={pending || !text.trim()} onClick={restore}>ייבוא</button>
+          <button className="btn pri" onClick={() => copy(table(), "הועתק. עכשיו להדביק בגיליון (Cmd+V).")}>העתקה כטבלה</button>
           <button className="btn" onClick={onClose}>סגירה</button>
         </div>
+
+        <details className="more">
+          <summary>העברה מהגרסה הקודמת, או עותק ביטחון</summary>
+          <p className="warn">
+            &quot;העתקת עותק מלא&quot; מעתיקה הכול (גם ציר הזמן, תשובות ואנשי קשר) כטקסט שאפשר לשמור לעצמך. כדי להעביר נתונים מהגרסה
+            הקודמת או מעותק כזה: להדביק אותו בתיבה וללחוץ &quot;ייבוא&quot;. הייבוא רק מוסיף, ולא מוחק כלום.
+          </p>
+          <div className="foot">
+            <button className="btn" onClick={() => copy(backup(), "העותק הועתק. אפשר לשמור אותו בקובץ או במייל לעצמך.")}>העתקת עותק מלא</button>
+          </div>
+          <label className="label" style={{ marginTop: 12 }}>
+            ייבוא
+            <textarea className="input" dir="ltr" value={text} onChange={(e) => setText(e.target.value)} placeholder='{"jobs": [...]}' />
+          </label>
+          <div className="foot">
+            <input
+              type="file"
+              accept=".json,application/json"
+              aria-label="קובץ לייבוא"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (file) setText(await file.text());
+              }}
+            />
+            <button className="btn sl" disabled={pending || !text.trim()} onClick={restore}>ייבוא</button>
+          </div>
+        </details>
         <p className="warn" role="status">{msg}</p>
       </div>
     </Modal>

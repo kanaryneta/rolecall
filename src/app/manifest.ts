@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 // Bump after regenerating the icons (scripts/make-icons.mjs). Phones keep an
 // installed app's icon by URL, so a new image at the same URL never shows up.
-const ICON_VERSION = 1;
+const ICON_VERSION = 2;
 
 // Makes the site installable ("Add to Home Screen"): it opens like an app,
 // full screen, from an icon on the phone.

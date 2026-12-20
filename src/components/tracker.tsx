@@ -112,7 +112,7 @@ export function Tracker({ data, today }: { data: TrackerData; today: Day }) {
           <h1>המשרות שלי</h1>
           <div className="acts">
             <button className="btn pri" onClick={() => setJobForm({ id: null })}><Icon name="plus" /> משרה חדשה</button>
-            <button className="btn" onClick={() => setBackupOpen(true)}>גיבוי וייצוא</button>
+            <button className="btn" onClick={() => setBackupOpen(true)}>ייצוא לאקסל</button>
             <SignOutButton />
           </div>
         </div>
@@ -242,7 +242,7 @@ export function Tracker({ data, today }: { data: TrackerData; today: Day }) {
 
       <footer className="band">
         <div className="wrap">
-          הנתונים נשמרים בחשבון שלך ומסתנכרנים בין המחשב לטלפון. טיפ: אחרי כל שיחה לכתוב סיכום קצר בציר הזמן של המשרה. הוא יחכה לך בשיחה הבאה.
+          הכול נשמר אוטומטית בחשבון שלך ומסתנכרן בין המחשב לטלפון. טיפ: אחרי כל שיחה לכתוב סיכום קצר בציר הזמן של המשרה. הוא יחכה לך בשיחה הבאה.
         </div>
       </footer>
 

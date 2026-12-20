@@ -2,14 +2,14 @@ import type { JobStatus } from "@/generated/prisma/enums";
 
 // The pipeline, in order, with the Hebrew label and the color on screen.
 export const STATUSES: { value: JobStatus; label: string; color: string }[] = [
-  { value: "WISH", label: "רוצה להגיש", color: "#7c8b96" },
-  { value: "APPLIED", label: "הוגש", color: "#2e6f8e" },
+  { value: "WISH", label: "רוצה להגיש", color: "#8a96a0" },
+  { value: "APPLIED", label: "הוגש", color: "#3d6a9e" },
   { value: "SCREEN", label: "שיחת סינון", color: "#c08400" },
-  { value: "INTERVIEW", label: "ראיונות", color: "#e3120b" },
-  { value: "TASK", label: "מטלת בית", color: "#8a4fbf" },
-  { value: "OFFER", label: "הצעה", color: "#1f8a4c" },
-  { value: "REJECTED", label: "נדחה", color: "#4a4f55" },
-  { value: "WITHDRAWN", label: "ויתרתי", color: "#a0a7ad" },
+  { value: "INTERVIEW", label: "ראיונות", color: "#0f766e" },
+  { value: "TASK", label: "מטלת בית", color: "#8a5cc2" },
+  { value: "OFFER", label: "הצעה", color: "#2f8f3e" },
+  { value: "REJECTED", label: "נדחה", color: "#5b6168" },
+  { value: "WITHDRAWN", label: "ויתרתי", color: "#a7aeb4" },
 ];
 
 export const STATUS_VALUES = STATUSES.map((s) => s.value) as [JobStatus, ...JobStatus[]];

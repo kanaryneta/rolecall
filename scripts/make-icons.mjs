@@ -10,7 +10,7 @@ const svg = await readFile(new URL("./app-icon.svg", import.meta.url));
 const png = (size, { alpha = false } = {}) => {
   const image = sharp(svg, { density: 72 * (size / 100) * 2 })
     .resize(size, size)
-    .flatten({ background: "#e3ecf0" }); // iOS shows transparency as black
+    .flatten({ background: "#eef4f2" }); // iOS shows transparency as black
   // Next.js only reads .ico files whose PNGs are RGBA (fully opaque here).
   return (alpha ? image.ensureAlpha() : image).png().toBuffer();
 };
