@@ -15,6 +15,9 @@ export type JobEventView = {
 
 export type Source = { url: string; title: string };
 
+// A file kept with a job, without its bytes (those come from /api/files/[id]).
+export type FileView = { id: string; name: string; type: string; size: number; createdAt: string };
+
 export type JobView = {
   id: string;
   company: string;
@@ -31,6 +34,7 @@ export type JobView = {
   workModel: string;
   salary: string;
   link: string;
+  website: string;
   description: string;
   fit: string;
   questions: string;
@@ -43,6 +47,7 @@ export type JobView = {
   prep: string;
   research: string;
   sources: Source[];
+  files: FileView[];
   createdAt: string;
   updatedAt: string;
   events: JobEventView[]; // newest first
@@ -84,6 +89,7 @@ export type JobInputFields = Pick<
   | "workModel"
   | "salary"
   | "link"
+  | "website"
   | "description"
   | "fit"
   | "questions"

@@ -26,6 +26,7 @@ export const jobInputSchema = z.object({
   workModel: text(40),
   salary: text(),
   link: url,
+  website: url,
   description: longText,
   fit: longText,
   questions: longText,

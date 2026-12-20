@@ -32,6 +32,7 @@ model User {
   answers    Answer[]
   cvVersions CvVersion[]
   contacts   Contact[]
+  files      JobFile[]
 }
 
 model Session {
@@ -117,6 +118,8 @@ model Job {
   // What I already told them about salary, so I don't contradict myself.
   salary      String    @default("")
   link        String    @default("")
+  // The company's home page: typed, or found by "מחקר על החברה".
+  website     String    @default("")
   description String    @default("")
   fit         String    @default("")
   questions   String    @default("")
@@ -138,8 +141,30 @@ model Job {
   userId String
   user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   events JobEvent[]
+  files  JobFile[]
 
   @@index([userId])
+}
+
+// A file kept with a job (the CV that was sent, the posting, a home task).
+// Kept in the database itself: a few MB each, opened only by its owner
+// through /api/files/[id]. When a job is deleted its files are detached
+// (jobId null) for the undo, and removed at the next delete.
+model JobFile {
+  id        String   @id @default(cuid())
+  name      String
+  type      String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId  String?
+  job    Job?   @relation(fields: [jobId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([jobId])
 }
 
 enum JobEventKind {

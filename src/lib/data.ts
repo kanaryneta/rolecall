@@ -3,7 +3,11 @@ import { dateToDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import type { JobView, Source, TrackerData } from "@/lib/types";
 
-const jobInclude = { events: { orderBy: { createdAt: "desc" } } } satisfies Prisma.JobInclude;
+const jobInclude = {
+  events: { orderBy: { createdAt: "desc" } },
+  // Never the bytes: the page would carry every file.
+  files: { select: { id: true, name: true, type: true, size: true, createdAt: true }, orderBy: { createdAt: "asc" } },
+} satisfies Prisma.JobInclude;
 type JobRow = Prisma.JobGetPayload<{ include: typeof jobInclude }>;
 
 function toSources(value: Prisma.JsonValue): Source[] {
@@ -32,6 +36,7 @@ export function toJobView(row: JobRow): JobView {
     workModel: row.workModel,
     salary: row.salary,
     link: row.link,
+    website: row.website,
     description: row.description,
     fit: row.fit,
     questions: row.questions,
@@ -44,6 +49,7 @@ export function toJobView(row: JobRow): JobView {
     prep: row.prep,
     research: row.research,
     sources: toSources(row.sources),
+    files: row.files.map((f) => ({ ...f, createdAt: f.createdAt.toISOString() })),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     events: row.events.map((e) => ({

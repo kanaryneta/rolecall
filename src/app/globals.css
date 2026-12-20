@@ -208,6 +208,10 @@ textarea.input { min-height: 90px; resize: vertical; }
 .blk-head h4 { margin: 0; }
 .blk-head + .ai-text { margin-top: 4px; }
 .blk-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
+.files { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; }
+.files li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; background: var(--pan); border-radius: 10px; }
+.files a { font-weight: 600; overflow-wrap: anywhere; }
+.files button { margin-inline-start: auto; min-height: 32px; }
 .src { font-size: 14px; margin: 6px 0 0; overflow-wrap: anywhere; }
 .lesson { background: var(--note); border-inline-start: 3px solid var(--acc); padding: 14px; margin-top: 18px; }
 .lesson h4 { color: inherit; }

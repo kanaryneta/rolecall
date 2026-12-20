@@ -4,6 +4,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   // Don't announce the framework in every response ("X-Powered-By").
   poweredByHeader: false,
+  // Files uploaded to a job go through a Server Action: up to 4 MB each
+  // (MAX_FILE_BYTES), plus the form around it. Vercel's limit is 4.5 MB.
+  experimental: {
+    serverActions: { bodySizeLimit: "4.5mb" },
+  },
   async headers() {
     return [
       // Every page: no other site may show it in a frame (clickjacking), files

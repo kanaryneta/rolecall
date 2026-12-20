@@ -3,10 +3,11 @@
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import type { JobStatus } from "@/generated/prisma/enums";
 import { addNote, saveLearned, setJobStatus } from "@/app/actions";
-import { MAIL_TYPES, type MailType } from "@/lib/ai-prompts";
+import { MAIL_TYPES, splitWebsite, type MailType } from "@/lib/ai-prompts";
 import { relativeDay, shortDateTime, shortDay, type Day } from "@/lib/dates";
 import { ADVANCED, STATUSES } from "@/lib/statuses";
 import type { CvView, JobView } from "@/lib/types";
+import { JobFiles } from "@/components/job-files";
 import { Icon, isWebLink } from "@/components/ui";
 import type { useAiStream } from "@/components/use-ai-stream";
 
@@ -90,7 +91,16 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
     ["ציפיות שכר שאמרתי", job.salary],
     ["מיקום", [job.location, job.workModel].filter(Boolean).join(" · ")],
     ["הצעד הבא", job.nextStep && [job.nextStep, job.nextDate && shortDay(job.nextDate), job.nextTime].filter(Boolean).join(" · ")],
-    ["קישור", isWebLink(job.link) && <a href={job.link} target="_blank" rel="noopener noreferrer">למודעה</a>],
+    [
+      "קישורים",
+      (isWebLink(job.link) || isWebLink(job.website)) && (
+        <>
+          {isWebLink(job.link) && <a href={job.link} target="_blank" rel="noopener noreferrer">למודעה</a>}
+          {isWebLink(job.link) && isWebLink(job.website) && " · "}
+          {isWebLink(job.website) && <a href={job.website} target="_blank" rel="noopener noreferrer">לאתר החברה</a>}
+        </>
+      ),
+    ],
   ];
 
   const texts: [string, string][] = [
@@ -101,7 +111,8 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
   ];
 
   const prepText = prep?.text ?? job.prep;
-  const researchText = research?.text ?? job.research;
+  // While it streams, the research still ends with its "WEBSITE:" line.
+  const researchText = splitWebsite(research?.text ?? job.research).text;
 
   return (
     <article className="card" aria-busy={pending}>
@@ -144,6 +155,8 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
           ) : null,
         )}
       </div>
+
+      <JobFiles jobId={job.id} files={job.files} />
 
       {askLesson ? (
         <div className="lesson">

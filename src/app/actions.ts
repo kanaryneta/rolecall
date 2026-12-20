@@ -3,6 +3,7 @@
 import { z } from "zod";
 import type { JobStatus } from "@/generated/prisma/enums";
 import { dayToDate, todayInIsrael } from "@/lib/dates";
+import { cleanFileName, MAX_FILE_BYTES, MAX_FILES_PER_JOB } from "@/lib/files";
 import { fromLegacyBackup } from "@/lib/legacy-backup";
 import { prisma } from "@/lib/prisma";
 import { refreshPages } from "@/lib/refresh-pages";
@@ -112,16 +113,23 @@ export async function saveLearned(jobId: string, learned: string) {
   refreshPages();
 }
 
-// Deletes a job and returns it, so "ביטול" (undo) can put it back.
+// Deletes a job and returns it, so "ביטול" (undo) can put it back. Its files
+// stay, detached (jobId null), until the next delete: the undo reattaches them.
 export async function deleteJob(jobId: string) {
   const user = await requireUser();
   const id = idSchema.parse(jobId);
-  const job = await prisma.job.findFirst({ where: { id, userId: user.id }, include: { events: true } });
+  const job = await prisma.job.findFirst({
+    where: { id, userId: user.id },
+    include: { events: true, files: { select: { id: true } } },
+  });
   if (!job) return null;
+  await prisma.jobFile.deleteMany({ where: { userId: user.id, jobId: null } });
   await prisma.job.deleteMany({ where: { id, userId: user.id } });
   refreshPages();
   return {
     ...job,
+    files: undefined,
+    fileIds: job.files.map((f) => f.id),
     appliedOn: job.appliedOn?.toISOString().slice(0, 10) ?? "",
     nextDate: job.nextDate?.toISOString().slice(0, 10) ?? "",
     events: job.events.map((e) => ({ kind: e.kind, status: e.status, text: e.text, createdAt: e.createdAt.toISOString() })),
@@ -131,13 +139,17 @@ export async function deleteJob(jobId: string) {
 export async function restoreJob(snapshot: unknown) {
   const user = await requireUser();
   const job = backupJob.parse(snapshot);
-  await createFromBackup(user.id, job);
+  const fileIds = z.array(idSchema).max(MAX_FILES_PER_JOB).catch([]).parse((snapshot as { fileIds?: unknown })?.fileIds);
+  const id = await createFromBackup(user.id, job);
+  if (fileIds.length) {
+    await prisma.jobFile.updateMany({ where: { id: { in: fileIds }, userId: user.id, jobId: null }, data: { jobId: id } });
+  }
   refreshPages();
 }
 
 async function createFromBackup(userId: string, job: z.infer<typeof backupJob>) {
   const { events = [], appliedOn, nextDate, statusSince, ...rest } = job;
-  await prisma.job.create({
+  const created = await prisma.job.create({
     data: {
       ...rest,
       statusSince: statusSince ? dayToDate(statusSince) : undefined,
@@ -153,7 +165,46 @@ async function createFromBackup(userId: string, job: z.infer<typeof backupJob>) 
         })),
       },
     },
+    select: { id: true },
   });
+  return created.id;
+}
+
+// ---------- files ----------
+
+// A file from the card's "העלאת קובץ". The form is limited to 4.5 MB in
+// next.config.ts (experimental.serverActions.bodySizeLimit).
+export async function uploadFile(form: FormData): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await requireUser();
+  const jobId = idSchema.safeParse(form.get("jobId"));
+  const file = form.get("file");
+  if (!jobId.success || !(file instanceof File)) return { ok: false, error: "לא נבחר קובץ" };
+  if (file.size === 0) return { ok: false, error: "הקובץ ריק" };
+  if (file.size > MAX_FILE_BYTES) return { ok: false, error: "הקובץ גדול מ-4 מ״ב" };
+  const job = await prisma.job.findFirst({
+    where: { id: jobId.data, userId: user.id },
+    select: { _count: { select: { files: true } } },
+  });
+  if (!job) return { ok: false, error: "המשרה לא נמצאה" };
+  if (job._count.files >= MAX_FILES_PER_JOB) return { ok: false, error: `אפשר עד ${MAX_FILES_PER_JOB} קבצים למשרה` };
+  await prisma.jobFile.create({
+    data: {
+      name: cleanFileName(file.name),
+      type: (file.type || "application/octet-stream").slice(0, 100),
+      size: file.size,
+      data: new Uint8Array(await file.arrayBuffer()),
+      userId: user.id,
+      jobId: jobId.data,
+    },
+  });
+  refreshPages();
+  return { ok: true };
+}
+
+export async function deleteFile(fileId: string) {
+  const user = await requireUser();
+  await prisma.jobFile.deleteMany({ where: { id: idSchema.parse(fileId), userId: user.id } });
+  refreshPages();
 }
 
 // ---------- answers, CV versions, contacts ----------

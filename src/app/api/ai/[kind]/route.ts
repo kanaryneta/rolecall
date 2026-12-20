@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { fillPrompt, MAIL_TYPES, mailPrompt, prepPrompt, researchPrompt, type MailType } from "@/lib/ai-prompts";
+import { fillPrompt, MAIL_TYPES, mailPrompt, prepPrompt, researchPrompt, splitWebsite, type MailType } from "@/lib/ai-prompts";
 import { loadJob } from "@/lib/data";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
@@ -38,6 +38,7 @@ const FillResult = z.object({
   phone: z.string(),
   email: z.string(),
   salary: z.string(),
+  website: z.string(),
   description: z.string(),
 });
 
@@ -85,8 +86,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/ai/[kind]">
       });
     }
     if (kind === "research") {
-      return streamText(researchPrompt(job), true, async (text, sources) => {
+      return streamText(researchPrompt(job), true, async (answer, sources) => {
+        const { text, website } = splitWebsite(answer);
         await prisma.job.updateMany({ where: { id: job.id, userId }, data: { research: text, sources } });
+        // The home page found fills the field only if it's still empty.
+        if (website) await prisma.job.updateMany({ where: { id: job.id, userId, website: "" }, data: { website } });
       });
     }
     if (kind === "mail") {

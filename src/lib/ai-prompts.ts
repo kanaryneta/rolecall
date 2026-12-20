@@ -35,6 +35,7 @@ const history = (job: JobView) =>
 export function fillPrompt(posting: string) {
   return `Below is an Israeli job posting, or a message from a recruiter. Pull out the details for a job-application tracker.
 Leave a field as "" when the text doesn't say it; don't guess. workModel is one of "משרד", "היברידי", "מהבית" or "".
+website: the company's own home page, only if the text gives its address (not a job board or LinkedIn).
 description: in Hebrew, two lines about the role, then the main requirements as short "- " lines.
 
 <posting>
@@ -73,7 +74,20 @@ Sections:
 חדשות אחרונות: the last 12 months, each with its month and year.
 מה כדאי להזכיר בשיחה: 3 points that tie the company to the role.
 שאלות שמראות שחקרתי: 4 smart questions to ask the interviewer about the company itself, not about the team or the tech stack: its product, customers, strategy, competitors, a recent move or news item. Each question builds on a specific fact found above and names it.
-If something can't be found, say so. Don't invent facts.`;
+If something can't be found, say so. Don't invent facts.
+On the very last line, by itself, write "${WEBSITE_TAG} " and the company's official home page as a full https:// address, or "${WEBSITE_TAG} none" if you aren't sure which it is.`;
+}
+
+const WEBSITE_TAG = "WEBSITE:";
+
+// The research ends with the company's home page on a line of its own. It is
+// cut off the text (shown and saved without it) and kept as the job's website.
+export function splitWebsite(research: string) {
+  const at = research.lastIndexOf(WEBSITE_TAG);
+  if (at === -1) return { text: research, website: "" };
+  const value = research.slice(at + WEBSITE_TAG.length).trim();
+  const url = /^https?:\/\/[^\s<>"]+$/.test(value) ? value.replace(/[.,)]+$/, "") : "";
+  return { text: research.slice(0, at).trimEnd(), website: url };
 }
 
 export function mailPrompt(job: JobView, type: MailType) {

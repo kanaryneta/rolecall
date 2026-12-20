@@ -15,13 +15,13 @@ const COLUMNS: [keyof TrackerData["jobs"][number], string][] = [
   ["company", "חברה"], ["role", "תפקיד"], ["status", "סטטוס"], ["appliedOn", "הוגש"], ["source", "מקור"],
   ["cvName", "קו״ח"], ["contactName", "איש קשר"], ["phone", "טלפון"], ["email", "מייל"], ["location", "מיקום"],
   ["workModel", "מודל"], ["salary", "שכר"], ["nextStep", "הצעד הבא"], ["nextDate", "מתי"], ["link", "קישור"],
-  ["notes", "הערות"], ["learned", "מה למדתי"],
+  ["website", "אתר החברה"],   ["notes", "הערות"], ["learned", "מה למדתי"],
 ];
 
 // What a job keeps in a backup (ids and dates the database sets are left out).
 const BACKUP_FIELDS = [
   "company", "role", "status", "appliedOn", "source", "cvName", "contactName", "phone", "email", "location",
-  "workModel", "salary", "link", "description", "fit", "questions", "notes", "nextStep", "nextDate", "nextTime",
+  "workModel", "salary", "link", "website", "description", "fit", "questions", "notes", "nextStep", "nextDate", "nextTime",
   "starred", "learned", "prep", "research",
 ] as const satisfies (keyof TrackerData["jobs"][number])[];
 

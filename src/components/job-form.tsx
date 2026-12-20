@@ -13,16 +13,16 @@ const SOURCES = ["LinkedIn", "אתר החברה", "חבר מביא חבר", "All
 function emptyJob(today: Day): JobInputFields {
   return {
     company: "", role: "", status: "APPLIED", appliedOn: today, source: "", cvName: "", contactName: "",
-    phone: "", email: "", location: "", workModel: "", salary: "", link: "", description: "", fit: "",
+    phone: "", email: "", location: "", workModel: "", salary: "", link: "", website: "", description: "", fit: "",
     questions: "", notes: "", nextStep: "", nextDate: "", nextTime: "", starred: false, learned: "",
   };
 }
 
 const pick = (job: JobView): JobInputFields => {
   const { company, role, status, appliedOn, source, cvName, contactName, phone, email, location, workModel, salary,
-    link, description, fit, questions, notes, nextStep, nextDate, nextTime, starred, learned } = job;
+    link, website, description, fit, questions, notes, nextStep, nextDate, nextTime, starred, learned } = job;
   return { company, role, status, appliedOn, source, cvName, contactName, phone, email, location, workModel, salary,
-    link, description, fit, questions, notes, nextStep, nextDate, nextTime, starred, learned };
+    link, website, description, fit, questions, notes, nextStep, nextDate, nextTime, starred, learned };
 };
 
 type Props = {
@@ -73,7 +73,7 @@ export function JobForm({ job, preset, today, cvs, contacts, onClose, onSaved }:
       if (!response.ok) throw new Error(found?.error);
       // Fill only the empty fields: never overwrite what was typed.
       const filled: Partial<JobInputFields> = {};
-      for (const key of ["company", "role", "location", "workModel", "contactName", "phone", "email", "salary", "description"] as const) {
+      for (const key of ["company", "role", "location", "workModel", "contactName", "phone", "email", "salary", "description", "website"] as const) {
         const value = typeof found[key] === "string" ? found[key].trim() : "";
         if (value && !values[key].trim()) filled[key] = value;
       }
@@ -140,7 +140,8 @@ export function JobForm({ job, preset, today, cvs, contacts, onClose, onSaved }:
             </select>
           </Field>
           <Field label="ציפיות שכר שאמרתי"><input placeholder="מה נאמר בפועל" {...text("salary")} /></Field>
-          <Field label="קישור למודעה" error={errors.link} wide><input type="url" dir="ltr" placeholder="https://" {...text("link")} /></Field>
+          <Field label="קישור למודעה" error={errors.link}><input type="url" dir="ltr" placeholder="https://" {...text("link")} /></Field>
+          <Field label="אתר החברה" error={errors.website}><input type="url" dir="ltr" placeholder="https://" {...text("website")} /></Field>
           <Field label="על המשרה (תקציר ודרישות)" wide><textarea {...text("description")} /></Field>
           <Field label="למה אני מתאים/ה (2–3 נקודות להגיד בשיחה)" wide><textarea {...text("fit")} /></Field>
           <Field label="שאלות שאני רוצה לשאול" wide><textarea {...text("questions")} /></Field>

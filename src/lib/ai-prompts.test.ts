@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mailPrompt, prepPrompt, researchPrompt } from "@/lib/ai-prompts";
+import { mailPrompt, prepPrompt, researchPrompt, splitWebsite } from "@/lib/ai-prompts";
 import { makeJob } from "@/lib/test-data";
 
 const job = makeJob({
@@ -36,6 +36,17 @@ describe("AI prompts", () => {
     const prep = prepPrompt(makeJob({ ...job, research: "גייסו 50 מיליון דולר" }), []);
     expect(prep).toContain("שאלות על החברה שמראות שחקרתי");
     expect(prep).toContain("research: גייסו 50 מיליון דולר");
+  });
+
+  it("takes the company's website off the end of the research", () => {
+    expect(splitWebsite("מה החברה עושה\n- תוכנה\n\nWEBSITE: https://monday.com")).toEqual({
+      text: "מה החברה עושה\n- תוכנה",
+      website: "https://monday.com",
+    });
+    expect(splitWebsite("טקסט\nWEBSITE: none")).toEqual({ text: "טקסט", website: "" });
+    expect(splitWebsite("טקסט\nWEBSITE: javascript:alert(1)").website).toBe("");
+    expect(splitWebsite("עוד נכתב… WEBSITE")).toEqual({ text: "עוד נכתב… WEBSITE", website: "" });
+    expect(splitWebsite("רק טקסט")).toEqual({ text: "רק טקסט", website: "" });
   });
 
   it("never sends the phone number", () => {
