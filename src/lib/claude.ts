@@ -5,6 +5,9 @@ import Anthropic from "@anthropic-ai/sdk";
 // Used by src/app/api/ai/[kind]/route.ts and src/app/api/assistant/route.ts.
 
 export const MODEL = "claude-opus-5-5";
+// The assistant's chat: half the price of Opus, and good enough for a chat
+// (Neta's choice, 20.12.2026). The buttons on a job stay on MODEL.
+export const ASSISTANT_MODEL = "claude-sonnet-5-5";
 
 // If Claude declines (a safety false positive), the API re-runs the request
 // on another model by itself.

@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { assistantSystem, chatBodySchema, parseProposal, PROPOSE_TOOL, type ChatEvent } from "@/lib/assistant";
-import { client, errorText, FALLBACK, MODEL } from "@/lib/claude";
+import { ASSISTANT_MODEL, client, errorText, FALLBACK } from "@/lib/claude";
 import { loadTrackerData } from "@/lib/data";
 import { todayInIsrael } from "@/lib/dates";
 import { getSession } from "@/lib/session";
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
         for (let round = 0; round < MAX_ROUNDS; round++) {
           if (round > 0) send({ t: "typing" });
           const response = client.beta.messages.stream({
-            model: MODEL,
+            model: ASSISTANT_MODEL,
             max_tokens: 16000,
             output_config: { effort: "medium" },
             // The jobs are the long part and stay the same between messages.
