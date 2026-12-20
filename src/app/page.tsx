@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { SignInButton } from "@/components/auth-buttons";
+import { Logo } from "@/components/logo";
 import { Tracker } from "@/components/tracker";
 import { loadTrackerData } from "@/lib/data";
 import { todayInIsrael } from "@/lib/dates";
@@ -28,7 +29,7 @@ async function HomeContent() {
   return (
     <main className="band">
       <div className="wrap landing">
-        <span className="badge" style={{ justifySelf: "start" }}>חיפוש עבודה</span>
+        <span className="badge" style={{ justifySelf: "start" }}><Logo className="logo sm" /> חיפוש עבודה</span>
         <h1>המשרות שלי, <span className="hl">במקום אחד</span></h1>
         <p>כל משרה שהגשתי, הסטטוס שלה ומי המגייס. כשמתקשרים, מקלידים שם או מספר ויודעים מיד על איזו משרה מדובר.</p>
         <ul>

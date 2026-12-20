@@ -11,6 +11,7 @@ import { CheatCard } from "@/components/cheat-card";
 import { ItemForm, type ItemKind } from "@/components/item-form";
 import { JobForm } from "@/components/job-form";
 import { JobList } from "@/components/job-list";
+import { Logo } from "@/components/logo";
 import { SidePanel } from "@/components/side-panel";
 import { Toolbox } from "@/components/toolbox";
 import { Icon, StatusPill } from "@/components/ui";
@@ -108,7 +109,7 @@ export function Tracker({ data, today }: { data: TrackerData; today: Day }) {
     <>
       <header className="band top">
         <div className="wrap">
-          <h1>המשרות שלי</h1>
+          <h1><Logo /> המשרות שלי</h1>
           <div className="acts">
             <button className="btn pri" onClick={() => setJobForm({ id: null })}><Icon name="plus" /> משרה חדשה</button>
             <button className="btn" onClick={() => setBackupOpen(true)}>ייצוא לאקסל</button>

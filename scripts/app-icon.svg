@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" fill="#ffffff"/>
-  <rect x="0" y="0" width="100" height="100" fill="#eef4f2"/>
-  <rect x="20" y="36" width="60" height="44" rx="7" fill="#14201f"/>
-  <path d="M38 36v-7a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v7" fill="none" stroke="#14201f" stroke-width="6"/>
-  <rect x="20" y="52" width="60" height="5" fill="#eef4f2"/>
-  <rect x="44" y="48" width="12" height="13" rx="2.5" fill="#0f766e"/>
+  <!-- Briefcase with a star ("the dream job"): navy like the site's title and
+       main buttons, amber star. Full-bleed square: phones round the corners. -->
+  <rect width="100" height="100" fill="#002855"/>
+  <path d="M38 36v-6a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v6" fill="none" stroke="#fff" stroke-width="6"/>
+  <rect x="18" y="36" width="64" height="44" rx="8" fill="#fff"/>
+  <path d="M50 45 53.5 54.5 63.5 54.8 55.6 61 58.5 70.6 50 65 41.5 70.6 44.4 61 36.5 54.8 46.5 54.5Z" fill="#f59e0b"/>
 </svg>
