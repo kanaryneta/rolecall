@@ -108,7 +108,6 @@ export function Tracker({ data, today }: { data: TrackerData; today: Day }) {
     <>
       <header className="band top">
         <div className="wrap">
-          <span className="tab-mark">חיפוש עבודה</span>
           <h1>המשרות שלי</h1>
           <div className="acts">
             <button className="btn pri" onClick={() => setJobForm({ id: null })}><Icon name="plus" /> משרה חדשה</button>
@@ -120,7 +119,8 @@ export function Tracker({ data, today }: { data: TrackerData; today: Day }) {
 
       <section className="band call" aria-labelledby="call-title">
         <div className="wrap">
-          <h2 id="call-title">מתקשרים אליך?</h2>
+          <span className="badge"><Icon name="phone" /> שליפה מהירה</span>
+          <h2 id="call-title">מתקשרים אלייך? <span className="hl">תדעי מי זה</span></h2>
           <p className="s">להקליד שם חברה, שם המגייס/ת או כמה ספרות מהטלפון שמופיע על המסך, ודף השליפה יופיע מיד.<span className="kbd-hint"> קיצור: <kbd>/</kbd></span></p>
           <div className="sbox">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>

@@ -28,10 +28,8 @@ async function HomeContent() {
   return (
     <main className="band">
       <div className="wrap landing">
-        <span className="tab-mark" style={{ justifySelf: "start", marginTop: 0, borderRadius: 6 }}>
-          חיפוש עבודה
-        </span>
-        <h1>המשרות שלי</h1>
+        <span className="badge" style={{ justifySelf: "start" }}>חיפוש עבודה</span>
+        <h1>המשרות שלי, <span className="hl">במקום אחד</span></h1>
         <p>כל משרה שהגשתי, הסטטוס שלה ומי המגייס. כשמתקשרים, מקלידים שם או מספר ויודעים מיד על איזו משרה מדובר.</p>
         <ul>
           <li><b>דף שליפה לשיחה</b>גרסת הקו״ח ששלחתי, השכר שאמרתי ומה סוכם בשיחה הקודמת.</li>

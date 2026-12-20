@@ -1,10 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Frank_Ruhl_Libre, Heebo } from "next/font/google";
+import { Heebo } from "next/font/google";
 import { RefreshWhenStale } from "@/components/refresh-when-stale";
 import "./globals.css";
 
-const heebo = Heebo({ variable: "--font-heebo", subsets: ["hebrew", "latin"] });
-const serif = Frank_Ruhl_Libre({ variable: "--font-serif", subsets: ["hebrew", "latin"], weight: ["500", "700"] });
+const heebo = Heebo({ variable: "--font-heebo", subsets: ["hebrew", "latin"], weight: ["400", "500", "700", "800"] });
 
 export const metadata: Metadata = {
   title: "המשרות שלי",
@@ -18,13 +17,13 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f1918" },
+    { media: "(prefers-color-scheme: dark)", color: "#101a2c" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="he" dir="rtl" className={`${heebo.variable} ${serif.variable} antialiased`}>
+    <html lang="he" dir="rtl" className={`${heebo.variable} antialiased`}>
       <body>
         {children}
         <RefreshWhenStale />

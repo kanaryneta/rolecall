@@ -7,7 +7,7 @@ import { isClosed, STATUSES } from "@/lib/statuses";
 import type { JobView } from "@/lib/types";
 import { Icon, StatusPill } from "@/components/ui";
 
-// "כל ההגשות": the pipeline bar, filter chips and the list.
+// "כל ההגשות": the pipeline bar, filter chips and the jobs as cards.
 
 type Filter = "active" | "all" | JobStatus;
 type Sort = "updated" | "applied" | "company" | "status";
@@ -78,24 +78,35 @@ export function JobList({ jobs, today, openJob, addJob }: { jobs: JobView[]; tod
       ) : visible.length === 0 ? (
         <p className="warn" style={{ padding: "20px 0" }}>אין משרות בסינון הזה.</p>
       ) : (
-        visible.map((j) => (
-          <button key={j.id} className="row" onClick={() => openJob(j.id)}>
-            <div>
-              <div className="co">{j.starred && <span className="star" title="משרת חלום">★ </span>}{j.company}</div>
-              <div className="ro">{j.role}</div>
-            </div>
-            <StatusPill status={j.status} />
-            <div className="meta">
-              {j.appliedOn && <span>הוגש {shortDay(j.appliedOn)} · {relativeDay(j.appliedOn, today)}</span>}
-              {j.contactName && <span>{j.contactName}</span>}
+        <div className="jobs">
+          {visible.map((j) => (
+            <button key={j.id} className="jc" onClick={() => openJob(j.id)}>
+              <div className="tp">
+                <span className="ic" aria-hidden="true">{j.company.trim().charAt(0)}</span>
+                <span className="tags">
+                  {j.starred && <span className="pill star">★ משרת חלום</span>}
+                  <StatusPill status={j.status} />
+                </span>
+              </div>
+              <span className="co">{j.company}</span>
+              {j.role && <span className="ro">{j.role}</span>}
               {j.nextStep && (
-                <span>
-                  <b>הבא:</b> {j.nextStep}{j.nextDate && ` · ${shortDay(j.nextDate)}`}{j.nextTime && ` ${j.nextTime}`}
+                <span className="next">
+                  {j.nextDate && <b>{relativeDay(j.nextDate, today)}{j.nextTime && ` ${j.nextTime}`}: </b>}
+                  {j.nextStep}
                 </span>
               )}
-            </div>
-          </button>
-        ))
+              {(j.appliedOn || j.contactName || j.cvName) && (
+                <span className="meta">
+                  {j.appliedOn && <span>הוגש {shortDay(j.appliedOn)} · {relativeDay(j.appliedOn, today)}</span>}
+                  {j.contactName && <span>איש קשר: {j.contactName}</span>}
+                  {j.cvName && <span>קו״ח: {j.cvName}</span>}
+                </span>
+              )}
+              <span className="go">לכרטיס המשרה ←</span>
+            </button>
+          ))}
+        </div>
       )}
     </section>
   );
