@@ -150,11 +150,20 @@ textarea.input { min-height: 90px; resize: vertical; }
 .ready .ph { margin-bottom: 0; }
 .ready #ready-body { margin-top: 12px; }
 .ready .qa { margin-top: 0; }
-.qa .star, .qa-item .star { color: #d99a00; }
-.qa-out .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; white-space: normal; }
+.qa .star, .qa-item .star { color: #e0a800; }
+.qa-out .acts { display: flex; gap: 4px; margin-top: 10px; margin-inline-start: -8px; white-space: normal; }
+/* Small icon buttons: star, pen, eye, trash */
+.ib { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 999px; background: none; color: #8a8f98; cursor: pointer; }
+.ib .icon { width: 22px; height: 22px; }
+.ib:hover { background: var(--pan); }
+.ib:disabled { opacity: .5; cursor: default; }
+.ib.star-b { color: #e0a800; }
+.ib.star-b.on .icon { fill: currentColor; }
+.ib.del { margin-inline-start: auto; }
+.ib.del:hover { color: var(--err); }
 .ready-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .hidden-list { margin-top: 10px; display: grid; gap: 6px; }
-.hidden-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px; background: var(--pan); border-radius: 10px; color: var(--mut); }
+.hidden-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 4px 2px 12px; background: var(--pan); border-radius: 10px; color: var(--mut); }
 .qa-out { margin-top: 10px; background: var(--card); border: 1px solid var(--line); border-inline-start: 3px solid var(--hi); border-radius: 0 12px 12px 0; padding: 14px; white-space: pre-wrap; }
 
 /* Pipeline and list */

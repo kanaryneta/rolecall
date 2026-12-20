@@ -62,7 +62,7 @@ export function ReadyAnswers({
             <div className="qa">
               {shown.map((a) => (
                 <button key={a.id} className="btn" aria-pressed={selected === a.id} onClick={() => setSelected(selected === a.id ? null : a.id)}>
-                  {a.starred && <span className="star" aria-label="מסומנת בכוכב">★</span>}
+                  {a.starred && <span className="star" aria-label="מסומנת בכוכב">★ </span>}
                   {a.question}
                 </button>
               ))}
@@ -73,12 +73,25 @@ export function ReadyAnswers({
             <div className="qa-out">
               <div className="txt">{answer.answer || "עוד לא נכתבה תשובה. אפשר לכתוב אותה ב\"עריכה\"."}</div>
               <div className="acts">
-                <button className="btn sm" aria-pressed={answer.starred} disabled={pending} onClick={() => flag(answer.id, { starred: !answer.starred })}>
-                  {answer.starred ? "★ להוריד כוכב" : "☆ לסמן בכוכב"}
+                <button
+                  className={`ib star-b${answer.starred ? " on" : ""}`}
+                  aria-pressed={answer.starred}
+                  aria-label={answer.starred ? "להוריד את הכוכב" : "לסמן בכוכב"}
+                  title={answer.starred ? "להוריד את הכוכב" : "לסמן בכוכב"}
+                  disabled={pending}
+                  onClick={() => flag(answer.id, { starred: !answer.starred })}
+                >
+                  <Icon name="star" />
                 </button>
-                <button className="btn sm" onClick={() => editAnswer(answer.id)}>עריכה</button>
-                <button className="btn sm" disabled={pending} onClick={() => hide(answer)}>להסתיר</button>
-                <button className="btn sm gh danger" disabled={pending} onClick={() => remove(answer)}>מחיקה</button>
+                <button className="ib" aria-label="עריכה" title="עריכה" onClick={() => editAnswer(answer.id)}>
+                  <Icon name="pen" />
+                </button>
+                <button className="ib" aria-label="להסתיר" title="להסתיר" disabled={pending} onClick={() => hide(answer)}>
+                  <Icon name="eyeOff" />
+                </button>
+                <button className="ib del" aria-label="מחיקה" title="מחיקה" disabled={pending} onClick={() => remove(answer)}>
+                  <Icon name="trash" />
+                </button>
               </div>
             </div>
           )}
@@ -100,7 +113,9 @@ export function ReadyAnswers({
               {hidden.map((a) => (
                 <li key={a.id}>
                   <span>{a.starred && "★ "}{a.question}</span>
-                  <button className="btn sm" disabled={pending} onClick={() => flag(a.id, { hidden: false })}>להחזיר</button>
+                  <button className="ib" aria-label={`להציג שוב: ${a.question}`} title="להציג שוב" disabled={pending} onClick={() => flag(a.id, { hidden: false })}>
+                    <Icon name="eye" />
+                  </button>
                 </li>
               ))}
             </ul>
