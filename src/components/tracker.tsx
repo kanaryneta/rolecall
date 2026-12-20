@@ -8,6 +8,7 @@ import type { Day } from "@/lib/dates";
 import { jobsOfContact, phoneDigits, quickSearch } from "@/lib/search";
 import type { JobInputFields, TrackerData } from "@/lib/types";
 import { parseView, viewUrl, type Open, type Page } from "@/lib/view";
+import { Assistant } from "@/components/assistant";
 import { SignOutButton } from "@/components/auth-buttons";
 import { BackupDialog } from "@/components/backup-dialog";
 import { CheatCard } from "@/components/cheat-card";
@@ -362,6 +363,7 @@ export function Tracker({ data, today }: { data: TrackerData; today: Day }) {
       )}
       {itemForm && <ItemForm kind={itemForm.kind} item={itemData} onClose={() => setItemForm(null)} />}
       {backupOpen && <BackupDialog data={data} onClose={() => setBackupOpen(false)} />}
+      <Assistant jobs={data.jobs} />
 
       {toast && (
         <div className="toast" role="status">

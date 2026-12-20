@@ -322,6 +322,87 @@ dialog.dlg form > .foot:last-child {
 .toast { position: fixed; bottom: max(20px, env(safe-area-inset-bottom)); inset-inline-start: 50%; translate: 50% 0; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; display: flex; gap: 12px; align-items: center; z-index: 50; }
 .toast .btn { min-height: 36px; background: transparent; color: inherit; border-color: currentColor; }
 
+/* The assistant: a round button with her face, at the bottom corner (left,
+   in Hebrew), and the chat it opens. Neta's messages in peach on the right,
+   the assistant's in grey on the left, like a chat app. On a phone the chat
+   fills the screen. */
+.asst-fab {
+  position: fixed; z-index: 40; bottom: max(20px, env(safe-area-inset-bottom)); inset-inline-end: max(20px, env(safe-area-inset-left));
+  width: 62px; height: 62px; border-radius: 50%; padding: 0; border: 3px solid var(--card); cursor: pointer;
+  background: var(--card); box-shadow: 0 6px 20px rgb(15 23 42 / .22); transition: scale .15s;
+}
+.asst-fab:hover { scale: 1.06; }
+.asst-fab[aria-expanded="true"] { box-shadow: 0 0 0 3px var(--hi), 0 6px 20px rgb(15 23 42 / .22); }
+.face { width: 100%; height: 100%; display: block; border-radius: 50%; }
+.face.sm { width: 40px; height: 40px; flex: none; }
+.face .eyes { transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+
+.asst {
+  --me: light-dark(#fcd5c2, #5b3426);
+  --me-ink: light-dark(#3b1a0c, #ffe7da);
+  --them: light-dark(#eff1f4, #1b263b);
+  position: fixed; z-index: 45; inset-inline-end: max(20px, env(safe-area-inset-left)); bottom: calc(max(20px, env(safe-area-inset-bottom)) + 74px);
+  width: min(410px, calc(100vw - 40px)); height: min(660px, calc(100dvh - 130px));
+  display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line);
+  border-radius: 24px; box-shadow: 0 18px 50px rgb(15 23 42 / .25); overflow: hidden;
+  transform-origin: bottom left; animation: asst-in .18s ease-out;
+}
+.asst[hidden] { display: none; }
+@keyframes asst-in { from { opacity: 0; scale: .92; } }
+.asst > header { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.asst .who { flex: 1; display: grid; line-height: 1.25; }
+.asst .who span { font-size: 13px; color: var(--mut); }
+.asst .x { padding: 0; width: 36px; }
+.asst .x svg { width: 20px; height: 20px; }
+.asst .log { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 16px 14px 8px; display: flex; flex-direction: column; gap: 8px; }
+.asst .turn { display: flex; flex-direction: column; gap: 6px; }
+.asst .turn.me { align-items: flex-start; }
+.asst .turn.bot { align-items: flex-end; }
+.asst .msg { max-width: 86%; padding: 10px 15px; border-radius: 20px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; line-height: 1.5; }
+.asst .msg.bot { background: var(--them); align-self: flex-end; border-end-end-radius: 6px; }
+.asst .msg.me { background: var(--me); color: var(--me-ink); border-end-start-radius: 6px; }
+.asst .seen { font-size: 12px; color: var(--mut); display: flex; align-items: center; gap: 4px; padding-inline: 6px; }
+.asst .seen svg { width: 18px; height: 12px; color: var(--hi); }
+.asst .starters { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.asst .starters .btn { border-radius: 999px; font-weight: 500; text-align: start; }
+.asst .dots { display: flex; gap: 5px; padding: 14px 16px; }
+.asst .dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--mut); animation: dot 1.2s infinite ease-in-out; }
+.asst .dots span:nth-child(2) { animation-delay: .15s; }
+.asst .dots span:nth-child(3) { animation-delay: .3s; }
+@keyframes dot { 0%, 60%, 100% { translate: 0 0; opacity: .45; } 30% { translate: 0 -5px; opacity: 1; } }
+.asst .prop { max-width: 86%; align-self: flex-end; background: var(--card); border: 1px solid var(--line2); border-inline-start: 3px solid var(--hi); border-radius: 16px; padding: 10px 12px; display: grid; gap: 4px; }
+.asst .prop .t { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 700; }
+.asst .prop .r { font-size: 14px; }
+.asst .prop .n { font-size: 13px; color: var(--mut); }
+.asst .prop .acts { display: flex; gap: 6px; margin-top: 4px; }
+.asst .prop .done { font-size: 14px; font-weight: 700; color: var(--ok); }
+.asst .prop .done.off { color: var(--mut); }
+.asst .compose {
+  display: flex; align-items: flex-end; gap: 8px; margin: 8px 12px 12px; padding: 6px 6px 6px 6px; padding-inline-start: 16px;
+  border: 1px solid var(--line2); border-radius: 26px; background: var(--card); box-shadow: 0 2px 8px rgb(15 23 42 / .06);
+}
+.asst .compose:focus-within { border-color: var(--hi); }
+.asst textarea {
+  flex: 1; resize: none; border: 0; background: transparent; font-size: 16px; line-height: 1.45; padding: 8px 0;
+  field-sizing: content; min-height: 40px; max-height: 160px; outline: none;
+}
+.asst .send {
+  flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; display: grid; place-items: center;
+  background: var(--ink); color: var(--bg); cursor: pointer;
+}
+.asst .send:disabled { opacity: .3; cursor: default; }
+.asst .send svg { width: 20px; height: 20px; }
+@media (max-width: 760px) {
+  .asst-fab { width: 56px; height: 56px; bottom: calc(76px + env(safe-area-inset-bottom)); inset-inline-end: 14px; }
+  .asst {
+    inset: 0; width: auto; height: auto; border-radius: 0; border: 0; z-index: 60;
+    padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); animation-name: asst-up;
+  }
+  @keyframes asst-up { from { translate: 0 30px; opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) { .face .eyes, .asst, .asst .dots span { animation: none; } }
+
 /* Landing (signed out) */
 .landing { min-height: 100svh; display: grid; align-content: center; gap: 28px; }
 .landing h1 { font-size: clamp(40px, 7vw, 72px); }

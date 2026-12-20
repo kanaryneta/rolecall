@@ -1,10 +1,10 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { fillPrompt, MAIL_TYPES, mailPrompt, prepPrompt, researchPrompt, splitWebsite, type MailType } from "@/lib/ai-prompts";
 import { loadJob } from "@/lib/data";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
+import { client, errorText, FALLBACK, MODEL } from "@/lib/claude";
 import type { Source } from "@/lib/types";
 
 // The Claude buttons. POST /api/ai/fill | prep | research | mail.
@@ -18,16 +18,6 @@ import type { Source } from "@/lib/types";
 
 // Research with web search can take a minute or more.
 export const maxDuration = 300;
-
-const MODEL = "claude-opus-5-5";
-// If Claude declines (a safety false positive), the API re-runs the request
-// on another model by itself.
-const FALLBACK = {
-  betas: ["server-side-fallback-2026-07-01"] satisfies Anthropic.Beta.AnthropicBeta[] as Anthropic.Beta.AnthropicBeta[],
-  fallbacks: "default" as const,
-};
-
-const client = new Anthropic();
 
 const FillResult = z.object({
   company: z.string(),
@@ -150,13 +140,6 @@ function streamText(
     },
   });
   return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
-}
-
-function errorText(error: unknown) {
-  if (error instanceof Anthropic.RateLimitError) return "יותר מדי בקשות ל-Claude. לנסות שוב בעוד דקה.";
-  if (error instanceof Anthropic.AuthenticationError) return "מפתח ה-API של Claude חסר או לא תקין.";
-  if (error instanceof Anthropic.APIError) return "Claude לא זמין כרגע. לנסות שוב מאוחר יותר.";
-  return "משהו השתבש. לנסות שוב.";
 }
 
 function errorResponse(error: unknown) {

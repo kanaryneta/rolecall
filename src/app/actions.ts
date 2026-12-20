@@ -94,6 +94,32 @@ export async function setJobStatus(jobId: string, status: JobStatus) {
   refreshPages();
 }
 
+// A suggestion from the assistant that Neta approved: the new status (if it
+// changes) and the line about the message, on the job's timeline.
+export async function acceptProposal(jobId: string, status: JobStatus, note: string) {
+  const user = await requireUser();
+  const id = idSchema.parse(jobId);
+  const value = z.enum(STATUS_VALUES).parse(status);
+  const text = z.string().trim().max(300).parse(note);
+  const job = await prisma.job.findFirst({ where: { id, userId: user.id }, select: { status: true } });
+  if (!job) return { ok: false as const };
+  const changed = job.status !== value;
+  await prisma.job.update({
+    where: { id, userId: user.id },
+    data: {
+      ...(changed ? { status: value, statusSince: today() } : {}),
+      events: {
+        create: [
+          ...(text ? [{ kind: "NOTE" as const, text }] : []),
+          ...(changed ? [statusEvent(value)] : []),
+        ],
+      },
+    },
+  });
+  refreshPages();
+  return { ok: true as const };
+}
+
 export async function addNote(jobId: string, note: string) {
   const user = await requireUser();
   const text = noteSchema.parse(note);
