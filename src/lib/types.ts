@@ -54,7 +54,7 @@ export type JobView = {
 };
 
 export type AnswerView = { id: string; question: string; answer: string };
-export type CvView = { id: string; name: string; forRoles: string; link: string; notes: string };
+export type CvView = { id: string; name: string; forRoles: string; link: string; notes: string; file: FileView | null };
 export type ContactView = {
   id: string;
   name: string;

@@ -85,13 +85,13 @@ model Verification {
 
 // Where an application stands. The order here is the order of the pipeline.
 enum JobStatus {
-  WISH      // רוצה להגיש
-  APPLIED   // הוגש
-  SCREEN    // שיחת סינון
+  WISH // רוצה להגיש
+  APPLIED // הוגש
+  SCREEN // שיחת סינון
   INTERVIEW // ראיונות
-  TASK      // מטלת בית
-  OFFER     // הצעה
-  REJECTED  // נדחה
+  TASK // מטלת בית
+  OFFER // הצעה
+  REJECTED // נדחה
   WITHDRAWN // ויתרתי
 }
 
@@ -146,10 +146,11 @@ model Job {
   @@index([userId])
 }
 
-// A file kept with a job (the CV that was sent, the posting, a home task).
-// Kept in the database itself: a few MB each, opened only by its owner
-// through /api/files/[id]. When a job is deleted its files are detached
-// (jobId null) for the undo, and removed at the next delete.
+// A file kept with a job (the CV that was sent, the posting, a home task),
+// or the one file of a CV version (cvId). Kept in the database itself: a few
+// MB each, opened only by its owner through /api/files/[id]. When a job is
+// deleted its files are detached (jobId null) for the undo, and removed at
+// the next delete.
 model JobFile {
   id        String   @id @default(cuid())
   name      String
@@ -159,9 +160,11 @@ model JobFile {
   createdAt DateTime @default(now())
 
   userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   jobId  String?
-  job    Job?   @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  job    Job?       @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  cvId   String?    @unique
+  cv     CvVersion? @relation(fields: [cvId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([jobId])
@@ -169,7 +172,7 @@ model JobFile {
 
 enum JobEventKind {
   STATUS // the status changed (written by the app)
-  NOTE   // a call summary or note I wrote
+  NOTE // a call summary or note I wrote
 }
 
 // The job's timeline: status changes and call summaries.
@@ -209,6 +212,7 @@ model CvVersion {
   notes     String   @default("")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  file      JobFile?
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)

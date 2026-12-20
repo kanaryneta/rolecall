@@ -7,8 +7,9 @@ import { jobsOfContact } from "@/lib/search";
 import { cvStats, sentOn } from "@/lib/stats";
 import { isClosed } from "@/lib/statuses";
 import type { TrackerData } from "@/lib/types";
-import { Icon, isWebLink, StatusPill } from "@/components/ui";
+import { Icon, StatusPill } from "@/components/ui";
 import type { ItemKind } from "@/components/item-form";
+import { CvFile } from "@/components/job-files";
 
 // "ארגז הכלים": the week's calendar, ready answers, contacts, CV versions
 // and lessons, as tabs.
@@ -197,7 +198,7 @@ function Cvs({ data, editItem }: Pick<Props, "data" | "editItem">) {
                   {stats.sent === 1 ? "נשלחה למשרה אחת" : `נשלחה ל-${stats.sent} משרות`}
                   {stats.sent > 0 && ` · ${stats.advanced} התקדמו`}
                 </span>
-                {isWebLink(c.link) && <a href={c.link} target="_blank" rel="noopener noreferrer">פתיחת הקובץ</a>}
+                <CvFile cvId={c.id} file={c.file} link={c.link} />
                 <button className="btn gh sm ed" onClick={() => editItem("cv", c.id)}>עריכה</button>
               </div>
             );

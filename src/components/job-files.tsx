@@ -5,9 +5,27 @@ import { deleteFile, uploadFile } from "@/app/actions";
 import { fileSize, MAX_FILE_BYTES } from "@/lib/files";
 import { shortDateTime } from "@/lib/dates";
 import type { FileView } from "@/lib/types";
+import { isWebLink } from "@/components/ui";
 
-// "קבצים" in the cheat card: the CV that was sent, the posting, a home task.
+// Uploaded files: "קבצים" in the cheat card (the CV that was sent, the
+// posting, a home task), and the file of a CV version in the toolbox.
 // A click opens the file in a new tab (PDFs and images) or downloads it.
+
+const fileUrl = (f: FileView) => `/api/files/${f.id}`;
+
+// Uploads one file to a job or a CV version. Returns an error to show, or "".
+async function sendFile(target: { jobId: string } | { cvId: string }, file: File) {
+  if (file.size > MAX_FILE_BYTES) return `${file.name}: גדול מ-4 מ״ב`;
+  const form = new FormData();
+  for (const [key, value] of Object.entries(target)) form.set(key, value);
+  form.set("file", file);
+  try {
+    const result = await uploadFile(form);
+    return result.ok ? "" : `${file.name}: ${result.error}`;
+  } catch {
+    return `${file.name}: ההעלאה נכשלה`;
+  }
+}
 
 export function JobFiles({ jobId, files }: { jobId: string; files: FileView[] }) {
   const [pending, startTransition] = useTransition();
@@ -21,22 +39,8 @@ export function JobFiles({ jobId, files }: { jobId: string; files: FileView[] })
     setMsg(picked.length > 1 ? `מעלה ${picked.length} קבצים…` : "מעלה…");
     startTransition(async () => {
       const errors: string[] = [];
-      for (const file of picked) {
-        if (file.size > MAX_FILE_BYTES) {
-          errors.push(`${file.name}: גדול מ-4 מ״ב`);
-          continue;
-        }
-        const form = new FormData();
-        form.set("jobId", jobId);
-        form.set("file", file);
-        try {
-          const result = await uploadFile(form);
-          if (!result.ok) errors.push(`${file.name}: ${result.error}`);
-        } catch {
-          errors.push(`${file.name}: ההעלאה נכשלה`);
-        }
-      }
-      setMsg(errors.join(" · "));
+      for (const file of picked) errors.push(await sendFile({ jobId }, file));
+      setMsg(errors.filter(Boolean).join(" · "));
     });
   }
 
@@ -58,7 +62,7 @@ export function JobFiles({ jobId, files }: { jobId: string; files: FileView[] })
         <ul className="files">
           {files.map((f) => (
             <li key={f.id}>
-              <a href={`/api/files/${f.id}`} target="_blank" rel="noopener">{f.name}</a>
+              <a href={fileUrl(f)} target="_blank" rel="noopener">{f.name}</a>
               <span className="warn">{fileSize(f.size)} · {shortDateTime(f.createdAt)}</span>
               <button className="btn gh sm danger" disabled={pending} onClick={() => remove(f)} aria-label={`מחיקת ${f.name}`}>×</button>
             </li>
@@ -68,6 +72,44 @@ export function JobFiles({ jobId, files }: { jobId: string; files: FileView[] })
         <p className="warn">קו״ח שנשלחו, המודעה, מטלת בית… עד 4 מ״ב לקובץ.</p>
       )}
       {msg && <p className="warn">{msg}</p>}
+    </div>
+  );
+}
+
+// The file of one CV version (one file; a new upload replaces it). Without
+// a file, the version's link (Drive, Dropbox) still opens, as before.
+export function CvFile({ cvId, file, link }: { cvId: string; file: FileView | null; link: string }) {
+  const [pending, startTransition] = useTransition();
+  const [msg, setMsg] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+
+  function upload(list: FileList | null) {
+    const picked = list?.[0];
+    if (input.current) input.current.value = "";
+    if (!picked) return;
+    setMsg("מעלה…");
+    startTransition(async () => setMsg(await sendFile({ cvId }, picked)));
+  }
+  function remove() {
+    if (file && confirm(`למחוק את ${file.name}?`)) startTransition(() => deleteFile(file.id));
+  }
+
+  return (
+    <div className="cvfile" aria-busy={pending}>
+      {file ? (
+        <a href={fileUrl(file)} target="_blank" rel="noopener">פתיחת הקובץ</a>
+      ) : (
+        isWebLink(link) && <a href={link} target="_blank" rel="noopener noreferrer">פתיחת הקובץ</a>
+      )}
+      <button className="btn sm" disabled={pending} onClick={() => input.current?.click()}>
+        {file ? "החלפת קובץ" : "העלאת קובץ"}
+      </button>
+      {file && (
+        <button className="btn gh sm danger" disabled={pending} onClick={remove} aria-label={`מחיקת ${file.name}`}>×</button>
+      )}
+      <input ref={input} type="file" hidden onChange={(e) => upload(e.target.files)} aria-label="העלאת קובץ קו״ח" />
+      {file && <span className="k">{file.name} · {fileSize(file.size)}</span>}
+      {msg && <span className="k">{msg}</span>}
     </div>
   );
 }

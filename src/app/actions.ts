@@ -123,7 +123,8 @@ export async function deleteJob(jobId: string) {
     include: { events: true, files: { select: { id: true } } },
   });
   if (!job) return null;
-  await prisma.jobFile.deleteMany({ where: { userId: user.id, jobId: null } });
+  // Files left by the previous delete (not a CV version's file).
+  await prisma.jobFile.deleteMany({ where: { userId: user.id, jobId: null, cvId: null } });
   await prisma.job.deleteMany({ where: { id, userId: user.id } });
   refreshPages();
   return {
@@ -173,31 +174,45 @@ async function createFromBackup(userId: string, job: z.infer<typeof backupJob>) 
 
 // ---------- files ----------
 
-// A file from the card's "העלאת קובץ". The form is limited to 4.5 MB in
-// next.config.ts (experimental.serverActions.bodySizeLimit).
-export async function uploadFile(form: FormData): Promise<{ ok: true } | { ok: false; error: string }> {
+type UploadResult = { ok: true } | { ok: false; error: string };
+
+// A file from "העלאת קובץ": with a jobId, one more file of that job (the
+// cheat card); with a cvId, the CV version's file, replacing the one before
+// (the toolbox). The form is limited to 4.5 MB in next.config.ts
+// (experimental.serverActions.bodySizeLimit).
+export async function uploadFile(form: FormData): Promise<UploadResult> {
   const user = await requireUser();
   const jobId = idSchema.safeParse(form.get("jobId"));
+  const cvId = idSchema.safeParse(form.get("cvId"));
   const file = form.get("file");
-  if (!jobId.success || !(file instanceof File)) return { ok: false, error: "לא נבחר קובץ" };
+  if (!(file instanceof File) || jobId.success === cvId.success) return { ok: false, error: "לא נבחר קובץ" };
   if (file.size === 0) return { ok: false, error: "הקובץ ריק" };
   if (file.size > MAX_FILE_BYTES) return { ok: false, error: "הקובץ גדול מ-4 מ״ב" };
-  const job = await prisma.job.findFirst({
-    where: { id: jobId.data, userId: user.id },
-    select: { _count: { select: { files: true } } },
-  });
-  if (!job) return { ok: false, error: "המשרה לא נמצאה" };
-  if (job._count.files >= MAX_FILES_PER_JOB) return { ok: false, error: `אפשר עד ${MAX_FILES_PER_JOB} קבצים למשרה` };
-  await prisma.jobFile.create({
-    data: {
-      name: cleanFileName(file.name),
-      type: (file.type || "application/octet-stream").slice(0, 100),
-      size: file.size,
-      data: new Uint8Array(await file.arrayBuffer()),
-      userId: user.id,
-      jobId: jobId.data,
-    },
-  });
+  const fields = {
+    name: cleanFileName(file.name),
+    type: (file.type || "application/octet-stream").slice(0, 100),
+    size: file.size,
+    userId: user.id,
+  };
+
+  if (jobId.success) {
+    const job = await prisma.job.findFirst({
+      where: { id: jobId.data, userId: user.id },
+      select: { _count: { select: { files: true } } },
+    });
+    if (!job) return { ok: false, error: "המשרה לא נמצאה" };
+    if (job._count.files >= MAX_FILES_PER_JOB) return { ok: false, error: `אפשר עד ${MAX_FILES_PER_JOB} קבצים למשרה` };
+    await prisma.jobFile.create({ data: { ...fields, data: new Uint8Array(await file.arrayBuffer()), jobId: jobId.data } });
+  } else if (cvId.success) {
+    const cv = await prisma.cvVersion.findFirst({ where: { id: cvId.data, userId: user.id }, select: { id: true } });
+    if (!cv) return { ok: false, error: "הגרסה לא נמצאה" };
+    const data = new Uint8Array(await file.arrayBuffer());
+    await prisma.jobFile.upsert({
+      where: { cvId: cv.id },
+      create: { ...fields, data, cvId: cv.id },
+      update: { ...fields, data, createdAt: new Date() },
+    });
+  }
   refreshPages();
   return { ok: true };
 }

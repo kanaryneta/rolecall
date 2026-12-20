@@ -68,11 +68,18 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
       job.cvName && (
         <>
           {job.cvName}
-          {cv && isWebLink(cv.link) && (
+          {cv?.file ? (
             <>
               {" · "}
-              <a href={cv.link} target="_blank" rel="noopener noreferrer">לפתוח</a>
+              <a href={`/api/files/${cv.file.id}`} target="_blank" rel="noopener">לפתוח</a>
             </>
+          ) : (
+            cv && isWebLink(cv.link) && (
+              <>
+                {" · "}
+                <a href={cv.link} target="_blank" rel="noopener noreferrer">לפתוח</a>
+              </>
+            )
           )}
         </>
       ),

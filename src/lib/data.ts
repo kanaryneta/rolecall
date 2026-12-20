@@ -3,10 +3,13 @@ import { dateToDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import type { JobView, Source, TrackerData } from "@/lib/types";
 
+// Never the bytes: the page would carry every file.
+const fileSelect = { id: true, name: true, type: true, size: true, createdAt: true } satisfies Prisma.JobFileSelect;
+const toFileView = (f: Prisma.JobFileGetPayload<{ select: typeof fileSelect }>) => ({ ...f, createdAt: f.createdAt.toISOString() });
+
 const jobInclude = {
   events: { orderBy: { createdAt: "desc" } },
-  // Never the bytes: the page would carry every file.
-  files: { select: { id: true, name: true, type: true, size: true, createdAt: true }, orderBy: { createdAt: "asc" } },
+  files: { select: fileSelect, orderBy: { createdAt: "asc" } },
 } satisfies Prisma.JobInclude;
 type JobRow = Prisma.JobGetPayload<{ include: typeof jobInclude }>;
 
@@ -49,7 +52,7 @@ export function toJobView(row: JobRow): JobView {
     prep: row.prep,
     research: row.research,
     sources: toSources(row.sources),
-    files: row.files.map((f) => ({ ...f, createdAt: f.createdAt.toISOString() })),
+    files: row.files.map(toFileView),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     events: row.events.map((e) => ({
@@ -68,7 +71,7 @@ export async function loadTrackerData(userId: string): Promise<TrackerData> {
   const [jobs, answers, cvs, contacts, user] = await Promise.all([
     prisma.job.findMany({ where: { userId }, include: jobInclude, orderBy: { updatedAt: "desc" } }),
     prisma.answer.findMany({ where: { userId }, orderBy: { createdAt: "asc" } }),
-    prisma.cvVersion.findMany({ where: { userId }, orderBy: { createdAt: "asc" } }),
+    prisma.cvVersion.findMany({ where: { userId }, include: { file: { select: fileSelect } }, orderBy: { createdAt: "asc" } }),
     prisma.contact.findMany({ where: { userId }, orderBy: { name: "asc" } }),
     prisma.user.findUnique({ where: { id: userId }, select: { weeklyGoal: true } }),
   ]);
@@ -76,7 +79,9 @@ export async function loadTrackerData(userId: string): Promise<TrackerData> {
   return {
     jobs: jobs.map(toJobView),
     answers: answers.map(({ id, question, answer }) => ({ id, question, answer })),
-    cvs: cvs.map(({ id, name, forRoles, link, notes }) => ({ id, name, forRoles, link, notes })),
+    cvs: cvs.map(({ id, name, forRoles, link, notes, file }) => ({
+      id, name, forRoles, link, notes, file: file ? toFileView(file) : null,
+    })),
     contacts: contacts.map(({ id, name, org, kind, phone, email, notes }) => ({ id, name, org, kind, phone, email, notes })),
     weeklyGoal: user?.weeklyGoal ?? 10,
   };

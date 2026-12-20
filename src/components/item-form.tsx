@@ -64,14 +64,18 @@ export type ItemKind = keyof typeof ITEM_KINDS;
 
 type Props = {
   kind: ItemKind;
-  item: (Record<string, string> & { id: string }) | null;
+  // Only the text fields are edited here (a CV version's file is uploaded in the toolbox).
+  item: ({ id: string } & Record<string, unknown>) | null;
   onClose: () => void;
 };
 
 export function ItemForm({ kind, item, onClose }: Props) {
   const spec = ITEM_KINDS[kind];
   const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries(spec.fields.map((f) => [f.key, item?.[f.key] ?? ""])),
+    Object.fromEntries(spec.fields.map((f) => {
+      const value = item?.[f.key];
+      return [f.key, typeof value === "string" ? value : ""];
+    })),
   );
   const [errors, setErrors] = useState<Record<string, string[] | undefined>>({});
   const [pending, startTransition] = useTransition();
