@@ -48,7 +48,8 @@ Sections:
 תזכורת ב-20 שניות: what the job is and where the process stands.
 פתיח שלי: a 3-sentence self-introduction for this role, built on the "fit" notes. If there are none, say what to fill in.
 שאלות שכנראה ישאלו: 5.
-שאלות שכדאי לי לשאול: 4, using the candidate's own questions first.
+שאלות שכדאי לי לשאול על התפקיד והצוות: 3, using the candidate's own questions first.
+שאלות על החברה שמראות שחקרתי: 3 questions about the company itself (its product, customers, strategy, competitors, recent news or growth), each built on a specific fact from the research and naming it, so the interviewer sees the homework was done. If there is no research, write one line: "כדאי להריץ קודם מחקר על החברה".
 לשים לב: the salary already stated, red flags from the notes, and lessons from past interviews that apply here.
 Use only the information below.
 
@@ -71,6 +72,7 @@ Sections:
 גודל ושלב: employees, funding or public, offices in Israel.
 חדשות אחרונות: the last 12 months, each with its month and year.
 מה כדאי להזכיר בשיחה: 3 points that tie the company to the role.
+שאלות שמראות שחקרתי: 4 smart questions to ask the interviewer about the company itself, not about the team or the tech stack: its product, customers, strategy, competitors, a recent move or news item. Each question builds on a specific fact found above and names it.
 If something can't be found, say so. Don't invent facts.`;
 }
 

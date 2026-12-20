@@ -31,6 +31,13 @@ describe("AI prompts", () => {
     expect(prompt.indexOf("נוסף: הוגש")).toBeLessThan(prompt.indexOf("שיחה שנייה"));
   });
 
+  it("asks for questions about the company itself, built on the research", () => {
+    expect(researchPrompt(job)).toContain("שאלות שמראות שחקרתי");
+    const prep = prepPrompt(makeJob({ ...job, research: "גייסו 50 מיליון דולר" }), []);
+    expect(prep).toContain("שאלות על החברה שמראות שחקרתי");
+    expect(prep).toContain("research: גייסו 50 מיליון דולר");
+  });
+
   it("never sends the phone number", () => {
     expect(prepPrompt(job, [])).not.toContain("5551234");
     expect(mailPrompt(job, "thanks")).not.toContain("5551234");

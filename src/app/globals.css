@@ -203,6 +203,11 @@ textarea.input { min-height: 90px; resize: vertical; }
 .addnote { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
 .addnote > .input { flex: 1 1 220px; width: auto; }
 .ai-text { white-space: pre-wrap; background: var(--pan); border-radius: 12px; padding: 14px; overflow-wrap: anywhere; }
+.ai-text.folded { max-height: 9.5em; overflow: hidden; cursor: pointer; mask-image: linear-gradient(to bottom, #000 55%, transparent); }
+.blk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.blk-head h4 { margin: 0; }
+.blk-head + .ai-text { margin-top: 4px; }
+.blk-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
 .src { font-size: 14px; margin: 6px 0 0; overflow-wrap: anywhere; }
 .lesson { background: var(--note); border-inline-start: 3px solid var(--acc); padding: 14px; margin-top: 18px; }
 .lesson h4 { color: inherit; }

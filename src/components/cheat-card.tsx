@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition, type ReactNode } from "react";
 import type { JobStatus } from "@/generated/prisma/enums";
 import { addNote, saveLearned, setJobStatus } from "@/app/actions";
 import { MAIL_TYPES, type MailType } from "@/lib/ai-prompts";
@@ -162,9 +162,7 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
       ) : null}
 
       {researchText && (
-        <div className="blk sp">
-          <h4>מחקר על החברה</h4>
-          <div className="ai-text">{researchText}</div>
+        <AiBlock key={`research-${!!research}`} title="מחקר על החברה" text={researchText} fresh={!!research}>
           {!research?.busy && job.sources.length > 0 && (
             <p className="src">
               מקורות:{" "}
@@ -176,15 +174,10 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
               ))}
             </p>
           )}
-        </div>
+        </AiBlock>
       )}
 
-      {prepText && (
-        <div className="blk sp">
-          <h4>הכנה לשיחה</h4>
-          <div className="ai-text">{prepText}</div>
-        </div>
-      )}
+      {prepText && <AiBlock key={`prep-${!!prep}`} title="הכנה לשיחה" text={prepText} fresh={!!prep} />}
 
       {mail && (
         <div className="blk sp">
@@ -245,5 +238,39 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
         <button className="btn gh danger" style={{ marginInlineStart: "auto" }} onClick={onDelete}>מחיקה</button>
       </div>
     </article>
+  );
+}
+
+// A saved Claude answer (research, prep) is long, so it starts folded to a
+// few lines, to keep the card short. One that was just written starts open.
+// "לקצר" folds it back and scrolls to its title.
+function AiBlock({ title, text, fresh, children }: { title: string; text: string; fresh: boolean; children?: ReactNode }) {
+  const [open, setOpen] = useState(fresh);
+  const ref = useRef<HTMLDivElement>(null);
+  const long = text.length > 350 || text.split("\n").length > 7;
+  const folded = long && !open;
+
+  function toggle() {
+    setOpen(!open);
+    if (open) ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  const button = (
+    <button className="btn gh sm" onClick={toggle} aria-expanded={open}>
+      {open ? "לקצר ▴" : "להציג הכול ▾"}
+    </button>
+  );
+
+  return (
+    <div className="blk sp" ref={ref}>
+      <div className="blk-head">
+        <h4>{title}</h4>
+        {long && button}
+      </div>
+      <div className={folded ? "ai-text folded" : "ai-text"} onClick={folded ? toggle : undefined}>
+        {text}
+      </div>
+      {long && open && <div className="blk-foot">{button}</div>}
+      {!folded && children}
+    </div>
   );
 }
