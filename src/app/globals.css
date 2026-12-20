@@ -185,7 +185,16 @@ details.qa-item p { white-space: pre-wrap; margin: 4px 0 8px; }
 details.qa-item p.no { color: var(--mut); }
 
 /* Dialogs */
-dialog.dlg { border: 0; border-radius: 14px; padding: 0; width: min(860px, 96vw); max-height: 92vh; background: var(--bg); color: var(--ink); box-shadow: 0 20px 60px #0006; margin: auto; }
+/* Dialogs scroll inside themselves. Heights use dvh: on iPhone, vh is the
+   height with Safari's toolbar hidden, so a 92vh dialog ran under the
+   toolbar and its Save button could only be reached by hiding it. */
+dialog.dlg {
+  border: 0; border-radius: 14px; padding: 0; width: min(860px, 96vw);
+  max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--bg); color: var(--ink); box-shadow: 0 20px 60px #0006; margin: auto;
+}
+/* While a dialog is open the page behind it stays still. */
+html:has(dialog[open]) { overflow: hidden; }
 dialog.dlg.sm { width: min(560px, 96vw); }
 dialog.dlg::backdrop { background: #0008; }
 dialog.dlg form, dialog.dlg .in { padding: clamp(16px, 3vw, 28px); }
@@ -195,6 +204,20 @@ dialog.dlg h2 { font-size: 28px; margin-bottom: 12px; }
 .ai-box { background: var(--pan); border-radius: 10px; padding: 14px; margin-bottom: 16px; }
 .ai-box p { margin: 0 0 8px; font-size: 14px; }
 .foot { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; align-items: center; }
+/* A form's Save and Cancel stay at the bottom of the dialog while scrolling. */
+dialog.dlg form > .foot:last-child {
+  position: sticky; bottom: 0; z-index: 1; background: var(--bg);
+  margin-inline: calc(-1 * clamp(16px, 3vw, 28px)); margin-bottom: calc(-1 * clamp(16px, 3vw, 28px));
+  padding: 12px clamp(16px, 3vw, 28px) max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+/* On a phone, a dialog fills the screen. */
+@media (max-width: 600px) {
+  dialog.dlg, dialog.dlg.sm {
+    width: 100%; max-width: 100%; height: 100%; height: 100dvh; max-height: 100dvh;
+    margin: 0; border-radius: 0; padding-top: env(safe-area-inset-top);
+  }
+}
 .toast { position: fixed; bottom: max(20px, env(safe-area-inset-bottom)); inset-inline-start: 50%; translate: 50% 0; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; display: flex; gap: 12px; align-items: center; z-index: 50; }
 .toast .btn { min-height: 36px; background: transparent; color: inherit; border-color: currentColor; }
 
