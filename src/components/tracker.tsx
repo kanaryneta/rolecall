@@ -324,7 +324,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
       {page === "prep" && (
         <main className="band">
           <div className="wrap stack">
-            <section className="box"><Answers data={data} editItem={editItem} /></section>
+            <section className="box"><Answers data={data} editItem={editItem} notify={(text, undo) => setToast({ text, undo })} /></section>
             <section className="box"><Lessons data={data} openJob={openJobById} /></section>
           </div>
         </main>

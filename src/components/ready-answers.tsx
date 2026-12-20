@@ -29,20 +29,6 @@ export function ReadyAnswers({
 
   const flag = (id: string, flags: { starred?: boolean; hidden?: boolean }) => startTransition(() => setAnswerFlags(id, flags));
 
-  function remove(a: AnswerView) {
-    setSelected(null);
-    startTransition(async () => {
-      const snapshot = await deleteAnswer(a.id);
-      if (snapshot) notify(`התשובה "${a.question}" נמחקה`, () => startTransition(() => restoreAnswer(snapshot)));
-    });
-  }
-
-  function hide(a: AnswerView) {
-    setSelected(null);
-    flag(a.id, { hidden: true });
-    notify(`"${a.question}" הוסתרה`, () => flag(a.id, { hidden: false }));
-  }
-
   return (
     <section className="box ready" aria-labelledby="ready-title">
       <div className="ph">
@@ -72,27 +58,7 @@ export function ReadyAnswers({
           {answer && (
             <div className="qa-out">
               <div className="txt">{answer.answer || "עוד לא נכתבה תשובה. אפשר לכתוב אותה ב\"עריכה\"."}</div>
-              <div className="acts">
-                <button
-                  className={`ib star-b${answer.starred ? " on" : ""}`}
-                  aria-pressed={answer.starred}
-                  aria-label={answer.starred ? "להוריד את הכוכב" : "לסמן בכוכב"}
-                  title={answer.starred ? "להוריד את הכוכב" : "לסמן בכוכב"}
-                  disabled={pending}
-                  onClick={() => flag(answer.id, { starred: !answer.starred })}
-                >
-                  <Icon name="star" />
-                </button>
-                <button className="ib" aria-label="עריכה" title="עריכה" onClick={() => editAnswer(answer.id)}>
-                  <Icon name="pen" />
-                </button>
-                <button className="ib" aria-label="להסתיר" title="להסתיר" disabled={pending} onClick={() => hide(answer)}>
-                  <Icon name="eyeOff" />
-                </button>
-                <button className="ib del" aria-label="מחיקה" title="מחיקה" disabled={pending} onClick={() => remove(answer)}>
-                  <Icon name="trash" />
-                </button>
-              </div>
+              <AnswerActs answer={answer} editAnswer={editAnswer} notify={notify} onGone={() => setSelected(null)} />
             </div>
           )}
 
@@ -123,5 +89,66 @@ export function ReadyAnswers({
         </div>
       )}
     </section>
+  );
+}
+
+// Star, edit, hide (or show again) and delete for one answer, here and on the
+// "הכנה לראיון" page. Hiding and deleting can be undone from the message.
+export function AnswerActs({
+  answer,
+  editAnswer,
+  notify,
+  onGone,
+}: {
+  answer: AnswerView;
+  editAnswer: (id: string) => void;
+  notify: (text: string, undo?: () => void) => void;
+  onGone?: () => void;
+}) {
+  const [pending, startTransition] = useTransition();
+  const flag = (flags: { starred?: boolean; hidden?: boolean }) => startTransition(() => setAnswerFlags(answer.id, flags));
+
+  function remove() {
+    onGone?.();
+    startTransition(async () => {
+      const snapshot = await deleteAnswer(answer.id);
+      if (snapshot) notify(`התשובה "${answer.question}" נמחקה`, () => startTransition(() => restoreAnswer(snapshot)));
+    });
+  }
+
+  function hide() {
+    onGone?.();
+    flag({ hidden: true });
+    notify(`"${answer.question}" הוסתרה`, () => flag({ hidden: false }));
+  }
+
+  return (
+    <div className="acts">
+      <button
+        className={`ib star-b${answer.starred ? " on" : ""}`}
+        aria-pressed={answer.starred}
+        aria-label={answer.starred ? "להוריד את הכוכב" : "לסמן בכוכב"}
+        title={answer.starred ? "להוריד את הכוכב" : "לסמן בכוכב"}
+        disabled={pending}
+        onClick={() => flag({ starred: !answer.starred })}
+      >
+        <Icon name="star" />
+      </button>
+      <button className="ib" aria-label="עריכה" title="עריכה" onClick={() => editAnswer(answer.id)}>
+        <Icon name="pen" />
+      </button>
+      {answer.hidden ? (
+        <button className="ib" aria-label="להציג שוב" title="להציג שוב" disabled={pending} onClick={() => flag({ hidden: false })}>
+          <Icon name="eye" />
+        </button>
+      ) : (
+        <button className="ib" aria-label="להסתיר" title="להסתיר" disabled={pending} onClick={hide}>
+          <Icon name="eyeOff" />
+        </button>
+      )}
+      <button className="ib del" aria-label="מחיקה" title="מחיקה" disabled={pending} onClick={remove}>
+        <Icon name="trash" />
+      </button>
+    </div>
   );
 }

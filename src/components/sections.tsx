@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { addCommonQuestions } from "@/app/actions";
 import { orderAnswers } from "@/lib/answers";
+import { AnswerActs } from "@/components/ready-answers";
 import { addDays, numericDay, shortDay, weekStart, type Day } from "@/lib/dates";
 import { jobsOfContact } from "@/lib/search";
 import { cvStats, sentOn } from "@/lib/stats";
@@ -68,7 +69,7 @@ export function WeekCalendar({ data, today, openJob }: Pick<Props, "data" | "tod
   );
 }
 
-export function Answers({ data, editItem }: Pick<Props, "data" | "editItem">) {
+export function Answers({ data, editItem, notify }: Pick<Props, "data" | "editItem"> & { notify: (text: string, undo?: () => void) => void }) {
   const [pending, startTransition] = useTransition();
   return (
     <>
@@ -94,7 +95,7 @@ export function Answers({ data, editItem }: Pick<Props, "data" | "editItem">) {
               {a.hidden && <span className="warn"> (מוסתרת בעמוד המשרות)</span>}
             </summary>
             <p className={a.answer ? "" : "no"}>{a.answer || "עוד לא נכתבה תשובה"}</p>
-            <button className="btn sm" onClick={() => editItem("answer", a.id)}>עריכה</button>
+            <AnswerActs answer={a} editAnswer={(id) => editItem("answer", id)} notify={notify} />
           </details>
         ))
       )}
