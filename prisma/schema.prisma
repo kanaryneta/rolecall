@@ -1,0 +1,210 @@
+// Prisma schema: the single source of truth for the database tables.
+// After changing this file, run `npx prisma migrate dev` to update the database.
+
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  // Load `include`d relations with one SQL query (JOIN) instead of one query
+  // per level. The database is in the US, so every round trip counts.
+  previewFeatures = ["relationJoins"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Better Auth (sign in with Google) ----------
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String
+  emailVerified Boolean  @default(false)
+  image         String?
+  // "יעד שבועי": how many applications to send each week (Sunday to Saturday).
+  weeklyGoal    Int      @default(10)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sessions   Session[]
+  accounts   Account[]
+  jobs       Job[]
+  answers    Answer[]
+  cvVersions CvVersion[]
+  contacts   Contact[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+// ---------- The job hunt ----------
+
+// Where an application stands. The order here is the order of the pipeline.
+enum JobStatus {
+  WISH      // רוצה להגיש
+  APPLIED   // הוגש
+  SCREEN    // שיחת סינון
+  INTERVIEW // ראיונות
+  TASK      // מטלת בית
+  OFFER     // הצעה
+  REJECTED  // נדחה
+  WITHDRAWN // ויתרתי
+}
+
+// One job I applied for (or want to). Calendar dates (applied, next step) are
+// `@db.Date`: a day with no time and no time zone, stored as UTC midnight.
+// `src/lib/dates.ts` converts them to and from "YYYY-MM-DD".
+model Job {
+  id          String    @id @default(cuid())
+  company     String
+  role        String
+  status      JobStatus @default(APPLIED)
+  appliedOn   DateTime? @db.Date
+  // The day the status last changed: "10 days with no answer" counts from it.
+  statusSince DateTime  @default(now()) @db.Date
+  source      String    @default("")
+  // The CV version's name as it was sent (free text, suggested from CvVersion).
+  cvName      String    @default("")
+  // The recruiter's name as typed; linked to a Contact by name or phone.
+  contactName String    @default("")
+  phone       String    @default("")
+  email       String    @default("")
+  location    String    @default("")
+  workModel   String    @default("")
+  // What I already told them about salary, so I don't contradict myself.
+  salary      String    @default("")
+  link        String    @default("")
+  description String    @default("")
+  fit         String    @default("")
+  questions   String    @default("")
+  notes       String    @default("")
+  nextStep    String    @default("")
+  nextDate    DateTime? @db.Date
+  // "HH:MM", Israel time, or "" when there is no set time.
+  nextTime    String    @default("")
+  starred     Boolean   @default(false)
+  learned     String    @default("")
+  // Written by Claude, kept so they open instantly next time.
+  prep        String    @default("")
+  research    String    @default("")
+  // [{ url, title }] from the web search behind `research`.
+  sources     Json      @default("[]")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  userId String
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  events JobEvent[]
+
+  @@index([userId])
+}
+
+enum JobEventKind {
+  STATUS // the status changed (written by the app)
+  NOTE   // a call summary or note I wrote
+}
+
+// The job's timeline: status changes and call summaries.
+model JobEvent {
+  id        String       @id @default(cuid())
+  kind      JobEventKind
+  // For STATUS events: the new status (stats ask "did it ever reach an interview?").
+  status    JobStatus?
+  text      String
+  createdAt DateTime     @default(now())
+
+  jobId String
+  job   Job    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+}
+
+// "תשובות מוכנות": an answer to a common interview question, written once.
+model Answer {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model CvVersion {
+  id        String   @id @default(cuid())
+  name      String
+  forRoles  String   @default("")
+  link      String   @default("")
+  notes     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+}
+
+// Recruiters, agencies and people who referred me.
+model Contact {
+  id        String   @id @default(cuid())
+  name      String
+  org       String   @default("")
+  kind      String   @default("")
+  phone     String   @default("")
+  email     String   @default("")
+  notes     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}

@@ -1,0 +1,83 @@
+import type { Prisma } from "@/generated/prisma/client";
+import { dateToDay } from "@/lib/dates";
+import { prisma } from "@/lib/prisma";
+import type { JobView, Source, TrackerData } from "@/lib/types";
+
+const jobInclude = { events: { orderBy: { createdAt: "desc" } } } satisfies Prisma.JobInclude;
+type JobRow = Prisma.JobGetPayload<{ include: typeof jobInclude }>;
+
+function toSources(value: Prisma.JsonValue): Source[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) =>
+    item && typeof item === "object" && !Array.isArray(item) && typeof item.url === "string"
+      ? [{ url: item.url, title: typeof item.title === "string" ? item.title : "" }]
+      : [],
+  );
+}
+
+export function toJobView(row: JobRow): JobView {
+  return {
+    id: row.id,
+    company: row.company,
+    role: row.role,
+    status: row.status,
+    appliedOn: row.appliedOn ? dateToDay(row.appliedOn) : "",
+    statusSince: dateToDay(row.statusSince),
+    source: row.source,
+    cvName: row.cvName,
+    contactName: row.contactName,
+    phone: row.phone,
+    email: row.email,
+    location: row.location,
+    workModel: row.workModel,
+    salary: row.salary,
+    link: row.link,
+    description: row.description,
+    fit: row.fit,
+    questions: row.questions,
+    notes: row.notes,
+    nextStep: row.nextStep,
+    nextDate: row.nextDate ? dateToDay(row.nextDate) : "",
+    nextTime: row.nextTime,
+    starred: row.starred,
+    learned: row.learned,
+    prep: row.prep,
+    research: row.research,
+    sources: toSources(row.sources),
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+    events: row.events.map((e) => ({
+      id: e.id,
+      kind: e.kind,
+      status: e.status,
+      text: e.text,
+      createdAt: e.createdAt.toISOString(),
+    })),
+  };
+}
+
+// Everything the home page shows, in one round of queries that run together
+// (the database is in the US: each query that waits for another costs time).
+export async function loadTrackerData(userId: string): Promise<TrackerData> {
+  const [jobs, answers, cvs, contacts, user] = await Promise.all([
+    prisma.job.findMany({ where: { userId }, include: jobInclude, orderBy: { updatedAt: "desc" } }),
+    prisma.answer.findMany({ where: { userId }, orderBy: { createdAt: "asc" } }),
+    prisma.cvVersion.findMany({ where: { userId }, orderBy: { createdAt: "asc" } }),
+    prisma.contact.findMany({ where: { userId }, orderBy: { name: "asc" } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { weeklyGoal: true } }),
+  ]);
+
+  return {
+    jobs: jobs.map(toJobView),
+    answers: answers.map(({ id, question, answer }) => ({ id, question, answer })),
+    cvs: cvs.map(({ id, name, forRoles, link, notes }) => ({ id, name, forRoles, link, notes })),
+    contacts: contacts.map(({ id, name, org, kind, phone, email, notes }) => ({ id, name, org, kind, phone, email, notes })),
+    weeklyGoal: user?.weeklyGoal ?? 10,
+  };
+}
+
+// One job with its timeline, only if it belongs to the user.
+export async function loadJob(userId: string, jobId: string) {
+  const row = await prisma.job.findFirst({ where: { id: jobId, userId }, include: jobInclude });
+  return row ? toJobView(row) : null;
+}

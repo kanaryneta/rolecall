@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { mailPrompt, prepPrompt, researchPrompt } from "@/lib/ai-prompts";
+import { makeJob } from "@/lib/test-data";
+
+const job = makeJob({
+  company: "מנדיי",
+  role: "Full Stack",
+  status: "INTERVIEW",
+  salary: "25K",
+  notes: "דנה אמרה שהצוות קטן",
+  phone: "054-5551234",
+  events: [
+    { id: "2", kind: "NOTE", status: null, text: "שיחה שנייה", createdAt: "2026-12-10T10:00:00.000Z" },
+    { id: "1", kind: "STATUS", status: "APPLIED", text: "נוסף: הוגש", createdAt: "2026-12-01T10:00:00.000Z" },
+  ],
+});
+
+describe("AI prompts", () => {
+  it("sends web search only the company and the role", () => {
+    const prompt = researchPrompt(job);
+    expect(prompt).toContain("מנדיי");
+    expect(prompt).not.toContain("25K");
+    expect(prompt).not.toContain("דנה");
+  });
+
+  it("gives the prep the salary, notes, lessons and the timeline oldest first", () => {
+    const prompt = prepPrompt(job, ["לחזור על SQL"]);
+    expect(prompt).toContain("salary: 25K");
+    expect(prompt).toContain("status: ראיונות");
+    expect(prompt).toContain("- לחזור על SQL");
+    expect(prompt.indexOf("נוסף: הוגש")).toBeLessThan(prompt.indexOf("שיחה שנייה"));
+  });
+
+  it("never sends the phone number", () => {
+    expect(prepPrompt(job, [])).not.toContain("5551234");
+    expect(mailPrompt(job, "thanks")).not.toContain("5551234");
+  });
+});

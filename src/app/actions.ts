@@ -1,0 +1,273 @@
+"use server";
+
+import { z } from "zod";
+import type { JobStatus } from "@/generated/prisma/enums";
+import { dayToDate, todayInIsrael } from "@/lib/dates";
+import { fromLegacyBackup } from "@/lib/legacy-backup";
+import { prisma } from "@/lib/prisma";
+import { refreshPages } from "@/lib/refresh-pages";
+import { requireUser } from "@/lib/session";
+import { statusInfo } from "@/lib/statuses";
+import {
+  answerSchema,
+  backupJob,
+  backupSchema,
+  contactSchema,
+  cvSchema,
+  goalSchema,
+  idSchema,
+  jobInputSchema,
+  noteSchema,
+  type JobInput,
+} from "@/lib/validation/schemas";
+import { STATUS_VALUES } from "@/lib/statuses";
+
+// Every action here: who is asking (requireUser), check the input (zod), and
+// touch only that user's rows (`userId` in every `where`). Server Actions can
+// be called by a direct POST, so none of this can be skipped.
+
+export type ActionResult<T = object> =
+  | ({ ok: true } & T)
+  | { ok: false; errors: Record<string, string[] | undefined> };
+
+const invalid = (error: z.ZodError) => ({ ok: false as const, errors: z.flattenError(error).fieldErrors });
+
+const today = () => dayToDate(todayInIsrael());
+
+function jobColumns(input: JobInput) {
+  return {
+    ...input,
+    appliedOn: input.appliedOn ? dayToDate(input.appliedOn) : null,
+    nextDate: input.nextDate ? dayToDate(input.nextDate) : null,
+  };
+}
+
+const statusEvent = (status: JobStatus, prefix = "סטטוס") => ({
+  kind: "STATUS" as const,
+  status,
+  text: `${prefix}: ${statusInfo(status).label}`,
+});
+
+// ---------- jobs ----------
+
+export async function saveJob(jobId: string | null, input: unknown): Promise<ActionResult<{ id: string }>> {
+  const user = await requireUser();
+  const parsed = jobInputSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const data = jobColumns(parsed.data);
+
+  if (!jobId) {
+    const job = await prisma.job.create({
+      data: { ...data, userId: user.id, statusSince: today(), events: { create: statusEvent(data.status, "נוסף") } },
+      select: { id: true },
+    });
+    refreshPages();
+    return { ok: true, id: job.id };
+  }
+
+  const old = await prisma.job.findFirst({ where: { id: jobId, userId: user.id }, select: { status: true } });
+  if (!old) return { ok: false, errors: { company: ["המשרה לא נמצאה"] } };
+  const changed = old.status !== data.status;
+  await prisma.job.update({
+    where: { id: jobId, userId: user.id },
+    data: {
+      ...data,
+      ...(changed ? { statusSince: today(), events: { create: statusEvent(data.status) } } : {}),
+    },
+  });
+  refreshPages();
+  return { ok: true, id: jobId };
+}
+
+export async function setJobStatus(jobId: string, status: JobStatus) {
+  const user = await requireUser();
+  const id = idSchema.parse(jobId);
+  const value = z.enum(STATUS_VALUES).parse(status);
+  // One query: only if it's the user's job and the status really changes.
+  const { count } = await prisma.job.updateMany({
+    where: { id, userId: user.id, NOT: { status: value } },
+    data: { status: value, statusSince: today() },
+  });
+  if (count === 0) return; // not this user's job, or no change
+  await prisma.jobEvent.create({ data: { jobId: id, ...statusEvent(value) } });
+  refreshPages();
+}
+
+export async function addNote(jobId: string, note: string) {
+  const user = await requireUser();
+  const text = noteSchema.parse(note);
+  await prisma.job.update({
+    where: { id: idSchema.parse(jobId), userId: user.id },
+    data: { events: { create: { kind: "NOTE", text } } },
+  });
+  refreshPages();
+}
+
+export async function saveLearned(jobId: string, learned: string) {
+  const user = await requireUser();
+  await prisma.job.updateMany({
+    where: { id: idSchema.parse(jobId), userId: user.id },
+    data: { learned: z.string().trim().max(20_000).parse(learned) },
+  });
+  refreshPages();
+}
+
+// Deletes a job and returns it, so "ביטול" (undo) can put it back.
+export async function deleteJob(jobId: string) {
+  const user = await requireUser();
+  const id = idSchema.parse(jobId);
+  const job = await prisma.job.findFirst({ where: { id, userId: user.id }, include: { events: true } });
+  if (!job) return null;
+  await prisma.job.deleteMany({ where: { id, userId: user.id } });
+  refreshPages();
+  return {
+    ...job,
+    appliedOn: job.appliedOn?.toISOString().slice(0, 10) ?? "",
+    nextDate: job.nextDate?.toISOString().slice(0, 10) ?? "",
+    events: job.events.map((e) => ({ kind: e.kind, status: e.status, text: e.text, createdAt: e.createdAt.toISOString() })),
+  };
+}
+
+export async function restoreJob(snapshot: unknown) {
+  const user = await requireUser();
+  const job = backupJob.parse(snapshot);
+  await createFromBackup(user.id, job);
+  refreshPages();
+}
+
+async function createFromBackup(userId: string, job: z.infer<typeof backupJob>) {
+  const { events = [], appliedOn, nextDate, statusSince, ...rest } = job;
+  await prisma.job.create({
+    data: {
+      ...rest,
+      statusSince: statusSince ? dayToDate(statusSince) : undefined,
+      appliedOn: appliedOn ? dayToDate(appliedOn) : null,
+      nextDate: nextDate ? dayToDate(nextDate) : null,
+      userId,
+      events: {
+        create: events.map((e) => ({
+          kind: e.kind,
+          status: e.status ?? null,
+          text: e.text,
+          createdAt: e.createdAt ? new Date(e.createdAt) : undefined,
+        })),
+      },
+    },
+  });
+}
+
+// ---------- answers, CV versions, contacts ----------
+
+export async function saveAnswer(id: string | null, input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = answerSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  if (id) await prisma.answer.updateMany({ where: { id, userId: user.id }, data: parsed.data });
+  else await prisma.answer.create({ data: { ...parsed.data, userId: user.id } });
+  refreshPages();
+  return { ok: true };
+}
+
+export async function deleteAnswer(id: string) {
+  const user = await requireUser();
+  await prisma.answer.deleteMany({ where: { id: idSchema.parse(id), userId: user.id } });
+  refreshPages();
+}
+
+const COMMON_QUESTIONS = [
+  "ספר/י על עצמך",
+  "למה את/ה רוצה לעבוד אצלנו?",
+  "מה החוזקות שלך?",
+  "מה נקודת החולשה שלך?",
+  "למה את/ה מחפש/ת עבודה עכשיו?",
+  "מה ציפיות השכר שלך?",
+  "ספר/י על אתגר שפתרת",
+  "איפה את/ה רואה את עצמך בעוד 5 שנים?",
+  "שאלות שלי למראיין/ת",
+];
+
+export async function addCommonQuestions() {
+  const user = await requireUser();
+  const existing = await prisma.answer.findMany({ where: { userId: user.id }, select: { question: true } });
+  const have = new Set(existing.map((a) => a.question));
+  await prisma.answer.createMany({
+    data: COMMON_QUESTIONS.filter((q) => !have.has(q)).map((question) => ({ question, userId: user.id })),
+  });
+  refreshPages();
+}
+
+export async function saveCv(id: string | null, input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = cvSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const clash = await prisma.cvVersion.findFirst({
+    where: { userId: user.id, name: parsed.data.name, ...(id ? { NOT: { id } } : {}) },
+    select: { id: true },
+  });
+  if (clash) return { ok: false, errors: { name: ["כבר יש גרסה בשם הזה"] } };
+  if (id) await prisma.cvVersion.updateMany({ where: { id, userId: user.id }, data: parsed.data });
+  else await prisma.cvVersion.create({ data: { ...parsed.data, userId: user.id } });
+  refreshPages();
+  return { ok: true };
+}
+
+export async function deleteCv(id: string) {
+  const user = await requireUser();
+  await prisma.cvVersion.deleteMany({ where: { id: idSchema.parse(id), userId: user.id } });
+  refreshPages();
+}
+
+export async function saveContact(id: string | null, input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = contactSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  if (id) await prisma.contact.updateMany({ where: { id, userId: user.id }, data: parsed.data });
+  else await prisma.contact.create({ data: { ...parsed.data, userId: user.id } });
+  refreshPages();
+  return { ok: true };
+}
+
+export async function deleteContact(id: string) {
+  const user = await requireUser();
+  await prisma.contact.deleteMany({ where: { id: idSchema.parse(id), userId: user.id } });
+  refreshPages();
+}
+
+export async function setWeeklyGoal(goal: number) {
+  const user = await requireUser();
+  await prisma.user.update({ where: { id: user.id }, data: { weeklyGoal: goalSchema.parse(goal) } });
+  refreshPages();
+}
+
+// ---------- backup ----------
+
+// Adds everything in the backup (never deletes). CV versions whose name
+// already exists are skipped.
+export async function importBackup(json: string): Promise<ActionResult<{ count: number }>> {
+  const user = await requireUser();
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    return { ok: false, errors: { json: ["הטקסט אינו גיבוי תקין"] } };
+  }
+  // A backup from the first version of the app has other field names.
+  const parsed = backupSchema.safeParse(fromLegacyBackup(raw));
+  if (!parsed.success) return { ok: false, errors: { json: ["הטקסט אינו גיבוי תקין"] } };
+  const { jobs, answers, cvs, contacts, weeklyGoal } = parsed.data;
+
+  const existingCvs = new Set(
+    (await prisma.cvVersion.findMany({ where: { userId: user.id }, select: { name: true } })).map((c) => c.name),
+  );
+  for (const job of jobs) await createFromBackup(user.id, job);
+  await prisma.answer.createMany({ data: answers.map((a) => ({ ...a, userId: user.id })) });
+  await prisma.cvVersion.createMany({
+    data: cvs.filter((c) => !existingCvs.has(c.name)).map((c) => ({ ...c, userId: user.id })),
+    skipDuplicates: true,
+  });
+  await prisma.contact.createMany({ data: contacts.map((c) => ({ ...c, userId: user.id })) });
+  if (weeklyGoal) await prisma.user.update({ where: { id: user.id }, data: { weeklyGoal } });
+
+  refreshPages();
+  return { ok: true, count: jobs.length + answers.length + cvs.length + contacts.length };
+}

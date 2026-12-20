@@ -1,0 +1,96 @@
+import type { JobEventKind, JobStatus } from "@/generated/prisma/enums";
+import type { Day } from "@/lib/dates";
+
+// What the browser gets. Plain JSON (strings, not Dates), so the same objects
+// work in Server Components, Client Components and tests. Built from database
+// rows in `src/lib/data.ts`.
+
+export type JobEventView = {
+  id: string;
+  kind: JobEventKind;
+  status: JobStatus | null;
+  text: string;
+  createdAt: string;
+};
+
+export type Source = { url: string; title: string };
+
+export type JobView = {
+  id: string;
+  company: string;
+  role: string;
+  status: JobStatus;
+  appliedOn: Day | ""; // "" = not applied yet / unknown
+  statusSince: Day;
+  source: string;
+  cvName: string;
+  contactName: string;
+  phone: string;
+  email: string;
+  location: string;
+  workModel: string;
+  salary: string;
+  link: string;
+  description: string;
+  fit: string;
+  questions: string;
+  notes: string;
+  nextStep: string;
+  nextDate: Day | "";
+  nextTime: string;
+  starred: boolean;
+  learned: string;
+  prep: string;
+  research: string;
+  sources: Source[];
+  createdAt: string;
+  updatedAt: string;
+  events: JobEventView[]; // newest first
+};
+
+export type AnswerView = { id: string; question: string; answer: string };
+export type CvView = { id: string; name: string; forRoles: string; link: string; notes: string };
+export type ContactView = {
+  id: string;
+  name: string;
+  org: string;
+  kind: string;
+  phone: string;
+  email: string;
+  notes: string;
+};
+
+export type TrackerData = {
+  jobs: JobView[];
+  answers: AnswerView[];
+  cvs: CvView[];
+  contacts: ContactView[];
+  weeklyGoal: number;
+};
+
+// The fields a person edits in the job form.
+export type JobInputFields = Pick<
+  JobView,
+  | "company"
+  | "role"
+  | "status"
+  | "appliedOn"
+  | "source"
+  | "cvName"
+  | "contactName"
+  | "phone"
+  | "email"
+  | "location"
+  | "workModel"
+  | "salary"
+  | "link"
+  | "description"
+  | "fit"
+  | "questions"
+  | "notes"
+  | "nextStep"
+  | "nextDate"
+  | "nextTime"
+  | "starred"
+  | "learned"
+>;
