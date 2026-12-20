@@ -24,6 +24,7 @@
   --line: light-dark(#e2e8f0, #243049);
   --line2: light-dark(#cbd5e1, #334160);
   --card: light-dark(#fff, #101a2c);
+  --chat-bg: light-dark(#f9f9f7, #0e1626);
 }
 
 * { min-width: 0; }
@@ -371,7 +372,6 @@ dialog.dlg form > .foot:last-child {
   --me: light-dark(#d6ebff, #1c3a63);
   --me-ink: light-dark(#0b2545, #e3efff);
   --them: light-dark(#efefed, #1c2638);
-  --chat-bg: light-dark(#f9f9f7, #0e1626);
   position: fixed; z-index: 45; inset-inline-end: max(20px, env(safe-area-inset-left)); bottom: calc(max(20px, env(safe-area-inset-bottom)) + 74px);
   width: min(420px, calc(100vw - 40px)); height: min(680px, calc(100dvh - 130px));
   display: flex; flex-direction: column; background: var(--chat-bg); border: 1px solid var(--line);
@@ -381,6 +381,7 @@ dialog.dlg form > .foot:last-child {
   font-family: -apple-system, BlinkMacSystemFont, "SF Hebrew", "Segoe UI", system-ui, sans-serif;
 }
 .asst[hidden] { display: none; }
+.asst-cover { display: none; }
 @keyframes asst-in { from { opacity: 0; scale: .92; } }
 .asst > header { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; padding: 12px 14px 6px; }
 .asst .circ {
@@ -452,6 +453,7 @@ dialog.dlg form > .foot:last-child {
     padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); animation-name: asst-up;
   }
   html.asst-open, html.asst-open body { overflow: hidden; }
+  .asst-cover { display: block; position: fixed; inset: -50vh 0; z-index: 59; background: var(--chat-bg); }
   .asst.kb { padding-bottom: 0; }
   @keyframes asst-up { from { translate: 0 30px; opacity: 0; } }
 }

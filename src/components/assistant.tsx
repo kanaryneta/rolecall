@@ -222,7 +222,8 @@ export function Assistant({ jobs }: { jobs: JobView[] }) {
     if (busy) return;
     setMessages([]);
     setSeenId(null);
-    inputRef.current?.focus();
+    // Like opening the chat: on a phone the keyboard waits for a tap.
+    if (matchMedia("(pointer: fine)").matches) inputRef.current?.focus();
   }
 
   const lastMine = [...messages].reverse().find((m) => m.role === "user");
@@ -258,6 +259,10 @@ export function Assistant({ jobs }: { jobs: JobView[] }) {
       >
         <AssistantFace />
       </button>
+
+      {/* On a phone, a solid cover behind the chat: the iPhone keyboard is
+          see-through, and the page behind it would show and jump. */}
+      {open && <div className="asst-cover" aria-hidden="true" />}
 
       <section ref={panelRef} id="assistant" className="asst" role="dialog" aria-label="העוזרת" hidden={!open}>
         {/* Like the Claude app: round floating buttons, her face in the middle. */}
