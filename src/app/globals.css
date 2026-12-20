@@ -495,10 +495,8 @@ dialog.dlg form > .foot:last-child {
 /* A button that looks like a link (no page to go to, so not an <a>). */
 .link { background: none; border: 0; padding: 0; color: var(--hi); text-decoration: underline; font: inherit; font-weight: 700; cursor: pointer; }
 .auth-switch .link, .auth-switch a { font-weight: 700; }
-/* "החשבון שלי": two forms one under the other; their buttons don't stick. */
-.account .auth-form + .auth-form { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
-dialog.dlg .account form { padding: 0; }
-dialog.dlg .account form > .foot:last-child { position: static; padding: 0; margin: 4px 0 0; background: none; border: 0; }
+/* "החשבון שלי": one form; the password part under a thin line. */
+.account .account-sec { margin-top: 8px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 18px; }
 
 footer.band { color: var(--mut); font-size: 14px; border-top: 1px solid var(--line); }
 kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 13px; }
