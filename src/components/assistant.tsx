@@ -18,6 +18,11 @@ import { StatusPill } from "@/components/ui";
 
 const STORAGE_KEY = "assistant-chat-v1";
 const KEEP = 60;
+const INTRO_KEY = "assistant-intro-seen";
+
+// Neta's wording. In the bubble by the button on the first visit, and as the
+// chat's first message.
+const GREETING = "היי! אני העוזרת האישית שלך בחיפוש העבודה 👋 אפשר להתייעץ איתי על כל דבר";
 
 const STARTERS = [
   "קיבלתי מייל ממגייסת, אדביק אותו",
@@ -29,6 +34,7 @@ const newId = () => Math.random().toString(36).slice(2, 10);
 
 export function Assistant({ jobs }: { jobs: JobView[] }) {
   const [open, setOpen] = useState(false);
+  const [intro, setIntro] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -58,6 +64,29 @@ export function Assistant({ jobs }: { jobs: JobView[] }) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-KEEP)));
     } catch {}
   }, [messages, restored]);
+
+  // The first visit on this device: she says hello by the button for a few
+  // seconds, once. Opening the chat also counts as having met her.
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(INTRO_KEY)) return;
+    } catch {
+      return;
+    }
+    // Marked as seen only once it shows: leaving within the first moment
+    // doesn't use it up.
+    const show = setTimeout(() => {
+      setIntro(true);
+      try {
+        localStorage.setItem(INTRO_KEY, "1");
+      } catch {}
+    }, 1500);
+    const hide = setTimeout(() => setIntro(false), 1500 + 8000);
+    return () => {
+      clearTimeout(show);
+      clearTimeout(hide);
+    };
+  }, []);
 
   // Down to the newest message, while she writes too.
   useEffect(() => {
@@ -200,12 +229,32 @@ export function Assistant({ jobs }: { jobs: JobView[] }) {
 
   return (
     <>
+      {intro && !open && (
+        <div className="asst-intro" role="status">
+          <button
+            className="txt"
+            onClick={() => {
+              setIntro(false);
+              setOpen(true);
+            }}
+          >
+            {GREETING}
+          </button>
+          <button className="x" aria-label="סגירה" onClick={() => setIntro(false)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
+      )}
+
       <button
         className="asst-fab"
         aria-label={open ? "לסגור את הצ'אט עם העוזרת" : "לשוחח עם העוזרת"}
         aria-expanded={open}
         aria-controls="assistant"
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          setIntro(false);
+          setOpen(!open);
+        }}
       >
         <AssistantFace />
       </button>
@@ -226,7 +275,7 @@ export function Assistant({ jobs }: { jobs: JobView[] }) {
         </header>
 
         <div className="log" ref={logRef}>
-          <div className="msg bot">היי נטע! אני כאן בשבילך. אפשר להתייעץ איתי על המשרות, או להדביק מייל ממגייסת ואגיד לך מה הוא אומר ואם לעדכן את הסטטוס.</div>
+          <div className="msg bot">{GREETING}</div>
           {messages.length === 0 && (
             <div className="starters">
               {STARTERS.map((s, i) =>

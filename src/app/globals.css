@@ -338,6 +338,35 @@ dialog.dlg form > .foot:last-child {
 .face .eyes { transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; }
 @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
 
+/* Her hello on the first visit: a bubble above the button, pointing at it. */
+.asst-intro {
+  position: fixed; z-index: 41; inset-inline-end: max(20px, env(safe-area-inset-left));
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 76px); width: min(270px, calc(100vw - 40px));
+  background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 10px 30px rgb(15 23 42 / .18);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Hebrew", "Segoe UI", system-ui, sans-serif;
+  transform-origin: bottom left; animation: intro-in .35s ease-out;
+}
+.asst-intro::after {
+  content: ""; position: absolute; bottom: -8px; inset-inline-end: 24px; width: 14px; height: 14px; rotate: 45deg;
+  background: var(--card); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.asst-intro .txt {
+  display: block; width: 100%; text-align: start; background: none; border: 0; cursor: pointer; color: var(--ink);
+  font: inherit; font-size: 16px; line-height: 1.5; padding: 14px 18px; padding-inline-end: 38px;
+}
+.asst-intro .x {
+  position: absolute; top: 6px; inset-inline-end: 6px; width: 30px; height: 30px; border: 0; border-radius: 50%;
+  background: transparent; color: var(--mut); display: grid; place-items: center; cursor: pointer;
+}
+.asst-intro .x:hover { background: var(--pan); }
+.asst-intro .x svg { width: 16px; height: 16px; }
+@keyframes intro-in { from { opacity: 0; scale: .9; translate: 0 8px; } }
+@media (max-width: 760px) {
+  .asst-intro { inset-inline-end: 14px; bottom: calc(76px + env(safe-area-inset-bottom) + 68px); }
+  .asst-intro::after { inset-inline-end: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .asst-intro { animation: none; } }
+
 .asst {
   --me: light-dark(#d6ebff, #1c3a63);
   --me-ink: light-dark(#0b2545, #e3efff);
