@@ -35,11 +35,17 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
   const [mailType, setMailType] = useState<MailType>(ADVANCED.includes(job.status) ? "thanks" : "follow");
   const [copied, setCopied] = useState("");
   const [pinned, pinLocally] = useOptimistic(job.starred);
+  // On a phone, the card stops after the blue box and "הצג עוד" opens the rest
+  // (Neta, 21.12.2026): during a call she needs the facts, not a long scroll.
+  // Until she presses it, it opens by itself while Claude writes something
+  // new for this job.
+  const [more, setMore] = useState<boolean | null>(null);
 
   const prep = ai.textFor(job.id, "prep");
   const research = ai.textFor(job.id, "research");
   const mail = ai.textFor(job.id, "mail");
   const askLesson = (job.status === "REJECTED" || job.status === "WITHDRAWN") && !job.learned;
+  const open = more ?? !!(prep || research || mail);
 
   function changeStatus(status: JobStatus) {
     startTransition(() => setJobStatus(job.id, status));
@@ -165,19 +171,6 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
         )}
       </div>
 
-      <div className="cols">
-        {texts.map(([label, value]) =>
-          value ? (
-            <div className="blk" key={label}>
-              <h4>{label}</h4>
-              <p>{value}</p>
-            </div>
-          ) : null,
-        )}
-      </div>
-
-      <JobFiles jobId={job.id} files={job.files} />
-
       {askLesson ? (
         <div className="lesson">
           <h4>מה למדתי מהתהליך?</h4>
@@ -194,77 +187,97 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
         </div>
       ) : null}
 
-      {researchText && (
-        <AiBlock key={`research-${!!research}`} title="מחקר על החברה" text={researchText} fresh={!!research}>
-          {!research?.busy && job.sources.length > 0 && (
-            <p className="src">
-              מקורות:{" "}
-              {job.sources.map((s, i) => (
-                <span key={s.url}>
-                  {i > 0 && " · "}
-                  <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title || new URL(s.url).hostname}</a>
-                </span>
-              ))}
-            </p>
+      <button type="button" className="more-btn" aria-expanded={open} aria-controls={`more-${job.id}`} onClick={() => setMore(!open)}>
+        {open ? "הצג פחות" : "הצג עוד"} <span aria-hidden="true">{open ? "▴" : "▾"}</span>
+      </button>
+
+      <div className="card-more" id={`more-${job.id}`} data-open={open || undefined}>
+        {prepText && <AiBlock key={`prep-${!!prep}`} title="הכנה לשיחה" text={prepText} fresh={!!prep} />}
+
+        <div className="cols">
+          {texts.map(([label, value]) =>
+            value ? (
+              <div className="blk" key={label}>
+                <h4>{label}</h4>
+                <p>{value}</p>
+              </div>
+            ) : null,
           )}
-        </AiBlock>
-      )}
+        </div>
 
-      {prepText && <AiBlock key={`prep-${!!prep}`} title="הכנה לשיחה" text={prepText} fresh={!!prep} />}
+        <JobFiles jobId={job.id} files={job.files} />
 
-      {mail && (
-        <div className="blk sp">
-          <h4>טיוטת מייל</h4>
-          {/* Copy as a small icon in the box's corner. */}
-          <div className="tbox">
-            <textarea className="input" style={{ minHeight: 200 }} value={mail.text} onChange={(e) => ai.setText(e.target.value)} aria-label="טיוטת מייל" />
-            <div className="tbox-tools">
-              <button type="button" className="ib" disabled={mail.busy} onClick={copyMail} aria-label="העתקת הטיוטה" title="העתקה">
-                <Icon name={copied === "הועתק" ? "check" : "copy"} />
-              </button>
+        {researchText && (
+          <AiBlock key={`research-${!!research}`} title="מחקר על החברה" text={researchText} fresh={!!research}>
+            {!research?.busy && job.sources.length > 0 && (
+              <p className="src">
+                מקורות:{" "}
+                {job.sources.map((s, i) => (
+                  <span key={s.url}>
+                    {i > 0 && " · "}
+                    <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title || new URL(s.url).hostname}</a>
+                  </span>
+                ))}
+              </p>
+            )}
+          </AiBlock>
+        )}
+
+
+        {mail && (
+          <div className="blk sp">
+            <h4>טיוטת מייל</h4>
+            {/* Copy as a small icon in the box's corner. */}
+            <div className="tbox">
+              <textarea className="input" style={{ minHeight: 200 }} value={mail.text} onChange={(e) => ai.setText(e.target.value)} aria-label="טיוטת מייל" />
+              <div className="tbox-tools">
+                <button type="button" className="ib" disabled={mail.busy} onClick={copyMail} aria-label="העתקת הטיוטה" title="העתקה">
+                  <Icon name={copied === "הועתק" ? "check" : "copy"} />
+                </button>
+              </div>
+            </div>
+            <div className="addnote">
+              {/* The device's mail app, with the draft (as edited here) and the address. */}
+              <a
+                className="btn sl"
+                href={mailtoLink(mail.text, job.email)}
+                aria-disabled={mail.busy || undefined}
+                onClick={(e) => mail.busy && e.preventDefault()}
+              >
+                <Icon name="mail" /> פתיחה באפליקציית המייל
+              </a>
+              {job.email && (
+                <span className="warn">
+                  לשלוח אל: <span dir="ltr">{job.email}</span>
+                </span>
+              )}
+              <span className="warn" role="status">{copied}</span>
             </div>
           </div>
-          <div className="addnote">
-            {/* The device's mail app, with the draft (as edited here) and the address. */}
-            <a
-              className="btn sl"
-              href={mailtoLink(mail.text, job.email)}
-              aria-disabled={mail.busy || undefined}
-              onClick={(e) => mail.busy && e.preventDefault()}
-            >
-              <Icon name="mail" /> פתיחה באפליקציית המייל
-            </a>
-            {job.email && (
-              <span className="warn">
-                לשלוח אל: <span dir="ltr">{job.email}</span>
-              </span>
-            )}
-            <span className="warn" role="status">{copied}</span>
-          </div>
-        </div>
-      )}
+        )}
 
-      <div className="blk sp">
-        <h4>ציר זמן ושיחות</h4>
-        <div className="addnote">
-          <input
-            className="input"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && submitNote()}
-            placeholder="סיכום שיחה: עם מי דיברתי, מה סוכם…"
-            aria-label="סיכום שיחה"
-          />
-          <button className="btn sl" disabled={pending || !note.trim()} onClick={submitNote}>הוספה</button>
+        <div className="blk sp">
+          <h4>ציר זמן ושיחות</h4>
+          <div className="addnote">
+            <input
+              className="input"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && submitNote()}
+              placeholder="סיכום שיחה: עם מי דיברתי, מה סוכם…"
+              aria-label="סיכום שיחה"
+            />
+            <button className="btn sl" disabled={pending || !note.trim()} onClick={submitNote}>הוספה</button>
+          </div>
+          <ul className="tl">
+            {job.events.map((e) => (
+              <li key={e.id} className={e.kind === "STATUS" ? "st" : ""}>
+                <time>{shortDateTime(e.createdAt)}</time>
+                {e.text}
+              </li>
+            ))}
+          </ul>
         </div>
-        <ul className="tl">
-          {job.events.map((e) => (
-            <li key={e.id} className={e.kind === "STATUS" ? "st" : ""}>
-              <time>{shortDateTime(e.createdAt)}</time>
-              {e.text}
-            </li>
-          ))}
-        </ul>
       </div>
 
       <div className="acts">
