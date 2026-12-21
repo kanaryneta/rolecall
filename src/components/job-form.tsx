@@ -149,12 +149,6 @@ export function JobForm({ job, preset, today, cvs, contacts, onClose, onSaved }:
           <Field label="הצעד הבא"><input placeholder="ראיון טכני, לשלוח תיק עבודות…" {...text("nextStep")} /></Field>
           <Field label="תאריך" error={errors.nextDate}><input type="date" {...text("nextDate")} /></Field>
           <Field label="שעה" error={errors.nextTime}><input type="time" {...text("nextTime")} /></Field>
-          <Field label="עדיפות">
-            <select className="input" value={values.starred ? "1" : "0"} onChange={(e) => set("starred", e.target.value === "1")}>
-              <option value="0">רגילה</option>
-              <option value="1">משרת חלום</option>
-            </select>
-          </Field>
           <Field label="מה למדתי מהתהליך" wide><textarea placeholder="מה הלך טוב, מה לשפר בפעם הבאה" {...text("learned")} /></Field>
         </div>
 

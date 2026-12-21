@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition, type CSSProperties } from "react";
+import { setPinned } from "@/app/actions";
 import type { JobStatus } from "@/generated/prisma/enums";
 import { relativeDay, shortDay, type Day } from "@/lib/dates";
+import { sortJobs, type Sort } from "@/lib/sort";
 import { isClosed, STATUSES } from "@/lib/statuses";
 import type { JobView } from "@/lib/types";
 import { Icon, StatusPill } from "@/components/ui";
@@ -10,7 +12,6 @@ import { Icon, StatusPill } from "@/components/ui";
 // "כל ההגשות": the pipeline bar, the filter menu and the jobs as cards (grid or list).
 
 type Filter = "active" | "all" | JobStatus;
-type Sort = "updated" | "applied" | "company" | "status";
 type View = "grid" | "list";
 
 // Cards side by side (grid) or one under the other (list). The choice is kept on
@@ -18,15 +19,13 @@ type View = "grid" | "list";
 // a grid on a computer, right from the first paint.
 const VIEW_KEY = "jobs-view";
 
-function sortJobs(jobs: JobView[], sort: Sort) {
-  const order = (s: JobStatus) => STATUSES.findIndex((x) => x.value === s);
-  return [...jobs].sort((a, b) =>
-    sort === "company" ? a.company.localeCompare(b.company, "he")
-    : sort === "applied" ? b.appliedOn.localeCompare(a.appliedOn)
-    : sort === "status" ? order(a.status) - order(b.status)
-    : b.updatedAt.localeCompare(a.updatedAt),
-  );
-}
+// A pushpin: outlined, or filled when the job is pinned (like semel-web).
+export const PinIcon = ({ on }: { on: boolean }) => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
+    <path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z" />
+    <path d="M12 14v7" />
+  </svg>
+);
 
 type Choice = { value: Filter; label: string; n: number; color?: string };
 
@@ -87,7 +86,17 @@ function FilterMenu({ choices, filter, setFilter }: { choices: Choice[]; filter:
   );
 }
 
-export function JobList({ jobs, today, openJob, addJob }: { jobs: JobView[]; today: Day; openJob: (id: string) => void; addJob: () => void }) {
+export function JobList({ jobs: saved, today, openJob, addJob }: { jobs: JobView[]; today: Day; openJob: (id: string) => void; addJob: () => void }) {
+  // 📌 moves a job to the top at once; the server catches up behind.
+  const [jobs, pinLocally] = useOptimistic(saved, (list, change: { id: string; on: boolean }) =>
+    list.map((j) => (j.id === change.id ? { ...j, starred: change.on } : j)),
+  );
+  const [, startTransition] = useTransition();
+  const pin = (id: string, on: boolean) =>
+    startTransition(async () => {
+      pinLocally({ id, on });
+      await setPinned(id, on);
+    });
   const [filter, setFilter] = useState<Filter>("active");
   const [sort, setSort] = useState<Sort>("updated");
   const [chosen, setChosen] = useState<View | null>(null);
@@ -121,6 +130,8 @@ export function JobList({ jobs, today, openJob, addJob }: { jobs: JobView[]; tod
     <section aria-labelledby="list-title">
       <div className="sec-h">
         <h2 id="list-title">כל ההגשות</h2>
+        {/* Adding a job lives with the jobs (Neta's choice, 21.12.2026), not in the header. */}
+        <button className="btn pri new-job" onClick={addJob}><Icon name="plus" /> משרה חדשה</button>
         <div className="tools">
           <select className="input" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="מיון">
             <option value="updated">עודכן לאחרונה</option>
@@ -165,11 +176,11 @@ export function JobList({ jobs, today, openJob, addJob }: { jobs: JobView[]; tod
       ) : (
         <div className={`jobs ${view}`}>
           {visible.map((j) => (
-            <button key={j.id} className="jc" onClick={() => openJob(j.id)}>
+            <div key={j.id} className={`jc-w${j.starred ? " pinned" : ""}`}>
+            <button className="jc" onClick={() => openJob(j.id)}>
               <div className="tp">
                 <span className="ic" aria-hidden="true">{j.company.trim().charAt(0)}</span>
                 <span className="tags">
-                  {j.starred && <span className="pill star">★ משרת חלום</span>}
                   <StatusPill status={j.status} />
                 </span>
               </div>
@@ -190,9 +201,21 @@ export function JobList({ jobs, today, openJob, addJob }: { jobs: JobView[]; tod
               )}
               <span className="go">לכרטיס המשרה ←</span>
             </button>
+            <PinButton company={j.company} on={j.starred} toggle={() => pin(j.id, !j.starred)} />
+            </div>
           ))}
         </div>
       )}
     </section>
+  );
+}
+
+// 📌 on a job: pinned jobs stay at the top of "כל ההגשות" (the `starred` column).
+export function PinButton({ company, on, toggle }: { company: string; on: boolean; toggle: () => void }) {
+  const label = on ? `ביטול נעיצה: ${company}` : `נעיצה בראש הרשימה: ${company}`;
+  return (
+    <button type="button" className={`pin${on ? " on" : ""}`} aria-pressed={on} aria-label={label} title={on ? "ביטול נעיצה" : "נעיצה בראש הרשימה"} onClick={toggle}>
+      <PinIcon on={on} />
+    </button>
   );
 }

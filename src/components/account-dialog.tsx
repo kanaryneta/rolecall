@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { deleteAccount, setFirstPassword } from "@/app/actions";
 import { Modal } from "@/components/ui";
-import { DELETE_WORD } from "@/lib/account";
 import { authClient } from "@/lib/auth-client";
 import { authErrorText, isValidUsername, MIN_PASSWORD, USERNAME_HINT } from "@/lib/login";
 import type { AccountView } from "@/lib/types";
@@ -25,6 +24,7 @@ export function AccountDialog({ account, onClose }: { account: AccountView; onCl
   const [busy, setBusy] = useState(false);
   // After a first password is set, the form asks for the current one next time.
   const [hasPassword, setHasPassword] = useState(account.hasPassword);
+  const [deleting, setDeleting] = useState(false);
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -150,24 +150,27 @@ export function AccountDialog({ account, onClose }: { account: AccountView; onCl
           <button type="button" className="btn" onClick={onClose}>סגירה</button>
         </div>
       </form>
-      {!account.isAdmin && <DeleteAccount />}
+      <div className="in del-row">
+        <button type="button" className="btn sm gh danger" onClick={() => setDeleting(true)}>מחיקת החשבון</button>
+      </div>
+      {deleting && <DeleteAccountDialog isAdmin={account.isAdmin} onClose={() => setDeleting(false)} />}
     </Modal>
   );
 }
 
-// Folded at the bottom of "החשבון שלי": deletes the account and everything in
-// it, for good, after typing the word. Not shown to an admin (the server
-// refuses too).
-function DeleteAccount() {
-  const [word, setWord] = useState("");
+// "מחיקת חשבון" (from ☰ on a phone, and from "החשבון שלי"): a window that
+// says plainly the deletion can't be undone, and asks once more. "ביטול" has
+// the focus (first in the page, so the dialog gives it the focus when it
+// opens), so Enter doesn't delete. An admin's account isn't deleted here
+// (the server refuses too): the window says so instead.
+export function DeleteAccountDialog({ isAdmin, onClose }: { isAdmin: boolean; onClose: () => void }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function remove(e: FormEvent) {
-    e.preventDefault();
+  async function remove() {
     setBusy(true);
     setError("");
-    const result = await deleteAccount(word);
+    const result = await deleteAccount();
     if (!result.ok) {
       setBusy(false);
       setError(result.error);
@@ -179,22 +182,30 @@ function DeleteAccount() {
   }
 
   return (
-    <details className="more del-zone">
-      <summary>מחיקת החשבון</summary>
-      <form onSubmit={remove}>
-        <p>
-          המחיקה מוחקת את החשבון וכל מה שבו: המשרות, ציר הזמן, הקבצים, קורות החיים, אנשי הקשר והתשובות.
-          אי אפשר לשחזר אחרי זה. כדאי לשמור קודם עותק ב&quot;ייצוא לאקסל&quot;.
-        </p>
-        <label className="label">
-          {`כדי למחוק, כתבו "${DELETE_WORD}"`}
-          <input className="input" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" />
-        </label>
+    <Modal onClose={onClose} small confirm>
+      <div className="in del-confirm">
+        <h2>למחוק את החשבון?</h2>
+        {isAdmin ? (
+          <p>זה החשבון של מנהלת האתר, ולכן אי אפשר למחוק אותו מכאן.</p>
+        ) : (
+          <>
+            <p className="del-warn" role="alert">
+              <b>המחיקה לא ניתנת לשחזור.</b> החשבון וכל מה שבו יימחקו לתמיד: המשרות, ציר הזמן, הקבצים, קורות
+              החיים, אנשי הקשר והתשובות.
+            </p>
+            <p>אם תרצו לשמור משהו, כדאי להוריד קודם עותק ב&quot;ייצוא לאקסל&quot;.</p>
+          </>
+        )}
         {error && <p className="auth-err" role="alert">{error}</p>}
-        <button className="btn danger" disabled={busy || word.trim() !== DELETE_WORD}>
-          {busy ? "מוחקים…" : "למחוק את החשבון לצמיתות"}
-        </button>
-      </form>
-    </details>
+        <div className="foot">
+          <button className="btn" onClick={onClose}>{isAdmin ? "סגירה" : "ביטול"}</button>
+          {!isAdmin && (
+            <button className="btn del-yes" disabled={busy} onClick={remove}>
+              {busy ? "מוחקים…" : "כן, למחוק לתמיד"}
+            </button>
+          )}
+        </div>
+      </div>
+    </Modal>
   );
 }

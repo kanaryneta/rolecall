@@ -16,37 +16,55 @@ datasource db {
 // ---------- Better Auth (username or email and password, or Google) ----------
 
 model User {
-  id            String   @id @default(cuid())
-  email         String   @unique
+  id              String    @id @default(cuid())
+  email           String    @unique
   // Full name, as typed at sign-up (or from Google). The assistant calls her
   // by the first word (firstName in src/lib/names.ts).
-  name          String
-  emailVerified Boolean  @default(false)
-  image         String?
+  name            String
+  emailVerified   Boolean   @default(false)
+  image           String?
   // Better Auth's username plugin: the name to sign in with, saved in lower
   // case; displayUsername keeps it as typed. Empty for a Google-only account
   // until one is chosen in "החשבון שלי".
-  username        String? @unique
+  username        String?   @unique
   displayUsername String?
   // "יעד שבועי": how many applications to send each week (Sunday to Saturday).
-  weeklyGoal    Int      @default(10)
+  weeklyGoal      Int       @default(10)
   // The last minute counted for the site's activity numbers (DailyActivity):
   // only the last one, no history per person.
-  lastActiveAt  DateTime?
+  lastActiveAt    DateTime?
   // A guest ("כניסה כאורח", Better Auth's anonymous plugin): demo data, and
   // deleted GUEST_DAYS days after it was opened (src/lib/guest.ts).
-  isAnonymous   Boolean? @default(false)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  isAnonymous     Boolean?  @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  sessions   Session[]
-  accounts   Account[]
-  jobs       Job[]
-  answers    Answer[]
-  cvVersions CvVersion[]
-  contacts   Contact[]
-  files      JobFile[]
-  aiUsage    AiUsage[]
+  sessions          Session[]
+  accounts          Account[]
+  jobs              Job[]
+  answers           Answer[]
+  cvVersions        CvVersion[]
+  contacts          Contact[]
+  files             JobFile[]
+  aiUsage           AiUsage[]
+  pushSubscriptions PushSubscription[]
+}
+
+// One browser or phone that agreed to get notifications (🔔 > "התראות לטלפון").
+// A user can have several (phone, laptop). `endpoint` is the address of the
+// browser's push service; `p256dh` and `auth` are the keys each message is
+// encrypted with. The morning reminder goes to all of them (src/lib/push.ts).
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Session {

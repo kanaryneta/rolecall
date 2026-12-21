@@ -6,13 +6,14 @@ import type { JobStatus } from "@/generated/prisma/enums";
 import { isAdmin } from "@/lib/admin";
 import { parseAllowedEmails } from "@/lib/allowed-emails";
 import { auth } from "@/lib/auth";
-import { DELETE_WORD } from "@/lib/account";
 import { dateToDay, dayToDate, todayInIsrael } from "@/lib/dates";
 import { feedbackEmail, feedbackSchema } from "@/lib/feedback";
 import { cleanFileName, cvNameFromFile, MAX_FILE_BYTES, MAX_FILES_PER_JOB } from "@/lib/files";
 import { fromLegacyBackup } from "@/lib/legacy-backup";
 import { authErrorText, MIN_PASSWORD } from "@/lib/login";
 import { sendEmail } from "@/lib/mail";
+import { sendPushToUser } from "@/lib/push";
+import { isPushServiceEndpoint, MAX_PUSH_SUBSCRIPTIONS } from "@/lib/push-endpoint";
 import { prisma } from "@/lib/prisma";
 import { refreshPages } from "@/lib/refresh-pages";
 import { requireUser } from "@/lib/session";
@@ -86,6 +87,19 @@ export async function saveJob(jobId: string | null, input: unknown): Promise<Act
   });
   refreshPages();
   return { ok: true, id: jobId };
+}
+
+// 📌 "נעיצה": a pinned job stays at the top of the list. Kept in the
+// `starred` column (it was "משרת חלום"; those jobs became pinned, 21.12.2026).
+export async function setPinned(jobId: string, pinned: boolean) {
+  const user = await requireUser();
+  const id = idSchema.parse(jobId);
+  const job = await prisma.job.findFirst({ where: { id, userId: user.id }, select: { updatedAt: true } });
+  if (!job) return;
+  // updatedAt given as it was: pinning isn't news about the job, so it doesn't
+  // move it in "עודכן לאחרונה".
+  await prisma.job.update({ where: { id }, data: { starred: z.boolean().parse(pinned), updatedAt: job.updatedAt } });
+  refreshPages();
 }
 
 export async function setJobStatus(jobId: string, status: JobStatus) {
@@ -452,17 +466,68 @@ export async function sendFeedback(input: unknown): Promise<{ ok: true } | { ok:
   return { ok: true };
 }
 
-// "מחיקת החשבון" in "החשבון שלי": the user and everything in it (jobs,
-// timeline, files, contacts, answers, CVs, sessions: all onDelete: Cascade),
-// at once and for good. The word DELETE_WORD must be typed. An admin's account
-// can't be deleted here, so Neta's own data can't go by mistake.
-export async function deleteAccount(confirm: string): Promise<{ ok: true } | { ok: false; error: string }> {
+// "מחיקת חשבון" (src/components/account-dialog.tsx, after a window that says
+// it can't be undone): the user and everything in it (jobs, timeline, files,
+// contacts, answers, CVs, sessions: all onDelete: Cascade), at once and for
+// good. An admin's account can't be deleted here, so Neta's own data can't go
+// by mistake.
+export async function deleteAccount(): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await requireUser();
-  if (confirm.trim() !== DELETE_WORD) return { ok: false, error: `כדי למחוק צריך להקליד "${DELETE_WORD}"` };
   if (isAdmin(user.email)) return { ok: false, error: "חשבון של מנהל/ת האתר לא נמחק מכאן" };
   // Signing out first clears the cookies (their 5-minute cache too), so the
   // browser doesn't keep showing an account that is gone.
   await auth.api.signOut({ headers: await headers() }).catch(() => undefined);
   await prisma.user.deleteMany({ where: { id: user.id } });
   return { ok: true };
+}
+
+// ---------- phone notifications (🔔 > "התראות לטלפון", from student-web) ----------
+
+// What the browser's PushSubscription looks like after JSON.stringify.
+// It comes from the browser, so it is validated like any other input.
+const subscriptionSchema = z.object({
+  endpoint: z.url({ protocol: /^https$/ }).max(1000).refine(isPushServiceEndpoint),
+  keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
+});
+
+// Saves this browser's subscription for the current user. If the same browser
+// was subscribed by someone else before (a shared computer), it moves to the
+// current user, but only with the same secret key (`auth`), which only that
+// browser has: knowing someone's endpoint address isn't enough.
+export async function savePushSubscription(subscription: unknown) {
+  const user = await requireUser();
+  const parsed = subscriptionSchema.safeParse(subscription);
+  if (!parsed.success) return { ok: false };
+
+  const { endpoint, keys } = parsed.data;
+  const moved = await prisma.pushSubscription.updateMany({
+    where: { endpoint, auth: keys.auth },
+    data: { p256dh: keys.p256dh, userId: user.id },
+  });
+  if (moved.count > 0) return { ok: true };
+
+  const [existing, count] = await Promise.all([
+    prisma.pushSubscription.findUnique({ where: { endpoint }, select: { id: true } }),
+    prisma.pushSubscription.count({ where: { userId: user.id } }),
+  ]);
+  if (existing || count >= MAX_PUSH_SUBSCRIPTIONS) return { ok: false };
+  await prisma.pushSubscription.create({ data: { endpoint, p256dh: keys.p256dh, auth: keys.auth, userId: user.id } });
+  return { ok: true };
+}
+
+export async function deletePushSubscription(endpoint: string) {
+  const user = await requireUser();
+  await prisma.pushSubscription.deleteMany({ where: { endpoint: String(endpoint), userId: user.id } });
+}
+
+// "שליחת התראת בדיקה": proves the whole path (server, push service, this
+// device) works without waiting for tomorrow morning.
+export async function sendTestPush() {
+  const user = await requireUser();
+  return sendPushToUser(user.id, {
+    title: "RoleCall",
+    body: "ההתראות עובדות ✓ כל בוקר תגיע התראה עם מה שיש לך היום.",
+    url: "/",
+    tag: `test-${Date.now()}`,
+  });
 }
