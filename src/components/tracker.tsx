@@ -365,6 +365,8 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
           <p className="foot-links">
             <button className="link" onClick={() => setFeedbackOpen(true)}>מצאתם תקלה או רוצים לתת משוב? כתבו לי</button>
           </p>
+          {/* The usual line at the very bottom of a site (Neta, 21.12.2026). The year is Israel's today. */}
+          <p className="copy">© {today.slice(0, 4)} נטע כנרי. כל הזכויות שמורות.</p>
         </div>
       </footer>
 
