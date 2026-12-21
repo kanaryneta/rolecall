@@ -18,6 +18,12 @@ import { CvFile, NewCvFromFile } from "@/components/job-files";
 // contacts (אנשי קשר). tracker.tsx puts each on its page.
 
 const DAY_NAMES = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+const DAY_LETTERS = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
+
+// On a phone: three whole days that scroll sideways, or the whole week in
+// seven narrow columns. Her choice is kept on the device.
+type Span = "3" | "7";
+const SPAN_KEY = "week-days";
 
 type Props = {
   data: TrackerData;
@@ -32,6 +38,20 @@ export function WeekCalendar({ data, today, openJob }: Pick<Props, "data" | "tod
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const label = { 0: "השבוע", 1: "שבוע הבא", [-1]: "שבוע שעבר" }[offset];
   const cal = useRef<HTMLDivElement>(null);
+  const [span, setSpan] = useState<Span>("3");
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(SPAN_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the browser's storage once
+      if (saved === "3" || saved === "7") setSpan(saved);
+    } catch {}
+  }, []);
+  const chooseSpan = (next: Span) => {
+    setSpan(next);
+    try {
+      localStorage.setItem(SPAN_KEY, next);
+    } catch {}
+  };
 
   // On a phone the week shows three whole days and scrolls sideways: start at
   // today (this week) or at Sunday (another week). Only the calendar scrolls,
@@ -56,7 +76,7 @@ export function WeekCalendar({ data, today, openJob }: Pick<Props, "data" | "tod
       live = false;
       cancelAnimationFrame(frame);
     };
-  }, [offset]);
+  }, [offset, span]);
 
   return (
     <>
@@ -66,9 +86,13 @@ export function WeekCalendar({ data, today, openJob }: Pick<Props, "data" | "tod
           <button className="btn" onClick={() => setOffset((o) => o - 1)}>→ הקודם</button>
           {offset !== 0 && <button className="btn" onClick={() => setOffset(0)}>היום</button>}
           <button className="btn" onClick={() => setOffset((o) => o + 1)}>הבא ←</button>
+          <span className="seg span-pick" role="group" aria-label="כמה ימים לראות">
+            <button aria-pressed={span === "3"} onClick={() => chooseSpan("3")}>3 ימים</button>
+            <button aria-pressed={span === "7"} onClick={() => chooseSpan("7")}>שבוע</button>
+          </span>
         </div>
       </div>
-      <div className="cal" ref={cal}>
+      <div className={`cal w${span}`} ref={cal}>
         {days.map((day, i) => {
           const events = data.jobs
             .filter((j) => j.nextDate === day && !isClosed(j.status))
@@ -77,7 +101,8 @@ export function WeekCalendar({ data, today, openJob }: Pick<Props, "data" | "tod
           return (
             <div key={day} className={`day${day === today ? " today" : ""}`}>
               <h4>
-                <span>{DAY_NAMES[i]}</span>
+                <span className="long">{DAY_NAMES[i]}</span>
+                <span className="short" aria-hidden="true">{DAY_LETTERS[i]}</span>
                 <span className="num">{numericDay(day)}</span>
                 {sent > 0 && <small>{sent === 1 ? "הגשה אחת" : `${sent} הגשות`}</small>}
               </h4>
@@ -93,7 +118,7 @@ export function WeekCalendar({ data, today, openJob }: Pick<Props, "data" | "tod
           );
         })}
       </div>
-      <p className="warn" style={{ marginTop: 8 }}>ביומן מופיעות משרות שיש להן תאריך ב&quot;הצעד הבא&quot;. בטלפון רואים שלושה ימים, ושאר הימים בגלילה הצידה.</p>
+      <p className="warn" style={{ marginTop: 8 }}>ביומן מופיעות משרות שיש להן תאריך ב&quot;הצעד הבא&quot;. בטלפון אפשר לבחור שלושה ימים (ושאר הימים בגלילה הצידה) או את כל השבוע.</p>
     </>
   );
 }

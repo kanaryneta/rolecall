@@ -12,7 +12,7 @@ import type { AccountView, JobInputFields, TrackerData } from "@/lib/types";
 import { parseView, viewUrl, type Open, type Page } from "@/lib/view";
 import { ActivityPing } from "@/components/activity-ping";
 import { Assistant } from "@/components/assistant";
-import { AccountDialog } from "@/components/account-dialog";
+import { AccountDialog, DeleteAccountDialog } from "@/components/account-dialog";
 import { A11yButton, AppMenu } from "@/components/app-menu";
 import { SignOutButton } from "@/components/auth-buttons";
 import { BackupDialog } from "@/components/backup-dialog";
@@ -56,6 +56,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
   const [backupOpen, setBackupOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const [, startTransition] = useTransition();
   const ai = useAiStream();
@@ -198,6 +199,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
               onBackup={() => setBackupOpen(true)}
               onAccount={() => setAccountOpen(true)}
               onFeedback={() => setFeedbackOpen(true)}
+              onDelete={() => setDeleteOpen(true)}
             />
           </div>
         </div>
@@ -357,7 +359,6 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
           <p>הכול נשמר אוטומטית בחשבון שלך ומסתנכרן בין המחשב לטלפון. טיפ: אחרי כל שיחה לכתוב סיכום קצר בציר הזמן של המשרה. הוא יחכה לך בשיחה הבאה.</p>
           <p className="foot-links">
             <button className="link" onClick={() => setFeedbackOpen(true)}>מצאתם תקלה או רוצים לתת משוב? כתבו לי</button>
-            <a href="/privacy">פרטיות ומחיקת חשבון</a>
           </p>
         </div>
       </footer>
@@ -380,6 +381,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
       {backupOpen && <BackupDialog data={data} onClose={() => setBackupOpen(false)} />}
       {accountOpen && <AccountDialog account={account} onClose={() => setAccountOpen(false)} />}
       {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}
+      {deleteOpen && <DeleteAccountDialog onClose={() => setDeleteOpen(false)} />}
       <ActivityPing />
       <Assistant jobs={data.jobs} firstName={account.isGuest ? "" : firstName(account.name)} greet={greet} />
 

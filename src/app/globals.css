@@ -373,6 +373,8 @@ textarea.input { min-height: 90px; resize: vertical; }
 .ev b { font-size: calc(14px * var(--fs)); }
 .ev span:last-child { color: var(--mut); }
 .day .free { margin: auto 0; text-align: center; color: var(--line2); }
+.day h4 .short, .span-pick { display: none; }
+@media (max-width: 760px) { .span-pick { display: flex; flex-basis: 100%; } }
 @media (max-width: 760px) {
   .cal {
     /* Exactly three whole days in view (none cut at the edge), snapping a day at a time. */
@@ -383,6 +385,17 @@ textarea.input { min-height: 90px; resize: vertical; }
   .day { scroll-snap-align: start; min-height: 170px; padding: 6px; }
   .day.today { scroll-initial-target: nearest; }
   .ev { padding: 5px 6px; }
+  /* "שבוע": all seven days in narrow columns: the day's letter, the date,
+     and for each event its time and company (the step is on the card). */
+  .cal.w7 { grid-auto-flow: row; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; overflow: visible; }
+  .cal.w7 .day { padding: 4px 1px; gap: 4px; min-height: 150px; border-radius: 8px; }
+  .cal.w7 .day h4 .long, .cal.w7 .day h4 small { display: none; }
+  .cal.w7 .day h4 .short { display: inline; }
+  .cal.w7 .day h4 .num { min-width: 0; width: 100%; height: 26px; font-size: calc(12px * var(--fs)); padding: 0; }
+  .cal.w7 .ev { padding: 3px 2px; border-radius: 5px; border-inline-start-width: 2px; font-size: calc(10px * var(--fs)); }
+  .cal.w7 .ev .t { font-size: calc(10px * var(--fs)); }
+  .cal.w7 .ev b { font-size: calc(10px * var(--fs)); font-weight: 700; overflow-wrap: break-word; line-height: 1.25; letter-spacing: -.02em; }
+  .cal.w7 .ev span:last-child:not(.t) { display: none; }
 }
 .cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
 .cc { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 4px; align-content: start; }
@@ -621,23 +634,14 @@ footer.band .wrap { display: grid; gap: 10px; }
 .foot-links { display: flex; flex-wrap: wrap; gap: 6px 20px; }
 .foot-links a, .foot-links .link { color: var(--hi); font-weight: 700; }
 
-.auth-privacy { text-align: center; font-size: calc(14px * var(--fs)); }
-
-/* /privacy: one readable column. */
-.prose { max-width: 720px; display: grid; gap: 12px; line-height: 1.7; }
-.prose h2 { font-size: calc(30px * var(--fs)); color: var(--acc); }
-.prose h3 { font-size: calc(20px * var(--fs)); margin-top: 16px; }
-.prose .lead { font-size: calc(18px * var(--fs)); }
-.prose ul { display: grid; gap: 8px; list-style: disc; padding-inline-start: 22px; }
-
 /* Feedback (src/components/feedback-dialog.tsx) */
 .feedback p { color: var(--mut); margin-bottom: 14px; }
 
 /* "מחיקת החשבון", folded at the bottom of "החשבון שלי". */
 .del-zone { margin: 0 clamp(16px, 3vw, 28px) clamp(16px, 3vw, 28px); }
-.del-zone form { display: grid; gap: 12px; padding-top: 6px; }
-.del-zone p { font-size: calc(14px * var(--fs)); color: var(--mut); }
-.del-zone .btn.danger { justify-self: start; border-color: var(--err); }
+.del-form { display: grid; gap: 12px; padding-top: 6px; }
+.del-form p { font-size: calc(14px * var(--fs)); color: var(--mut); }
+.del-form .btn.danger { justify-self: start; border-color: var(--err); }
 
 /* Accessibility on a computer: a round button, its panel under the header. */
 .a11y-btn {

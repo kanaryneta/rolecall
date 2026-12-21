@@ -155,10 +155,34 @@ export function AccountDialog({ account, onClose }: { account: AccountView; onCl
   );
 }
 
-// Folded at the bottom of "החשבון שלי": deletes the account and everything in
-// it, for good, after typing the word. Not shown to an admin (the server
-// refuses too).
+// "מחיקת חשבון" from ☰ on a phone: the same form in its own window.
+export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <Modal onClose={onClose} small>
+      <div className="in">
+        <h2>מחיקת חשבון</h2>
+        <DeleteForm />
+        <div className="foot">
+          <button className="btn" onClick={onClose}>ביטול</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+// Folded at the bottom of "החשבון שלי" (on a computer, the way there).
 function DeleteAccount() {
+  return (
+    <details className="more del-zone">
+      <summary>מחיקת החשבון</summary>
+      <DeleteForm />
+    </details>
+  );
+}
+
+// Deletes the account and everything in it, for good, after typing the word.
+// Not shown to an admin (the server refuses too).
+function DeleteForm() {
   const [word, setWord] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -179,22 +203,19 @@ function DeleteAccount() {
   }
 
   return (
-    <details className="more del-zone">
-      <summary>מחיקת החשבון</summary>
-      <form onSubmit={remove}>
-        <p>
-          המחיקה מוחקת את החשבון וכל מה שבו: המשרות, ציר הזמן, הקבצים, קורות החיים, אנשי הקשר והתשובות.
-          אי אפשר לשחזר אחרי זה. כדאי לשמור קודם עותק ב&quot;ייצוא לאקסל&quot;.
-        </p>
-        <label className="label">
-          {`כדי למחוק, כתבו "${DELETE_WORD}"`}
-          <input className="input" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" />
-        </label>
-        {error && <p className="auth-err" role="alert">{error}</p>}
-        <button className="btn danger" disabled={busy || word.trim() !== DELETE_WORD}>
-          {busy ? "מוחקים…" : "למחוק את החשבון לצמיתות"}
-        </button>
-      </form>
-    </details>
+    <form onSubmit={remove} className="del-form">
+      <p>
+        המחיקה מוחקת את החשבון וכל מה שבו: המשרות, ציר הזמן, הקבצים, קורות החיים, אנשי הקשר והתשובות.
+        אי אפשר לשחזר אחרי זה. כדאי לשמור קודם עותק ב&quot;ייצוא לאקסל&quot;.
+      </p>
+      <label className="label">
+        {`כדי למחוק, כתבו "${DELETE_WORD}"`}
+        <input className="input" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" />
+      </label>
+      {error && <p className="auth-err" role="alert">{error}</p>}
+      <button className="btn danger" disabled={busy || word.trim() !== DELETE_WORD}>
+        {busy ? "מוחקים…" : "למחוק את החשבון לצמיתות"}
+      </button>
+    </form>
   );
 }

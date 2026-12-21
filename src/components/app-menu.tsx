@@ -6,7 +6,7 @@ import type { AccountView } from "@/lib/types";
 import { SignOutButton } from "@/components/auth-buttons";
 
 // The phone's menu (like semel-web): ☰ at the top opens a panel from the side
-// with the account's buttons, feedback, privacy, the accessibility settings
+// with the account's buttons, feedback, deleting the account, the accessibility settings
 // and signing out. On a computer those buttons stay in the header, ☰ is
 // hidden, and accessibility has its own button (A11yButton).
 
@@ -83,7 +83,19 @@ const Burger = () => (
   </svg>
 );
 
-export function AppMenu({ account, onBackup, onAccount, onFeedback }: { account: AccountView; onBackup: () => void; onAccount: () => void; onFeedback: () => void }) {
+export function AppMenu({
+  account,
+  onBackup,
+  onAccount,
+  onFeedback,
+  onDelete,
+}: {
+  account: AccountView;
+  onBackup: () => void;
+  onAccount: () => void;
+  onFeedback: () => void;
+  onDelete: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -133,8 +145,11 @@ export function AppMenu({ account, onBackup, onAccount, onFeedback }: { account:
               {account.isAdmin && <a className="btn" href="/admin">ניהול</a>}
             </div>
             <div className="menu-sec">
-              <button className="btn" onClick={() => pick(onFeedback)}>מצאתם תקלה? משוב</button>
-              <a className="btn" href="/privacy">פרטיות ומחיקת חשבון</a>
+              <button className="btn" onClick={() => pick(onFeedback)}>מצאתם תקלה? כתבו לי</button>
+              {/* Not for a guest (deleted on its own) or an admin (the server refuses). */}
+              {!account.isGuest && !account.isAdmin && (
+                <button className="btn danger" onClick={() => pick(onDelete)}>מחיקת חשבון</button>
+              )}
             </div>
             <div className="menu-sec">
               <h2>נגישות</h2>

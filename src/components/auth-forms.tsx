@@ -55,7 +55,6 @@ export function AuthShell({ children, above, below }: { children: ReactNode; abo
             <li key={f}>{f}</li>
           ))}
         </ul>
-        <p className="auth-privacy"><a href="/privacy">פרטיות: מה נשמר ואיך מוחקים</a></p>
       </div>
     </main>
   );
