@@ -6,7 +6,6 @@ import type { JobStatus } from "@/generated/prisma/enums";
 import { isAdmin } from "@/lib/admin";
 import { parseAllowedEmails } from "@/lib/allowed-emails";
 import { auth } from "@/lib/auth";
-import { DELETE_WORD } from "@/lib/account";
 import { dateToDay, dayToDate, todayInIsrael } from "@/lib/dates";
 import { feedbackEmail, feedbackSchema } from "@/lib/feedback";
 import { cleanFileName, cvNameFromFile, MAX_FILE_BYTES, MAX_FILES_PER_JOB } from "@/lib/files";
@@ -452,13 +451,13 @@ export async function sendFeedback(input: unknown): Promise<{ ok: true } | { ok:
   return { ok: true };
 }
 
-// "מחיקת החשבון" in "החשבון שלי": the user and everything in it (jobs,
-// timeline, files, contacts, answers, CVs, sessions: all onDelete: Cascade),
-// at once and for good. The word DELETE_WORD must be typed. An admin's account
-// can't be deleted here, so Neta's own data can't go by mistake.
-export async function deleteAccount(confirm: string): Promise<{ ok: true } | { ok: false; error: string }> {
+// "מחיקת חשבון" (src/components/account-dialog.tsx, after a window that says
+// it can't be undone): the user and everything in it (jobs, timeline, files,
+// contacts, answers, CVs, sessions: all onDelete: Cascade), at once and for
+// good. An admin's account can't be deleted here, so Neta's own data can't go
+// by mistake.
+export async function deleteAccount(): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await requireUser();
-  if (confirm.trim() !== DELETE_WORD) return { ok: false, error: `כדי למחוק צריך להקליד "${DELETE_WORD}"` };
   if (isAdmin(user.email)) return { ok: false, error: "חשבון של מנהל/ת האתר לא נמחק מכאן" };
   // Signing out first clears the cookies (their 5-minute cache too), so the
   // browser doesn't keep showing an account that is gone.

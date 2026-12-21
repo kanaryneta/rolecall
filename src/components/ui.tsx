@@ -47,14 +47,16 @@ export function StatusPill({ status }: { status: JobStatus }) {
 
 // A modal <dialog>: open while it is rendered, Esc or the backdrop's close
 // event calls onClose.
-export function Modal({ onClose, small, children }: { onClose: () => void; small?: boolean; children: ReactNode }) {
+// small: narrower. confirm: a short question, a card in the middle of the
+// screen also on a phone (other dialogs fill a phone's screen).
+export function Modal({ onClose, small, confirm, children }: { onClose: () => void; small?: boolean; confirm?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
   return (
-    <dialog ref={ref} className={`dlg${small ? " sm" : ""}`} onClose={onClose}>
+    <dialog ref={ref} className={`dlg${small ? " sm" : ""}${confirm ? " confirm" : ""}`} onClose={onClose}>
       {children}
     </dialog>
   );

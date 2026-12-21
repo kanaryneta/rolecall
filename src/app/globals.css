@@ -206,6 +206,8 @@ textarea.input { min-height: 90px; resize: vertical; }
 .fmenu-list button[aria-pressed="true"] { background: var(--tint); color: var(--acc); font-weight: 700; }
 .fmenu-list b { margin-inline-start: auto; font-weight: 500; color: var(--mut); }
 .sec-h .tools { display: flex; gap: 6px; align-items: center; margin-inline-start: auto; }
+.sec-h .new-job { margin-inline-start: auto; }
+.sec-h .new-job + .tools { margin-inline-start: 0; }
 /* Cards (grid) or one under the other (list) */
 .view { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
 .view button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; background: none; color: var(--mut); cursor: pointer; }
@@ -437,12 +439,13 @@ dialog.dlg form > .foot:last-child {
   padding: 12px clamp(16px, 3vw, 28px) max(12px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
 }
-/* On a phone, a dialog fills the screen. */
+/* On a phone, a dialog fills the screen (a short question stays a card). */
 @media (max-width: 600px) {
   dialog.dlg, dialog.dlg.sm {
     width: 100%; max-width: 100%; height: 100%; height: 100dvh; max-height: 100dvh;
     margin: 0; border-radius: 0; padding-top: env(safe-area-inset-top);
   }
+  dialog.dlg.confirm { width: min(420px, 92vw); height: fit-content; max-height: 90dvh; margin: auto; border-radius: 16px; padding-top: 0; }
 }
 .toast { position: fixed; bottom: max(20px, env(safe-area-inset-bottom)); inset-inline-start: 50%; translate: 50% 0; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; display: flex; gap: 12px; align-items: center; z-index: 50; }
 .toast .btn { min-height: 36px; background: transparent; color: inherit; border-color: currentColor; }
@@ -637,13 +640,17 @@ footer.band .wrap { display: grid; gap: 10px; }
 /* Feedback (src/components/feedback-dialog.tsx) */
 .feedback p { color: var(--mut); margin-bottom: 14px; }
 
-/* "מחיקת החשבון", folded at the bottom of "החשבון שלי". */
-.del-zone { margin: 0 clamp(16px, 3vw, 28px) clamp(16px, 3vw, 28px); }
-.del-form { display: grid; gap: 12px; padding-top: 6px; }
-.del-form p { font-size: calc(14px * var(--fs)); color: var(--mut); }
-.del-form .btn.danger { justify-self: start; border-color: var(--err); }
+/* "מחיקת חשבון": a quiet button at the bottom of "החשבון שלי", and the
+   window that asks again (src/components/account-dialog.tsx). */
+.del-row { padding-top: 0 !important; border-top: 1px solid var(--line); margin-top: 4px; }
+.del-row .btn { margin-top: 12px; }
+.del-confirm p { margin-bottom: 12px; }
+.del-warn { background: color-mix(in srgb, var(--err) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--err) 35%, transparent); border-radius: 12px; padding: 12px 14px; }
+.del-warn b { color: var(--err); }
+.btn.del-yes { background: var(--err); border-color: var(--err); color: var(--on-acc); }
+.btn.del-yes:hover { filter: brightness(1.1); }
 
-/* Accessibility on a computer: a round button, its panel under the header. */
+/* Accessibility: a round button in the header, its panel under it. */
 .a11y-btn {
   display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 999px;
   border: 1px solid var(--line2); background: var(--card); color: var(--acc); cursor: pointer;
@@ -651,7 +658,7 @@ footer.band .wrap { display: grid; gap: 10px; }
 .a11y-btn:hover { background: var(--pan); }
 .a11y-pop:popover-open {
   position: fixed; inset: auto; margin: 0;
-  display: grid; gap: 12px; width: 300px; padding: 16px; border: 1px solid var(--line); border-radius: 14px;
+  display: grid; gap: 12px; width: min(300px, calc(100vw - 16px)); padding: 16px; border: 1px solid var(--line); border-radius: 14px;
   background: var(--card); color: var(--ink); box-shadow: 0 12px 40px #0003;
 }
 .a11y-pop h2 { font-size: calc(17px * var(--fs)); }

@@ -186,14 +186,13 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
             ))}
           </nav>
           <div className="acts">
-            <button className="btn pri" onClick={() => setJobForm({ id: null })}><Icon name="plus" /> משרה חדשה</button>
             <span className="wide-only">
               <button className="btn" onClick={() => setBackupOpen(true)}>ייצוא לאקסל</button>
               {!account.isGuest && <button className="btn gh" onClick={() => setAccountOpen(true)}>החשבון שלי</button>}
               {account.isAdmin && <a className="btn gh" href="/admin">ניהול</a>}
               <SignOutButton />
-              <A11yButton />
             </span>
+            <A11yButton />
             <AppMenu
               account={account}
               onBackup={() => setBackupOpen(true)}
@@ -381,7 +380,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
       {backupOpen && <BackupDialog data={data} onClose={() => setBackupOpen(false)} />}
       {accountOpen && <AccountDialog account={account} onClose={() => setAccountOpen(false)} />}
       {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}
-      {deleteOpen && <DeleteAccountDialog onClose={() => setDeleteOpen(false)} />}
+      {deleteOpen && <DeleteAccountDialog isAdmin={account.isAdmin} onClose={() => setDeleteOpen(false)} />}
       <ActivityPing />
       <Assistant jobs={data.jobs} firstName={account.isGuest ? "" : firstName(account.name)} greet={greet} />
 

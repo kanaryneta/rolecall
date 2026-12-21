@@ -121,6 +121,8 @@ export function JobList({ jobs, today, openJob, addJob }: { jobs: JobView[]; tod
     <section aria-labelledby="list-title">
       <div className="sec-h">
         <h2 id="list-title">כל ההגשות</h2>
+        {/* Adding a job lives with the jobs (Neta's choice, 21.12.2026), not in the header. */}
+        <button className="btn pri new-job" onClick={addJob}><Icon name="plus" /> משרה חדשה</button>
         <div className="tools">
           <select className="input" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="מיון">
             <option value="updated">עודכן לאחרונה</option>

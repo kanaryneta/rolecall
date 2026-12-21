@@ -6,9 +6,9 @@ import type { AccountView } from "@/lib/types";
 import { SignOutButton } from "@/components/auth-buttons";
 
 // The phone's menu (like semel-web): ☰ at the top opens a panel from the side
-// with the account's buttons, feedback, deleting the account, the accessibility settings
-// and signing out. On a computer those buttons stay in the header, ☰ is
-// hidden, and accessibility has its own button (A11yButton).
+// with the account's buttons, feedback, deleting the account and signing
+// out. On a computer those buttons stay in the header and ☰ is hidden.
+// Accessibility is its own round button in the header (A11yButton), on both.
 
 function apply(d: Display) {
   const root = document.documentElement;
@@ -146,14 +146,10 @@ export function AppMenu({
             </div>
             <div className="menu-sec">
               <button className="btn" onClick={() => pick(onFeedback)}>מצאתם תקלה? כתבו לי</button>
-              {/* Not for a guest (deleted on its own) or an admin (the server refuses). */}
-              {!account.isGuest && !account.isAdmin && (
+              {/* Not for a guest: a guest account is deleted on its own. */}
+              {!account.isGuest && (
                 <button className="btn danger" onClick={() => pick(onDelete)}>מחיקת חשבון</button>
               )}
-            </div>
-            <div className="menu-sec">
-              <h2>נגישות</h2>
-              <A11yControls />
             </div>
             <div className="menu-out">
               <SignOutButton />
@@ -174,7 +170,7 @@ const A11yIcon = () => (
   </svg>
 );
 
-// On a computer: a round button in the header opening the same settings in a
+// A round button in the header (phone and computer) opening the settings in a
 // small panel under it (the browser's popover: Esc or a click outside closes it).
 export function A11yButton() {
   const button = useRef<HTMLButtonElement>(null);
@@ -193,8 +189,10 @@ export function A11yButton() {
         onBeforeToggle={(e) => {
           const rect = button.current?.getBoundingClientRect();
           if (e.newState !== "open" || !rect) return;
+          // Inside the screen on a narrow phone too.
+          const width = Math.min(300, window.innerWidth - 16);
           e.currentTarget.style.top = `${rect.bottom + 8}px`;
-          e.currentTarget.style.left = `${Math.max(8, rect.left)}px`;
+          e.currentTarget.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))}px`;
         }}
       >
         <h2>נגישות</h2>
