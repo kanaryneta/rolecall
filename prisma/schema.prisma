@@ -165,44 +165,50 @@ enum JobStatus {
 // `@db.Date`: a day with no time and no time zone, stored as UTC midnight.
 // `src/lib/dates.ts` converts them to and from "YYYY-MM-DD".
 model Job {
-  id          String    @id @default(cuid())
-  company     String
-  role        String
-  status      JobStatus @default(APPLIED)
-  appliedOn   DateTime? @db.Date
+  id           String    @id @default(cuid())
+  company      String
+  role         String
+  status       JobStatus @default(APPLIED)
+  appliedOn    DateTime? @db.Date
   // The day the status last changed: "10 days with no answer" counts from it.
-  statusSince DateTime  @default(now()) @db.Date
-  source      String    @default("")
+  statusSince  DateTime  @default(now()) @db.Date
+  source       String    @default("")
   // The CV version's name as it was sent (free text, suggested from CvVersion).
-  cvName      String    @default("")
+  cvName       String    @default("")
   // The recruiter's name as typed; linked to a Contact by name or phone.
-  contactName String    @default("")
-  phone       String    @default("")
-  email       String    @default("")
-  location    String    @default("")
-  workModel   String    @default("")
+  contactName  String    @default("")
+  phone        String    @default("")
+  email        String    @default("")
+  location     String    @default("")
+  workModel    String    @default("")
   // What I already told them about salary, so I don't contradict myself.
-  salary      String    @default("")
-  link        String    @default("")
+  salary       String    @default("")
+  link         String    @default("")
   // The company's home page: typed, or found by "מחקר על החברה".
-  website     String    @default("")
-  description String    @default("")
-  fit         String    @default("")
-  questions   String    @default("")
-  notes       String    @default("")
-  nextStep    String    @default("")
-  nextDate    DateTime? @db.Date
+  website      String    @default("")
+  description  String    @default("")
+  fit          String    @default("")
+  questions    String    @default("")
+  notes        String    @default("")
+  nextStep     String    @default("")
+  nextDate     DateTime? @db.Date
   // "HH:MM", Israel time, or "" when there is no set time.
-  nextTime    String    @default("")
-  starred     Boolean   @default(false)
-  learned     String    @default("")
+  nextTime     String    @default("")
+  starred      Boolean   @default(false)
+  learned      String    @default("")
+  // "מה דורש טיפול" items I closed with ✕ ("לא רלוונטי"), as keys like
+  // "next:2026-12-22" or "follow:2026-12-05" (src/lib/attention.ts). Tied to
+  // the date, so a new date or status brings the reminder back.
+  dismissed    String[]  @default([])
+  // ✓ on "לשלוח מייל מעקב": the 10 days without an answer count from here.
+  followedUpOn DateTime? @db.Date
   // Written by Claude, kept so they open instantly next time.
-  prep        String    @default("")
-  research    String    @default("")
+  prep         String    @default("")
+  research     String    @default("")
   // [{ url, title }] from the web search behind `research`.
-  sources     Json      @default("[]")
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  sources      Json      @default("[]")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   userId String
   user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)

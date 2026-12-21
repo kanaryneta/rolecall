@@ -142,6 +142,102 @@ export async function acceptProposal(jobId: string, status: JobStatus, note: str
   return { ok: true as const };
 }
 
+// ---------- "מה דורש טיפול": ✓ and ✕ (src/lib/attention.ts) ----------
+// Both can be undone from the message at the bottom ("ביטול"): a tap by mistake
+// mustn't lose an interview date.
+
+const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const optionalDay = z.union([daySchema, z.literal("")]);
+const toDate = (day: string) => (day ? dayToDate(day) : null);
+
+// What ✓ changes, as it was before: what "ביטול" puts back.
+const taskBeforeSchema = z.object({
+  nextStep: z.string().max(500),
+  nextDate: optionalDay,
+  nextTime: z.string().max(5),
+  followedUpOn: optionalDay,
+  status: z.enum(STATUS_VALUES),
+  statusSince: daySchema,
+  appliedOn: optionalDay,
+});
+export type TaskBefore = z.infer<typeof taskBeforeSchema>;
+
+// ✓ "בוצע". A next step: cleared from the job and written in its timeline.
+// A follow-up: written, and the 10 days without an answer count from today.
+// A wish: becomes "הוגש" today. (A lesson opens the job instead: no action.)
+export async function completeTask(jobId: string, kind: "next" | "follow" | "wish") {
+  const user = await requireUser();
+  const id = idSchema.parse(jobId);
+  const what = z.enum(["next", "follow", "wish"]).parse(kind);
+  const job = await prisma.job.findFirst({ where: { id, userId: user.id } });
+  if (!job || (what === "wish" && job.status !== "WISH")) return null;
+  const before: TaskBefore = {
+    nextStep: job.nextStep,
+    nextDate: job.nextDate ? dateToDay(job.nextDate) : "",
+    nextTime: job.nextTime,
+    followedUpOn: job.followedUpOn ? dateToDay(job.followedUpOn) : "",
+    status: job.status,
+    statusSince: dateToDay(job.statusSince),
+    appliedOn: job.appliedOn ? dateToDay(job.appliedOn) : "",
+  };
+
+  const event =
+    what === "next" ? { kind: "NOTE" as const, text: `בוצע: ${job.nextStep || "הצעד הבא"}` }
+    : what === "follow" ? { kind: "NOTE" as const, text: "שלחתי מייל מעקב" }
+    : statusEvent("APPLIED");
+  const data =
+    what === "next" ? { nextStep: "", nextDate: null, nextTime: "" }
+    : what === "follow" ? { followedUpOn: today() }
+    : { status: "APPLIED" as const, statusSince: today(), appliedOn: job.appliedOn ?? today() };
+  const [, created] = await prisma.$transaction([
+    prisma.job.update({ where: { id }, data }),
+    prisma.jobEvent.create({ data: { jobId: id, ...event }, select: { id: true } }),
+  ]);
+  refreshPages();
+  return { before, eventId: created.id };
+}
+
+// "ביטול" after ✓: the job as it was, and the timeline line removed.
+export async function undoTask(jobId: string, before: TaskBefore, eventId: string) {
+  const user = await requireUser();
+  const id = idSchema.parse(jobId);
+  const b = taskBeforeSchema.parse(before);
+  const { count } = await prisma.job.updateMany({
+    where: { id, userId: user.id },
+    data: {
+      nextStep: b.nextStep,
+      nextDate: toDate(b.nextDate),
+      nextTime: b.nextTime,
+      followedUpOn: toDate(b.followedUpOn),
+      status: b.status,
+      statusSince: dayToDate(b.statusSince),
+      appliedOn: toDate(b.appliedOn),
+    },
+  });
+  if (count) await prisma.jobEvent.deleteMany({ where: { id: idSchema.parse(eventId), jobId: id } });
+  refreshPages();
+}
+
+const taskKeySchema = z.string().regex(/^(next|follow|wish|lesson):\d{4}-\d{2}-\d{2}$/);
+
+// ✕ "לא רלוונטי": this reminder (its key, like "next:2026-12-22") won't show
+// again for the job; undo takes it out. Only the last 20 keys are kept:
+// older ones are about dates long gone.
+export async function dismissTask(jobId: string, key: string, undo = false) {
+  const user = await requireUser();
+  const id = idSchema.parse(jobId);
+  const value = taskKeySchema.parse(key);
+  const job = await prisma.job.findFirst({ where: { id, userId: user.id }, select: { dismissed: true, updatedAt: true } });
+  if (!job) return;
+  const rest = job.dismissed.filter((k) => k !== value);
+  await prisma.job.update({
+    where: { id },
+    // updatedAt as it was: hiding a reminder isn't news about the job.
+    data: { dismissed: undo ? rest : [...rest, value].slice(-20), updatedAt: job.updatedAt },
+  });
+  refreshPages();
+}
+
 export async function addNote(jobId: string, note: string) {
   const user = await requireUser();
   const text = noteSchema.parse(note);
