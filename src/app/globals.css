@@ -207,6 +207,18 @@ textarea.input { min-height: 90px; resize: vertical; }
 .hidden-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 4px 2px 12px; background: var(--pan); border-radius: 10px; color: var(--mut); }
 .qa-out { margin-top: 10px; background: var(--card); border: 1px solid var(--line); border-inline-start: 3px solid var(--hi); border-radius: 0 12px 12px 0; padding: 14px; white-space: pre-wrap; }
 
+/* A round + beside a title (contacts, answers). */
+.ph:has(> .add-b) { flex-wrap: nowrap; }
+.add-b { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 999px; background: var(--tint); color: var(--hi); cursor: pointer; }
+.add-b:hover { background: color-mix(in srgb, var(--hi) 18%, var(--card)); }
+/* The order: quiet, one tap switches to the other one. */
+.sort-b {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none;
+  color: var(--mut); font-size: calc(14px * var(--fs)); font-weight: 500; cursor: pointer;
+}
+.sort-b:hover { color: var(--ink); }
+.sort-b .icon { width: 17px; height: 17px; }
+
 /* The jobs list */
 .grid2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: clamp(16px, 3vw, 32px); align-items: start; }
 @media (max-width: 860px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
@@ -241,6 +253,7 @@ textarea.input { min-height: 90px; resize: vertical; }
 .list-head .new-job .icon { width: 18px; height: 18px; }
 .list-head .fmenu { grid-area: filter; justify-self: end; margin: 0; }
 .list-head .view { grid-area: view; justify-self: end; }
+.list-head + .sort-b { margin: -8px 0 4px; }
 @media (max-width: 760px) {
   .list-head { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title view" "new filter"; }
 }
@@ -537,10 +550,19 @@ textarea.input { min-height: 90px; resize: vertical; }
 .ev b { font-size: calc(14px * var(--fs)); }
 .ev span:last-child { color: var(--mut); }
 .day .free { margin: auto 0; text-align: center; color: var(--line2); }
-.day h4 .short, .span-pick { display: none; }
+.day h4 .short, .seg.span-pick { display: none; }
+.cal-none { margin-top: 10px; color: var(--mut); font-size: calc(15px * var(--fs)); }
+.cal-none button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--hi); font-weight: 700; text-align: start; cursor: pointer; }
+/* The week's arrows (right to left: the previous week is on the right). */
+.cal-nav { display: flex; align-items: center; gap: 6px; }
+.cal-nav .prev, .cal-nav .next { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 999px; background: var(--pan); color: var(--ink); cursor: pointer; }
+.cal-nav .prev:hover, .cal-nav .next:hover { background: var(--tint); }
+.cal-nav .prev .icon { rotate: -90deg; }
+.cal-nav .next .icon { rotate: 90deg; }
 @media (max-width: 760px) {
-  .span-pick { display: flex; flex-basis: 100%; }
-  /* The week's ← → and "היום": one row of equal buttons, the 3 days / week switch under it. */
+  /* One row: the arrows, "היום", and at its end the 3 days / week switch. */
+  .cal-nav { flex: 1 1 100%; }
+  .seg.span-pick { display: flex; margin-inline-start: auto; white-space: nowrap; }
   .ph .r { flex: 1 1 100%; }
   .ph .r > .btn { flex: 1; }
 }
@@ -609,15 +631,6 @@ textarea.input { min-height: 90px; resize: vertical; }
    its people under it, a round picture with initials, and a call button. */
 .contacts { max-width: 760px; margin-inline: auto; }
 .contacts .ph { margin-bottom: 4px; }
-.ct-add { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 999px; background: var(--tint); color: var(--hi); cursor: pointer; }
-.ct-add:hover { background: color-mix(in srgb, var(--hi) 18%, var(--card)); }
-/* The order: quiet, one tap switches to the other one. */
-.ct-sort {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none;
-  color: var(--mut); font-size: calc(14px * var(--fs)); font-weight: 500; cursor: pointer;
-}
-.ct-sort:hover { color: var(--ink); }
-.ct-sort .icon { width: 17px; height: 17px; }
 .ct-find { position: relative; margin-top: 6px; }
 .ct-find .icon { position: absolute; inset-inline-start: 13px; top: 50%; translate: 0 -50%; color: var(--mut); pointer-events: none; }
 .ct-find .input { padding-inline-start: 42px; background: var(--pan); border-color: var(--line); }

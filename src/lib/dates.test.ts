@@ -63,11 +63,11 @@ describe("relativeDay", () => {
 });
 
 describe("urgency", () => {
-  it("is now up to tomorrow, soon for 2 to 4 days, later after that", () => {
+  it("is now today or late, soon from tomorrow to 3 days, later after that", () => {
     const today = "2026-12-21";
-    expect(["2026-12-18", "2026-12-21", "2026-12-22"].map((d) => urgency(d, today))).toEqual(["now", "now", "now"]);
-    expect(["2026-12-23", "2026-12-25"].map((d) => urgency(d, today))).toEqual(["soon", "soon"]);
-    expect(urgency("2026-12-26", today)).toBe("later");
+    expect(["2026-12-18", "2026-12-21"].map((d) => urgency(d, today))).toEqual(["now", "now"]);
+    expect(["2026-12-22", "2026-12-24"].map((d) => urgency(d, today))).toEqual(["soon", "soon"]);
+    expect(urgency("2026-12-25", today)).toBe("later");
   });
 });
 

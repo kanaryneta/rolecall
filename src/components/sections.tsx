@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { addCommonQuestions } from "@/app/actions";
 import { orderAnswers } from "@/lib/answers";
 import { AnswerActs } from "@/components/ready-answers";
-import { addDays, numericDay, shortDay, weekStart, type Day } from "@/lib/dates";
+import { addDays, daysBetween, numericDay, relativeDay, shortDay, weekStart, type Day } from "@/lib/dates";
+import { sortJobs } from "@/lib/sort";
 import { sentOn } from "@/lib/stats";
 import { isClosed } from "@/lib/statuses";
 import type { TrackerData } from "@/lib/types";
@@ -77,14 +78,17 @@ export function WeekCalendar({ data, today, openJob }: Pick<Props, "data" | "tod
     };
   }, [offset, span]);
 
+  const dated = data.jobs.filter((j) => j.nextDate && !isClosed(j.status));
+  const nearest = sortJobs(dated.filter((j) => j.nextDate >= today).map((j) => ({ ...j, starred: false })), "urgent")[0];
+
   return (
     <>
       <div className="ph">
         <h3>{label ? `${label} · ` : ""}{shortDay(days[0])} – {shortDay(days[6])}</h3>
-        <div className="r">
-          <button className="btn" onClick={() => setOffset((o) => o - 1)}>→ הקודם</button>
+        <div className="cal-nav">
+          <button className="prev" aria-label="השבוע הקודם" title="השבוע הקודם" onClick={() => setOffset((o) => o - 1)}><Icon name="chevron" /></button>
+          <button className="next" aria-label="השבוע הבא" title="השבוע הבא" onClick={() => setOffset((o) => o + 1)}><Icon name="chevron" /></button>
           {offset !== 0 && <button className="btn" onClick={() => setOffset(0)}>היום</button>}
-          <button className="btn" onClick={() => setOffset((o) => o + 1)}>הבא ←</button>
           <span className="seg span-pick" role="group" aria-label="כמה ימים לראות">
             <button aria-pressed={span === "3"} onClick={() => chooseSpan("3")}>3 ימים</button>
             <button aria-pressed={span === "7"} onClick={() => chooseSpan("7")}>שבוע</button>
@@ -117,7 +121,20 @@ export function WeekCalendar({ data, today, openJob }: Pick<Props, "data" | "tod
           );
         })}
       </div>
-      <p className="warn" style={{ marginTop: 8 }}>ביומן מופיעות משרות שיש להן תאריך ב&quot;הצעד הבא&quot;. בטלפון אפשר לבחור שלושה ימים (ושאר הימים בגלילה הצידה) או את כל השבוע.</p>
+      {/* An empty week says so, and leads to the nearest event: three gray
+          columns looked like the events were lost (Neta, 22.12.2026). */}
+      {!dated.length ? (
+        <p className="cal-none">משרה עם תאריך ב&quot;הצעד הבא&quot; תופיע כאן ביומן.</p>
+      ) : !dated.some((j) => days.includes(j.nextDate)) && (
+        <p className="cal-none">
+          אין אירועים בשבוע הזה.{" "}
+          {nearest && (
+            <button onClick={() => setOffset(daysBetween(weekStart(today), weekStart(nearest.nextDate)) / 7)}>
+              הקרוב ביותר: {nearest.company}, {relativeDay(nearest.nextDate, today)}{nearest.nextTime && ` ב-${nearest.nextTime}`}
+            </button>
+          )}
+        </p>
+      )}
     </>
   );
 }
@@ -128,17 +145,15 @@ export function Answers({ data, editItem, notify }: Pick<Props, "data" | "editIt
     <>
       <div className="ph">
         <h3>שאלות שחוזרות בכל ראיון</h3>
-        <div className="r">
-          {data.answers.length === 0 && (
-            <button className="btn sl" disabled={pending} onClick={() => startTransition(() => addCommonQuestions())}>
-              להוסיף 9 שאלות נפוצות
-            </button>
-          )}
-          <button className="btn" onClick={() => editItem("answer", null)}><Icon name="plus" /> תשובה חדשה</button>
-        </div>
+        <button className="add-b" aria-label="תשובה חדשה" title="תשובה חדשה" onClick={() => editItem("answer", null)}><Icon name="plus" /></button>
       </div>
       {data.answers.length === 0 ? (
-        <p className="warn">כותבים פעם אחת תשובה טובה, והיא מחכה בתחתית עמוד המשרות, תחת &quot;תשובות מוכנות&quot;, כדי לשלוף אותה באמצע שיחה.</p>
+        <>
+          <p className="warn">כותבים פעם אחת תשובה טובה, והיא מחכה בתחתית עמוד המשרות, תחת &quot;תשובות מוכנות&quot;, כדי לשלוף אותה באמצע שיחה.</p>
+          <button className="btn sl" style={{ marginTop: 12 }} disabled={pending} onClick={() => startTransition(() => addCommonQuestions())}>
+            להוסיף 9 שאלות נפוצות
+          </button>
+        </>
       ) : (
         [...orderAnswers(data.answers).shown, ...orderAnswers(data.answers).hidden].map((a) => (
           <details key={a.id} className="qa-item">

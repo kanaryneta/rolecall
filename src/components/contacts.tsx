@@ -67,7 +67,7 @@ export function Contacts({ data, today, openJob, editItem }: Props) {
     <section className="box contacts">
       <div className="ph">
         <h3>אנשי קשר</h3>
-        <button className="ct-add" aria-label="איש קשר חדש" title="איש קשר חדש" onClick={() => editItem("contact", null)}><Icon name="plus" /></button>
+        <button className="add-b" aria-label="איש קשר חדש" title="איש קשר חדש" onClick={() => editItem("contact", null)}><Icon name="plus" /></button>
       </div>
       {searchable && (
         <div className="ct-find">
@@ -77,7 +77,7 @@ export function Contacts({ data, today, openJob, editItem }: Props) {
         </div>
       )}
       {data.contacts.length > 1 && (
-        <button className="ct-sort" aria-label={`הסדר: ${orderLabel(order)}. להחליף: ${orderLabel(other)}`} title={`להחליף: ${orderLabel(other)}`} onClick={() => choose(other)}>
+        <button className="sort-b" aria-label={`הסדר: ${orderLabel(order)}. להחליף: ${orderLabel(other)}`} title={`להחליף: ${orderLabel(other)}`} onClick={() => choose(other)}>
           <Icon name="sort" /> {orderLabel(order)}
         </button>
       )}
