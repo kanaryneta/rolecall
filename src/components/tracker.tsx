@@ -328,8 +328,9 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
         <main className="band">
           <div className="wrap grid2">
             <div className="stack">
-              <Attention data={data} today={today} openJob={openJobById} />
+              {/* The calendar first, then what's waiting (Neta, 21.12.2026). */}
               <section className="box"><WeekCalendar data={data} today={today} openJob={openJobById} /></section>
+              <Attention data={data} today={today} openJob={openJobById} />
             </div>
             <aside className="stack">
               <WeeklyGoal key={data.weeklyGoal} data={data} today={today} />

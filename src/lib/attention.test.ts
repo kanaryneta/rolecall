@@ -39,6 +39,21 @@ describe("attentionItems", () => {
     expect(attentionItems([{ ...fresh, statusSince: "2026-11-01" }], today)).toEqual([]);
   });
 
+  it("colors each item: red now, yellow soon, gray later", () => {
+    const items = attentionItems(
+      [
+        makeJob({ id: "today", status: "SCREEN", nextDate: "2026-12-20" }),
+        makeJob({ id: "in3", status: "INTERVIEW", nextDate: "2026-12-23" }),
+        makeJob({ id: "in4", status: "INTERVIEW", nextDate: "2026-12-24" }),
+        makeJob({ id: "silent", status: "APPLIED", statusSince: "2026-12-01" }),
+        makeJob({ id: "wish", status: "WISH", createdAt: "2026-12-01T10:00:00.000Z" }),
+      ],
+      today,
+    );
+    const level = Object.fromEntries(items.map((i) => [i.job.id, i.level]));
+    expect(level).toEqual({ today: "now", in3: "soon", in4: "later", silent: "now", wish: "later" });
+  });
+
   it("ignores next steps of closed processes", () => {
     expect(attentionItems([makeJob({ status: "WITHDRAWN", nextDate: "2026-12-19" })], today)).toEqual([]);
   });

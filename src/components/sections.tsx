@@ -57,7 +57,8 @@ export function WeekCalendar({ data, today, openJob }: Pick<Props, "data" | "tod
   // today (this week) or at Sunday (another week). Only the calendar scrolls,
   // never the page. Once on the next frame, and again when the font has
   // arrived: on iPhone (21.12.2026) a single early scroll was undone and the
-  // week opened on Sunday.
+  // week opened on Sunday. (Not the CSS `scroll-initial-target`: Chrome also
+  // scrolled the whole page down to the calendar with it.)
   useEffect(() => {
     const el = cal.current;
     if (!el) return;
