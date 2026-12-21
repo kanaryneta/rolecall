@@ -1,4 +1,5 @@
 import { dayToDate, todayInIsrael, type Day } from "@/lib/dates";
+import { DEMO_CV_FILES } from "@/lib/demo-cv-files";
 import { demoData, guestCutoff } from "@/lib/demo-data";
 import { prisma } from "@/lib/prisma";
 
@@ -39,7 +40,12 @@ export async function fillGuestAccount(userId: string) {
     ),
     prisma.contact.createMany({ data: demo.contacts.map((c) => ({ ...c, userId })) }),
     prisma.answer.createMany({ data: demo.answers.map((a) => ({ ...a, userId })) }),
-    prisma.cvVersion.createMany({ data: demo.cvs.map((c) => ({ ...c, userId })) }),
+    ...demo.cvs.map(({ file, ...cv }) => {
+      const data = Buffer.from(DEMO_CV_FILES[file.key], "base64");
+      return prisma.cvVersion.create({
+        data: { ...cv, userId, file: { create: { name: file.name, type: "application/pdf", size: data.length, data, userId } } },
+      });
+    }),
   ]);
 }
 

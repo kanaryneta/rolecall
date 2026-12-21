@@ -1183,6 +1183,7 @@ dialog.drawer::backdrop { background: #0008; }
 .act-day:disabled { opacity: .45; cursor: default; }
 .act-detail h4 { font-weight: 800; font-size: calc(18px * var(--fs)); }
 .act-detail h5 { font-weight: 700; margin: 16px 0 8px; }
+.act-reset { margin-top: 18px; }
 .act-sum { margin: 10px 0; font-weight: 700; }
 .act-sum span { display: block; font-weight: 400; color: var(--mut); margin-top: 6px; }
 .act-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: calc(14px * var(--fs)); }
