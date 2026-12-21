@@ -5,12 +5,21 @@
 
 const SUBJECT = /^\s*נושא\s*:\s*(.*)$/;
 
+// The email from its subject line on. Claude is asked to write only the
+// email, but once it wrote a paragraph explaining itself before it (Neta's
+// iPhone, 21.12.2026), which then went into the email. With no subject line,
+// the text as it is.
+export function draftOnly(text: string) {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const at = lines.findIndex((l) => SUBJECT.test(l));
+  return (at === -1 ? text : lines.slice(at).join("\n")).trim();
+}
+
 export function splitDraft(draft: string) {
-  const lines = draft.replace(/\r\n/g, "\n").split("\n");
-  const first = lines.findIndex((l) => l.trim());
-  const match = first === -1 ? null : SUBJECT.exec(lines[first]);
-  if (!match) return { subject: "", body: draft.trim() };
-  return { subject: match[1].trim(), body: lines.slice(first + 1).join("\n").trim() };
+  const lines = draftOnly(draft).split("\n");
+  const match = SUBJECT.exec(lines[0]);
+  if (!match) return { subject: "", body: lines.join("\n").trim() };
+  return { subject: match[1].trim(), body: lines.slice(1).join("\n").trim() };
 }
 
 // Line breaks as CRLF, as mailto: links expect (RFC 6068).

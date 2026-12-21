@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { mailtoLink, splitDraft } from "@/lib/mail-draft";
+import { draftOnly, mailtoLink, splitDraft } from "@/lib/mail-draft";
 
 const draft = "נושא: תודה על הראיון\n\nהיי מיכל,\nתודה רבה על השיחה היום.\n\nבברכה,\nנטע כנרי";
+
+describe("draftOnly", () => {
+  it("drops a paragraph Claude wrote before the subject line", () => {
+    const text = "לפי הנתונים, הסטטוס הוא \"רוצה להגיש\". לכן ניסחתי פנייה כללית.\n\nנושא: בירור לגבי המשרה\nשלום רב,\nבברכה,\nנטע";
+    expect(draftOnly(text)).toBe("נושא: בירור לגבי המשרה\nשלום רב,\nבברכה,\nנטע");
+    expect(splitDraft(text).subject).toBe("בירור לגבי המשרה");
+    expect(splitDraft(text).body.startsWith("שלום רב,")).toBe(true);
+  });
+
+  it("keeps the text when there is no subject line (still being written)", () => {
+    expect(draftOnly("  כותב…  ")).toBe("כותב…");
+  });
+});
 
 describe("splitDraft", () => {
   it("takes the subject from the first line", () => {

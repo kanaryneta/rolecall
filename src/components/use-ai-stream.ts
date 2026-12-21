@@ -2,12 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
+import { draftOnly } from "@/lib/mail-draft";
 
 // Calls one of the streaming Claude routes (/api/ai/prep | research | mail)
 // and shows the text as it arrives. When it's done, prep and research are
 // already saved on the job, so the page reloads its data to keep them.
 
 export type AiKind = "prep" | "research" | "mail";
+
+// A mail shows only the email itself, from its subject line on.
+const shown = (kind: AiKind, text: string) => (kind === "mail" ? draftOnly(text) : text);
 
 export function useAiStream() {
   const router = useRouter();
@@ -39,9 +43,9 @@ export function useAiStream() {
           const { value, done } = await reader.read();
           if (done) break;
           text += decoder.decode(value, { stream: true });
-          setState({ key, text, busy: true });
+          setState({ key, text: shown(kind, text), busy: true });
         }
-        setState({ key, text, busy: false });
+        setState({ key, text: shown(kind, text), busy: false });
         if (kind !== "mail") router.refresh();
       } catch (error) {
         if (controller.signal.aborted) return;

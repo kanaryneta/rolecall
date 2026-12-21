@@ -98,7 +98,7 @@ export function mailPrompt(job: JobView, type: MailType, senderName = "") {
   const sign = name
     ? `End with "בברכה," and on the next line exactly the sender's full name: <sender>${name}</sender>`
     : `End with "בברכה," and on the next line [השם שלי]`;
-  return `Write ${MAIL_TYPES[type].ask}, from a job candidate, in Hebrew. First person, avoid gendered verb forms where you can, warm and professional, 4 to 7 lines. First line: "נושא: ...". Address the contact by first name if known. ${sign}. Plain text, no Markdown.
+  return `Write ${MAIL_TYPES[type].ask}, from a job candidate, in Hebrew. First person, avoid gendered verb forms where you can, warm and professional, 4 to 7 lines. Reply with the email only: the very first line is "נושא: ...", with no words before it and no notes after the signature. If the email type doesn't quite fit the job's status, adapt the email quietly and don't explain. Address the contact by first name if known. ${sign}. Plain text, no Markdown.
 Use only these facts:
 
 <job>
