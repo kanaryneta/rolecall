@@ -16,7 +16,8 @@ export function pushReady() {
 }
 
 // `tag`: notifications with the same tag replace each other on the device.
-export type PushMessage = { title: string; body: string; url?: string; tag?: string };
+// `badge`: the number on the app's icon (how many urgent things), if given.
+export type PushMessage = { title: string; body: string; url?: string; tag?: string; badge?: number };
 
 // Sends one message to every device the user subscribed. Subscriptions the
 // push service says are gone (404/410: notifications turned off, app

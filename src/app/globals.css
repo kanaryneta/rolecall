@@ -329,7 +329,18 @@ textarea.input { min-height: 90px; resize: vertical; }
 .todos { display: grid; }
 .todos li + li { border-top: 1px solid var(--line); }
 /* ○ "בוצע" before the row, ✕ "לא רלוונטי" after it (src/components/week-boxes.tsx). */
-.todo-row { display: flex; align-items: center; gap: 2px; }
+.todo-row { position: relative; }
+.todo-row .swipe-in { display: flex; align-items: center; gap: 2px; background: var(--card); transition: translate .2s; }
+/* Swiping (SwipeRow): the row slides, and the color behind it says what letting go does. */
+.todo-row.swipe { touch-action: pan-y; overflow: hidden; }
+.swipe-bg {
+  position: absolute; inset: 0; display: none; align-items: center; gap: 6px; padding: 0 18px;
+  font-weight: 700; font-size: calc(14px * var(--fs)); color: #fff;
+}
+.swipe-bg .icon { width: 20px; height: 20px; }
+.todo-row[data-dir] .swipe-bg { display: flex; }
+.todo-row[data-dir="done"] .swipe-bg { background: var(--ok); justify-content: flex-end; color: light-dark(#fff, #052e16); }
+.todo-row[data-dir="drop"] .swipe-bg { background: light-dark(#64748b, #475569); justify-content: flex-start; }
 .todo-row .todo { flex: 1; min-width: 0; }
 .tick, .untick { flex: none; display: grid; place-items: center; border: 0; background: none; cursor: pointer; padding: 0; }
 .tick { width: 34px; height: 40px; }
@@ -702,6 +713,20 @@ footer.band .wrap { display: grid; gap: 10px; }
 .foot-links { display: flex; flex-wrap: wrap; gap: 6px 20px; }
 .foot-links a, .foot-links .link { color: var(--hi); font-weight: 700; }
 
+/* The job card's call bar (src/components/cheat-card.tsx): phone only, stuck
+   to the bottom of the screen above the floating page bar. */
+.call-bar { display: none; }
+@media (max-width: 760px) {
+  .call-bar {
+    position: sticky; z-index: 20; bottom: calc(var(--bar-h) + var(--bar-gap) + 10px);
+    display: flex; gap: 8px; margin: 16px -6px 0; padding: 8px; border-radius: 18px;
+    background: color-mix(in srgb, var(--card) 80%, transparent); border: 1px solid var(--line);
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 8px 24px rgb(15 23 42 / .14);
+  }
+  .call-bar .btn { flex: 1; min-width: 0; min-height: 48px; border-radius: 14px; gap: 6px; padding: 0 8px; }
+  .call-bar .btn:first-child { background: var(--ok); border-color: var(--ok); color: light-dark(#fff, #052e16); }
+}
+
 /* A text box with a small copy icon in its corner: the mail draft. */
 .tbox { position: relative; }
 .tbox textarea { padding-inline-end: 52px; }
@@ -734,6 +759,21 @@ footer.band .wrap { display: grid; gap: 10px; }
   background: var(--card); color: var(--ink); box-shadow: 0 12px 40px #0003;
 }
 .a11y-pop h2 { font-size: calc(17px * var(--fs)); }
+
+/* Pull down to refresh (src/components/pull-refresh.tsx): a round button
+   that comes down with the finger, the arrow turns when it's far enough,
+   and spins while the page refreshes. */
+.ptr {
+  position: fixed; z-index: 70; left: 50%; top: calc(env(safe-area-inset-top) - 30px);
+  width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center;
+  background: var(--card); color: var(--hi); border: 1px solid var(--line); box-shadow: 0 4px 14px rgb(15 23 42 / .18);
+  pointer-events: none;
+}
+.ptr svg { width: 22px; height: 22px; transition: rotate .15s; }
+.ptr.ready svg { rotate: 180deg; }
+.ptr.busy svg { animation: ptr-spin .8s linear infinite; }
+@keyframes ptr-spin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .ptr.busy svg { animation-duration: 2s; } }
 
 /* 🔔 (src/components/bell.tsx): a count on the button, the messages in a
    panel under it, and the phone-notifications switch at the bottom. */
