@@ -58,17 +58,16 @@ export function Attention({ data, today, openJob }: { data: TrackerData; today: 
       {items.length === 0 ? (
         <p className="warn">אין כרגע משהו שמחכה לך. כשיש תאריך לצעד הבא, או הגשה בלי תשובה 10 ימים, זה יופיע כאן.</p>
       ) : (
-        // One shape for every item, all lines starting at the same edge: the
-        // time as a tag on top, the company, what to do, the role.
+        // A compact row per item, like StudyPlan's tasks (Neta, 21.12.2026):
+        // "company · task" with a colored tag of when (red now, yellow soon,
+        // gray later), and the role under it.
         <ul className="todos">
           {items.map((item) => (
             <li key={`${item.job.id}:${item.task}`}>
-              <button className={`todo${item.urgent ? " urgent" : ""}`} onClick={() => openJob(item.job.id)}>
-                <span className="when">{item.when}</span>
-                <b className="co">{item.job.company}</b>
-                <span className="task">{item.task}</span>
+              <button className="todo" onClick={() => openJob(item.job.id)}>
+                <span className="what"><b>{item.job.company}</b> · {item.task}</span>
+                <span className={`when lvl-${item.level}`}>{item.when}</span>
                 {item.job.role && <small>{item.job.role}</small>}
-                <svg className="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
               </button>
             </li>
           ))}

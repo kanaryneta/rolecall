@@ -107,7 +107,7 @@ export function Bell({ items: all, openJob }: { items: AttentionItem[]; openJob:
               return (
                 <li key={key}>
                   <button
-                    className={`bell-item${item.urgent ? " urgent" : ""}${fresh.has(key) ? " new" : ""}`}
+                    className={`bell-item lvl-${item.level}${fresh.has(key) ? " new" : ""}`}
                     onClick={() => {
                       panel.current?.hidePopover();
                       openJob(item.job.id);
