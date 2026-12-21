@@ -416,10 +416,49 @@ textarea.input { min-height: 90px; resize: vertical; }
 .card .head { display: flex; flex-wrap: wrap; gap: 10px; align-items: start; justify-content: space-between; }
 .card h2 { font-size: calc(clamp(26px, 4vw, 38px) * var(--fs)); }
 .card .role { font-size: calc(19px * var(--fs)); margin-top: 4px; color: var(--mut); }
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 18px 0; padding: 14px; background: var(--pan); border-radius: 12px; }
-.facts span { display: block; font-size: calc(13px * var(--fs)); color: var(--mut); }
-.facts b { font-weight: 700; overflow-wrap: anywhere; }
-.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+/* The status: a select that looks like its tag. */
+.st-pick {
+  appearance: none; border: 0; border-radius: 999px; min-height: var(--btn-h); padding: 0 16px; padding-inline-end: 36px; cursor: pointer;
+  font: inherit; font-size: calc(15px * var(--fs)); font-weight: 700;
+  background:
+    linear-gradient(45deg, #0000 50%, currentColor 50%) left 14px center / 6px 6px no-repeat,
+    linear-gradient(-45deg, #0000 50%, currentColor 50%) left 20px center / 6px 6px no-repeat,
+    light-dark(color-mix(in srgb, var(--c) 40%, var(--card)), color-mix(in srgb, var(--c) 20%, var(--card)));
+  color: light-dark(color-mix(in oklab, var(--c) 35%, var(--ink)), var(--c));
+}
+.st-pick option { background: var(--card); color: var(--ink); }
+/* What is next: the one thing that stands out. Amber when it is today, tomorrow or late. */
+.nx { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 12px 14px; border-radius: 12px; background: var(--tint); }
+.nx .icon { flex: none; width: 24px; height: 24px; color: var(--hi); }
+.nx b { display: block; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.nx span { color: var(--mut); font-size: calc(14px * var(--fs)); }
+.nx.soon { background: var(--note); }
+.nx.soon .icon, .nx.soon span { color: var(--urgent); }
+/* The four tabs of a job. */
+.jt { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 18px; border-bottom: 1px solid var(--line); }
+.jt button {
+  border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none; min-height: 46px; padding: 0 4px; cursor: pointer;
+  font: inherit; font-size: calc(16px * var(--fs)); font-weight: 600; color: var(--mut); white-space: nowrap;
+}
+.jt button:hover { color: var(--ink); }
+.jt button[aria-selected="true"] { color: var(--hi); border-color: var(--hi); font-weight: 700; }
+.jt small { margin-inline-start: 6px; font-size: calc(13px * var(--fs)); }
+.jt-panel { display: grid; gap: 22px; padding-top: 18px; align-content: start; }
+.jt-panel[hidden] { display: none; }
+.jt-panel > .blk.sp, .jt-panel > .ai-acts { margin-top: 0; }
+.head + .facts { margin: 18px 0; }
+/* The facts: a line each, the name of the fact beside its value. */
+.facts > div { display: grid; grid-template-columns: 6em minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.facts > div:first-child { padding-top: 0; }
+.facts > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.facts dt { color: var(--mut); font-size: calc(15px * var(--fs)); }
+.facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+@media (min-width: 861px) {
+  .jt { display: flex; gap: 8px; }
+  .jt button { padding: 0 20px; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
+  .facts > div, .facts > div:first-child, .facts > div:last-child { padding: 11px 0; border-bottom: 1px solid var(--line); }
+}
 .blk h4 { margin: 0 0 4px; font-size: calc(15px * var(--fs)); color: var(--hi); font-weight: 700; }
 .blk p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .blk.sp { margin-top: 18px; }
@@ -639,6 +678,16 @@ dialog.dlg form > .foot:last-child {
     margin: 0; border-radius: 0; padding-top: env(safe-area-inset-top);
   }
   dialog.dlg.confirm { width: min(420px, 92vw); height: fit-content; max-height: 90dvh; margin: auto; border-radius: 16px; padding-top: 0; }
+  /* A short form comes up from the bottom, above the keyboard (--kb, --vvh:
+     Modal in src/components/ui.tsx), and the page shows over it. */
+  dialog.dlg.sheet {
+    position: fixed; inset: auto 0 var(--kb, 0px) 0; height: auto; padding-top: 0; border-radius: 20px 20px 0 0;
+    max-height: calc(var(--vvh, 100dvh) - max(56px, env(safe-area-inset-top) + 12px));
+  }
+}
+@media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
+  dialog.dlg.sheet[open] { animation: sheet-in .25s ease-out; }
+  @keyframes sheet-in { from { translate: 0 100%; } }
 }
 .toast { position: fixed; bottom: max(20px, env(safe-area-inset-bottom)); inset-inline-start: 50%; translate: 50% 0; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; display: flex; gap: 12px; align-items: center; z-index: 50; }
 .toast .btn { min-height: 36px; background: transparent; color: inherit; border-color: currentColor; }
@@ -833,18 +882,6 @@ footer.band .wrap { display: grid; gap: 10px; }
 .foot-links { display: flex; flex-wrap: wrap; gap: 6px 20px; }
 .foot-links a, .foot-links .link { color: var(--hi); font-weight: 700; }
 footer.band .copy { font-size: calc(12px * var(--fs)); color: var(--mut); }
-
-/* The job card's "הצג עוד" (src/components/cheat-card.tsx): only on a phone;
-   on a wide screen everything shows and the button hides. */
-.more-btn { display: none; }
-@media (max-width: 760px) {
-  .card-more:not([data-open]) { display: none; }
-  .more-btn {
-    display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 14px;
-    min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--card);
-    color: var(--acc); font: inherit; font-weight: 700; font-size: calc(15px * var(--fs)); cursor: pointer;
-  }
-}
 
 /* The job card's call bar (src/components/cheat-card.tsx): phone only, stuck
    to the bottom of the screen above the floating page bar. */

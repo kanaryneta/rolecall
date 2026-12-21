@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import type { JobStatus } from "@/generated/prisma/enums";
 import { statusInfo } from "@/lib/statuses";
 
@@ -66,14 +66,61 @@ export function StatusPill({ status }: { status: JobStatus }) {
 // event calls onClose.
 // small: narrower. confirm: a short question, a card in the middle of the
 // screen also on a phone (other dialogs fill a phone's screen).
-export function Modal({ onClose, small, confirm, children }: { onClose: () => void; small?: boolean; confirm?: boolean; children: ReactNode }) {
+// sheet: on a phone it comes up from the bottom, with the page showing behind
+// it, and a tap outside closes it (on a computer too).
+// mayClose: asked before Esc or a tap outside closes (unsaved changes).
+export function Modal({ onClose, small, confirm, sheet, mayClose = () => true, children }: {
+  onClose: () => void;
+  small?: boolean;
+  confirm?: boolean;
+  sheet?: boolean;
+  mayClose?: () => boolean;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
+  // An iPhone's keyboard covers the page without making it shorter: tell the
+  // sheet how much is covered (--kb) and how much is left (--vvh).
+  useEffect(() => {
+    const dialog = ref.current;
+    const vv = window.visualViewport;
+    if (!sheet || !dialog || !vv) return;
+    const fit = () => {
+      dialog.style.setProperty("--kb", `${Math.max(0, Math.round(window.innerHeight - vv.offsetTop - vv.height))}px`);
+      dialog.style.setProperty("--vvh", `${Math.round(vv.height)}px`);
+    };
+    fit();
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    return () => {
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+    };
+  }, [sheet]);
+  // A press that starts and ends on the dark part around the window (and not
+  // one that starts on a text being selected).
+  const pressedOutside = useRef(false);
+  const isOutside = (e: MouseEvent<HTMLDialogElement>) => {
+    if (e.target !== ref.current) return false;
+    const box = ref.current.getBoundingClientRect();
+    return e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom;
+  };
   return (
-    <dialog ref={ref} className={`dlg${small ? " sm" : ""}${confirm ? " confirm" : ""}`} onClose={onClose}>
+    <dialog
+      ref={ref}
+      className={`dlg${small ? " sm" : ""}${confirm ? " confirm" : ""}${sheet ? " sheet" : ""}`}
+      onClose={onClose}
+      onCancel={(e) => {
+        if (e.target === ref.current && !mayClose()) e.preventDefault();
+      }}
+      onPointerDown={(e) => { pressedOutside.current = isOutside(e); }}
+      onClick={(e) => {
+        if (sheet && pressedOutside.current && isOutside(e) && mayClose()) ref.current?.close();
+      }}
+    >
       {children}
     </dialog>
   );
