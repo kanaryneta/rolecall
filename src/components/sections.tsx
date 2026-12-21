@@ -5,16 +5,15 @@ import { addCommonQuestions } from "@/app/actions";
 import { orderAnswers } from "@/lib/answers";
 import { AnswerActs } from "@/components/ready-answers";
 import { addDays, numericDay, shortDay, weekStart, type Day } from "@/lib/dates";
-import { cvStats, sentOn } from "@/lib/stats";
+import { sentOn } from "@/lib/stats";
 import { isClosed } from "@/lib/statuses";
 import type { TrackerData } from "@/lib/types";
 import { Icon, StatusPill } from "@/components/ui";
 import type { ItemKind } from "@/components/item-form";
-import { CvFile, NewCvFromFile } from "@/components/job-files";
 
 // The sections of the other pages (once "ארגז הכלים"): the week's calendar
-// (השבוע), CV versions (קו״ח), ready answers and lessons (הכנה לראיון).
-// tracker.tsx puts each on its page. Contacts: src/components/contacts.tsx.
+// (השבוע), ready answers and lessons (הכנה לראיון). tracker.tsx puts each on
+// its page. CV versions: src/components/cvs.tsx. Contacts: src/components/contacts.tsx.
 
 const DAY_NAMES = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
 const DAY_LETTERS = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
@@ -152,42 +151,6 @@ export function Answers({ data, editItem, notify }: Pick<Props, "data" | "editIt
             <AnswerActs answer={a} editAnswer={(id) => editItem("answer", id)} notify={notify} />
           </details>
         ))
-      )}
-    </>
-  );
-}
-
-export function Cvs({ data, editItem }: Pick<Props, "data" | "editItem">) {
-  return (
-    <>
-      <div className="ph">
-        <h3>גרסאות קורות חיים</h3>
-        <div className="r">
-          <NewCvFromFile />
-          <button className="btn" onClick={() => editItem("cv", null)}><Icon name="plus" /> גרסה חדשה בלי קובץ</button>
-        </div>
-      </div>
-      {data.cvs.length === 0 ? (
-        <p className="warn">אפשר להעלות כאן את קובץ קורות החיים (PDF או Word, עד 4 מ״ב). כל גרסה שמוסיפים כאן מופיעה לבחירה בטופס המשרה, ורואים לכמה משרות נשלחה וכמה מהן התקדמו. ככה יודעים איזו גרסה עובדת.</p>
-      ) : (
-        <div className="cgrid">
-          {data.cvs.map((c) => {
-            const stats = cvStats(c.name, data.jobs);
-            return (
-              <div key={c.id} className="cc">
-                <b>{c.name}</b>
-                {c.forRoles && <span className="k">ל: {c.forRoles}</span>}
-                {c.notes && <span>{c.notes}</span>}
-                <span className="k">
-                  {stats.sent === 0 ? "עוד לא נשלחה" : stats.sent === 1 ? "נשלחה למשרה אחת" : `נשלחה ל-${stats.sent} משרות`}
-                  {stats.sent > 0 && ` · ${stats.advanced} התקדמו`}
-                </span>
-                <CvFile cvId={c.id} file={c.file} link={c.link} />
-                <button className="btn gh sm ed" onClick={() => editItem("cv", c.id)}>עריכה</button>
-              </div>
-            );
-          })}
-        </div>
       )}
     </>
   );
