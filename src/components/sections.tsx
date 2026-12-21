@@ -149,7 +149,7 @@ export function Answers({ data, editItem, notify }: Pick<Props, "data" | "editIt
       </div>
       {data.answers.length === 0 ? (
         <>
-          <p className="warn">כותבים פעם אחת תשובה טובה, והיא מחכה בתחתית עמוד המשרות, תחת &quot;תשובות מוכנות&quot;, כדי לשלוף אותה באמצע שיחה.</p>
+          <p className="warn">כותבים פעם אחת תשובה טובה, והיא מחכה בכל משרה פתוחה, תחת &quot;תשובות מוכנות&quot;, כדי לשלוף אותה באמצע שיחה.</p>
           <button className="btn sl" style={{ marginTop: 12 }} disabled={pending} onClick={() => startTransition(() => addCommonQuestions())}>
             להוסיף 9 שאלות נפוצות
           </button>
@@ -160,7 +160,7 @@ export function Answers({ data, editItem, notify }: Pick<Props, "data" | "editIt
             <summary>
               {a.starred && <span className="star" aria-label="מסומנת בכוכב">★ </span>}
               {a.question}
-              {a.hidden && <span className="warn"> (מוסתרת בעמוד המשרות)</span>}
+              {a.hidden && <span className="warn"> (מוסתרת במשרה פתוחה)</span>}
             </summary>
             <p className={a.answer ? "" : "no"}>{a.answer || "עוד לא נכתבה תשובה"}</p>
             <AnswerActs answer={a} editAnswer={(id) => editItem("answer", id)} notify={notify} />

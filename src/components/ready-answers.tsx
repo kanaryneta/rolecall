@@ -6,7 +6,7 @@ import { orderAnswers } from "@/lib/answers";
 import type { AnswerView } from "@/lib/types";
 import { Icon } from "@/components/ui";
 
-// "תשובות מוכנות" at the bottom of the jobs page, after the list. Closed
+// "תשובות מוכנות" under an open job (or contact), for a call. Closed
 // until she opens it. A button per question (starred first); a tap shows the
 // answer and what can be done with it: star, edit, hide from here, delete
 // (with "ביטול"). Hidden answers wait under "מוסתרות" to be brought back.

@@ -413,7 +413,7 @@ export async function restoreAnswer(snapshot: AnswerSnapshot) {
   refreshPages();
 }
 
-// The star and "hide from the jobs page".
+// The star and "hide under an open job".
 export async function setAnswerFlags(id: string, flags: { starred?: boolean; hidden?: boolean }) {
   const user = await requireUser();
   const data = z.object({ starred: z.boolean().optional(), hidden: z.boolean().optional() }).strict().parse(flags);

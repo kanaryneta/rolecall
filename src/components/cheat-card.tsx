@@ -34,11 +34,12 @@ type Props = {
   today: Day;
   ai: ReturnType<typeof useAiStream>;
   onEdit: () => void;
+  onAddCv: () => void; // to the CV page, when the version has no file yet
   onDelete: () => void;
   onClose: () => void;
 };
 
-export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Props) {
+export function CheatCard({ job, cv, today, ai, onEdit, onAddCv, onDelete, onClose }: Props) {
   const [pending, startTransition] = useTransition();
   const [note, setNote] = useState("");
   const [lesson, setLesson] = useState("");
@@ -92,6 +93,10 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
     }
   }
 
+  // The version's file, or its link (Drive…). The whole row opens it: during a
+  // call the recruiter is looking at the same page.
+  const cvUrl = cv?.file ? `/api/files/${cv.file.id}` : cv && isWebLink(cv.link) ? cv.link : "";
+
   // First what a recruiter's call needs.
   const facts: [string, React.ReactNode][] = [
     [
@@ -109,22 +114,16 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
     [
       "גרסת קו״ח",
       job.cvName && (
-        <>
-          {job.cvName}
-          {cv?.file ? (
-            <>
-              {" · "}
-              <a href={`/api/files/${cv.file.id}`} target="_blank" rel="noopener">לפתוח</a>
-            </>
+        <span className="cv-row">
+          <span>{job.cvName}</span>
+          {cvUrl ? (
+            <a className="cv-open" href={cvUrl} target="_blank" rel="noopener noreferrer" aria-label={`פתיחת הקובץ של ${job.cvName}`}>
+              <Icon name="file" /> פתיחה
+            </a>
           ) : (
-            cv && isWebLink(cv.link) && (
-              <>
-                {" · "}
-                <a href={cv.link} target="_blank" rel="noopener noreferrer">לפתוח</a>
-              </>
-            )
+            <button type="button" className="cv-open" onClick={onAddCv}>להוספת קובץ</button>
           )}
-        </>
+        </span>
       ),
     ],
     ["מיקום", [job.location, job.workModel].filter(Boolean).join(" · ")],
