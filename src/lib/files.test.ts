@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanFileName, contentDisposition, cvNameFromFile, fileSize, isViewable } from "@/lib/files";
+import { cleanFileName, contentDisposition, cvNameFromFile, fileSize, isViewable, fileKind } from "@/lib/files";
 
 describe("files", () => {
   it("opens PDFs and images in the browser, and downloads anything that could run as a page", () => {
@@ -35,5 +35,15 @@ describe("files", () => {
     expect(fileSize(500)).toBe("500 בתים");
     expect(fileSize(350 * 1024)).toBe("350 ק״ב");
     expect(fileSize(1.5 * 1024 * 1024)).toBe("1.5 מ״ב");
+  });
+});
+
+describe("fileKind", () => {
+  it("names the kind of file from its type, or its ending", () => {
+    expect(fileKind("cv.pdf", "application/pdf")).toBe("PDF");
+    expect(fileKind("cv.png", "image/png")).toBe("תמונה");
+    expect(fileKind("קו״ח.docx", "application/octet-stream")).toBe("Word");
+    expect(fileKind("cv.pages", "")).toBe("PAGES");
+    expect(fileKind("cv", "")).toBe("קובץ");
   });
 });

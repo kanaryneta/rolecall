@@ -11,7 +11,7 @@ import { ADVANCED, STATUSES } from "@/lib/statuses";
 import type { CvView, JobView } from "@/lib/types";
 import { JobFiles } from "@/components/job-files";
 import { PinButton } from "@/components/job-list";
-import { Icon, isWebLink } from "@/components/ui";
+import { Icon, isWebLink, WhatsAppIcon } from "@/components/ui";
 import type { useAiStream } from "@/components/use-ai-stream";
 
 // "דף השליפה": everything about one job on one screen, for the moment a
@@ -366,7 +366,7 @@ function CallBar({ phone, email }: { phone: string; email: string }) {
       )}
       {whatsapp && (
         <a className="btn" href={whatsapp} target="_blank" rel="noopener noreferrer">
-          <Icon name="chat" /> וואטסאפ
+          <WhatsAppIcon /> וואטסאפ
         </a>
       )}
       {email && (

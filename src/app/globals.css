@@ -510,10 +510,45 @@ textarea.input { min-height: 90px; resize: vertical; }
   .cal.w7 .ev span:last-child:not(.t) { display: none; }
 }
 .cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
-.cc { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 4px; align-content: start; }
-.cc b { font-size: calc(18px * var(--fs)); }
-.cc .k { font-size: calc(14px * var(--fs)); color: var(--mut); }
-.cc .ed { justify-self: start; margin-top: 6px; }
+/* A CV version (src/components/cvs.tsx): its first page, like a sheet of paper,
+   and beside it the name, what it is for and how it did. */
+.cgrid.cvs { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.cv { display: flex; gap: 16px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.cv-page {
+  position: relative; flex: none; align-self: flex-start; display: flex; flex-direction: column; width: 112px; aspect-ratio: 1 / 1.414; padding: 0;
+  overflow: hidden; border: 1px solid var(--line2); border-radius: 8px; background: #fff; color: #475569; text-decoration: none; cursor: pointer;
+  box-shadow: 0 6px 16px rgb(15 23 42 / .1); transition: translate .2s, box-shadow .2s;
+}
+@media (hover: hover) { .cv-page:hover { translate: 0 -3px; box-shadow: 0 12px 24px rgb(15 23 42 / .16); } }
+.cv-page img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; background: #fff; }
+.cv-page.add {
+  align-items: center; justify-content: center; gap: 6px; border: 2px dashed var(--line2); background: var(--pan); color: var(--hi);
+  box-shadow: none; font-weight: 700; font-size: calc(14px * var(--fs)); text-align: center;
+}
+.cv-page.add:hover { border-color: var(--hi); }
+/* The drawn sheet, where the browser can't show the first page. */
+.cv-lines { flex: 1; display: grid; gap: 7px; align-content: start; padding: 14px 12px; }
+.cv-lines i { height: 4px; border-radius: 2px; background: #e2e8f0; }
+.cv-lines i:first-child { width: 55%; height: 8px; margin-bottom: 3px; background: #94a3b8; }
+.cv-lines i:nth-child(3n) { width: 75%; }
+.cv-lines i:nth-child(6) { width: 40%; margin-top: 5px; background: #cbd5e1; }
+.cv-kind { padding: 5px; background: #eef4ff; color: #0052b4; font-size: calc(12px * var(--fs)); font-weight: 800; text-align: center; }
+.cv-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.cv-name { display: flex; align-items: flex-start; gap: 2px; }
+.cv-name h4 { font-size: calc(18px * var(--fs)); font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.cv-name .ib { flex: none; width: 36px; height: 36px; margin-block: -6px; }
+.cv .ib .icon { width: 18px; height: 18px; }
+.cv-for { display: flex; flex-wrap: wrap; gap: 4px; }
+.cv-for span { padding: 1px 9px; border-radius: 999px; background: var(--tint); color: var(--acc); font-size: calc(13px * var(--fs)); font-weight: 600; }
+.cv-info p { overflow-wrap: anywhere; }
+.cv-did { margin-top: auto; padding-top: 4px; font-size: calc(14px * var(--fs)); }
+.cv-did .track { display: block; height: 6px; margin-top: 5px; border-radius: 3px; background: var(--pan); overflow: hidden; }
+.cv-did .track i { display: block; height: 100%; border-radius: 3px; background: var(--hi); }
+.cv-file { display: flex; align-items: center; margin-block: -4px; color: var(--mut); font-size: calc(13px * var(--fs)); }
+.cv-file span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-file .ib { flex: none; width: 36px; height: 36px; }
+.cv-file .ib.danger:hover { color: var(--err); }
+@media (max-width: 600px) { .cgrid.cvs { grid-template-columns: minmax(0, 1fr); } }
 /* אנשי קשר (src/components/contacts.tsx): like a phone's contacts. A letter,
    its people under it, a round picture with initials, and a call button. */
 .contacts { max-width: 760px; margin-inline: auto; }
@@ -525,8 +560,8 @@ textarea.input { min-height: 90px; resize: vertical; }
 .ct-row { display: flex; align-items: center; gap: 4px; border-radius: 12px; }
 .ct li + li { border-top: 1px solid var(--line); }
 .ct-main {
-  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px; border: 0;
-  border-radius: 12px; background: none; color: inherit; text-align: start; cursor: pointer;
+  position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px;
+  border-radius: 12px;
 }
 .ct-main:hover { background: var(--pan); }
 .ct-pic {
@@ -535,15 +570,27 @@ textarea.input { min-height: 90px; resize: vertical; }
   font-size: calc(16px * var(--fs)); font-weight: 800;
 }
 .ct-txt { flex: 1; min-width: 0; display: grid; }
-.ct-txt b { font-size: calc(17px * var(--fs)); line-height: 1.3; overflow-wrap: anywhere; }
+.ct-name { display: flex; align-items: center; gap: 2px; }
+.ct-name button:first-child {
+  border: 0; padding: 0; background: none; color: inherit; text-align: start; cursor: pointer;
+  font-size: calc(17px * var(--fs)); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere;
+}
+/* The name's button covers the whole row; the pen lies on top of it. */
+.ct-name button:first-child::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.ct-name button:first-child:focus-visible { outline: none; }
+.ct-name button:first-child:focus-visible::after { outline: 3px solid var(--hi); }
+.ct-edit { position: relative; z-index: 1; flex: none; width: 36px; height: 36px; margin-block: -8px; }
 .ct-txt small { color: var(--mut); font-size: calc(14px * var(--fs)); overflow-wrap: anywhere; }
 .ct-when { flex: none; color: var(--mut); font-size: calc(13px * var(--fs)); }
 .ct-call {
   flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; color: var(--ok);
 }
 .ct-call:hover { background: var(--pan); }
+.ct-edit .icon { width: 18px; height: 18px; }
+.wa { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: #25d366; color: #fff; }
+.wa svg { width: 62%; height: 62%; }
+.call-bar .wa { width: 24px; height: 24px; }
 .ct-more { display: grid; gap: 12px; padding: 4px 64px 16px 8px; }
-.ct-more .acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .ct-more dl { display: grid; gap: 8px; }
 .ct-more dt { color: var(--mut); font-size: calc(13px * var(--fs)); }
 .ct-more dd { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -553,8 +600,6 @@ textarea.input { min-height: 90px; resize: vertical; }
   .contacts .seg { flex: 1 1 100%; }
   .ct-more { padding-right: 8px; }
 }
-.cvfile { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px; }
-.cvfile .k { flex-basis: 100%; overflow-wrap: anywhere; }
 details.qa-item { border-bottom: 1px solid var(--line); padding: 6px 0; }
 details.qa-item summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; gap: 8px; }
 details.qa-item p { white-space: pre-wrap; margin: 4px 0 0; }

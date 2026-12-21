@@ -14,6 +14,16 @@ export function isViewable(type: string) {
   return VIEWABLE.has(type);
 }
 
+// What a file is, in a word for its picture: "PDF", "Word", "תמונה", or the
+// name's ending.
+export function fileKind(name: string, type: string) {
+  if (type === "application/pdf") return "PDF";
+  if (type.startsWith("image/")) return "תמונה";
+  const ending = name.match(/\.([a-z0-9]{1,5})$/i)?.[1] ?? "";
+  if (/^(docx?|rtf|odt)$/i.test(ending)) return "Word";
+  return ending.toUpperCase() || "קובץ";
+}
+
 // The name as the person sees it: no folders, no control characters, capped.
 export function cleanFileName(name: string) {
   const base = name.split(/[\\/]/).pop() ?? "";
