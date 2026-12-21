@@ -69,17 +69,6 @@ type Props = {
   onClose: () => void;
 };
 
-// Editing an answer is usually adding to it: the cursor waits at the end of
-// the answer, not on the question (the dialog would focus the first field).
-function caretAtEnd(el: HTMLTextAreaElement | null) {
-  if (!el) return;
-  requestAnimationFrame(() => {
-    el.focus();
-    el.setSelectionRange(el.value.length, el.value.length);
-    el.scrollTop = el.scrollHeight;
-  });
-}
-
 export function ItemForm({ kind, item, onClose }: Props) {
   const spec = ITEM_KINDS[kind];
   const [initial] = useState<Record<string, string>>(() =>
@@ -130,7 +119,6 @@ export function ItemForm({ kind, item, onClose }: Props) {
                 {f.type === "area" ? (
                   <textarea
                     {...common}
-                    ref={item && kind === "answer" && f.key === "answer" ? caretAtEnd : undefined}
                     style={f.tall ? { minHeight: 220 } : undefined}
                   />
                 ) : f.type === "select" ? (
