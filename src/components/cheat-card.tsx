@@ -6,6 +6,7 @@ import { addNote, saveLearned, setJobStatus, setPinned } from "@/app/actions";
 import { MAIL_TYPES, splitWebsite, type MailType } from "@/lib/ai-prompts";
 import { relativeDay, shortDateTime, shortDay, type Day } from "@/lib/dates";
 import { mailtoLink } from "@/lib/mail-draft";
+import { telLink, whatsappLink } from "@/lib/phone";
 import { ADVANCED, STATUSES } from "@/lib/statuses";
 import type { CvView, JobView } from "@/lib/types";
 import { JobFiles } from "@/components/job-files";
@@ -285,6 +286,8 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
         <button className="btn gh" onClick={onClose}>סגירה</button>
         <button className="btn gh danger" style={{ marginInlineStart: "auto" }} onClick={onDelete}>מחיקה</button>
       </div>
+
+      <CallBar phone={job.phone} email={job.email} />
     </article>
   );
 }
@@ -319,6 +322,33 @@ function AiBlock({ title, text, fresh, children }: { title: string; text: string
       </div>
       {long && open && <div className="blk-foot">{button}</div>}
       {!folded && children}
+    </div>
+  );
+}
+
+// On a phone, during a call: big buttons stuck to the bottom of the screen,
+// above the page bar, to call back, write on WhatsApp or email the recruiter
+// (Neta, 21.12.2026). Only the ones the job has a phone or an email for.
+function CallBar({ phone, email }: { phone: string; email: string }) {
+  const whatsapp = whatsappLink(phone);
+  if (!phone && !email) return null;
+  return (
+    <div className="call-bar">
+      {phone && (
+        <a className="btn" href={telLink(phone)}>
+          <Icon name="phone" /> חיוג
+        </a>
+      )}
+      {whatsapp && (
+        <a className="btn" href={whatsapp} target="_blank" rel="noopener noreferrer">
+          <Icon name="chat" /> וואטסאפ
+        </a>
+      )}
+      {email && (
+        <a className="btn" href={`mailto:${email}`}>
+          <Icon name="mail" /> מייל
+        </a>
+      )}
     </div>
   );
 }

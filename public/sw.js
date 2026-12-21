@@ -1,7 +1,7 @@
 // From student-web.
 // Service worker: runs in the background, even when no RoleCall tab is open.
-// Its only job here is push notifications: show them, and open the app when
-// one is tapped. No offline caching.
+// Its only job here is push notifications: show them (and the number on the
+// app's icon), and open the app when one is tapped. No offline caching.
 
 // A new version of this file takes over right away, instead of waiting until
 // every RoleCall tab is closed. Safe here: there is no cache to migrate.
@@ -10,7 +10,13 @@ self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim(
 
 self.addEventListener("push", (event) => {
   if (!event.data) return;
-  const { title, body, url, tag } = event.data.json();
+  const { title, body, url, tag, badge } = event.data.json();
+
+  // The number on the app's icon (src/components/app-badge.tsx), set from
+  // the morning reminder before the app is even opened.
+  if (typeof badge === "number" && self.navigator.setAppBadge) {
+    self.navigator.setAppBadge(badge).catch(() => {});
+  }
 
   event.waitUntil(
     self.registration.showNotification(title, {

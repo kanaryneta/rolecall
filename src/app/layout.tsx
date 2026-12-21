@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Heebo } from "next/font/google";
+import { PullToRefresh } from "@/components/pull-refresh";
 import { RefreshWhenStale } from "@/components/refresh-when-stale";
 import { DISPLAY_SCRIPT } from "@/lib/display";
 import "./globals.css";
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         {children}
         <RefreshWhenStale />
+        <PullToRefresh />
       </body>
     </html>
   );

@@ -25,6 +25,7 @@ describe("reminders", () => {
       title: "RoleCall · 2 משימות להיום",
       body: "היום 16:00 · גלבוע: שיחת סינון\n13 ימים בלי תשובה · אורבית: לשלוח מייל מעקב",
       url: "/?p=week",
+      badge: 2,
     });
     expect(morningReminder([items[2]])).toBeNull();
   });

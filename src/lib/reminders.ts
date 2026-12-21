@@ -30,5 +30,6 @@ export function morningReminder(items: AttentionItem[]): Omit<PushMessage, "tag"
     title: urgent.length === 1 ? "RoleCall · משימה אחת להיום" : `RoleCall · ${urgent.length} משימות להיום`,
     body: lines.join("\n"),
     url: "/?p=week",
+    badge: urgent.length,
   };
 }

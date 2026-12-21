@@ -13,6 +13,7 @@ import { parseView, viewUrl, type Open, type Page } from "@/lib/view";
 import { ActivityPing } from "@/components/activity-ping";
 import { Assistant } from "@/components/assistant";
 import { AccountDialog, DeleteAccountDialog } from "@/components/account-dialog";
+import { AppBadge } from "@/components/app-badge";
 import { Bell } from "@/components/bell";
 import { A11yButton, AppMenu } from "@/components/app-menu";
 import { SignOutButton } from "@/components/auth-buttons";
@@ -195,6 +196,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
               <SignOutButton />
             </span>
             <Bell items={attention} openJob={openJobById} />
+            <AppBadge count={urgent} />
             <A11yButton />
             <AppMenu
               account={account}
