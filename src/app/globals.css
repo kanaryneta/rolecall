@@ -751,6 +751,7 @@ footer.band { color: var(--mut); font-size: calc(14px * var(--fs)); border-top: 
 footer.band .wrap { display: grid; gap: 10px; }
 .foot-links { display: flex; flex-wrap: wrap; gap: 6px 20px; }
 .foot-links a, .foot-links .link { color: var(--hi); font-weight: 700; }
+footer.band .copy { font-size: calc(12px * var(--fs)); color: var(--mut); }
 
 /* The job card's "הצג עוד" (src/components/cheat-card.tsx): only on a phone;
    on a wide screen everything shows and the button hides. */
