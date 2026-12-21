@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { deletePushSubscription, savePushSubscription, sendTestPush } from "@/app/actions";
 import type { AttentionItem } from "@/lib/attention";
 import { reminderKey, unseenCount } from "@/lib/reminders";
+import { userKey } from "@/lib/user-storage";
+import { SwipeRow } from "@/components/swipe-row";
 import { Icon } from "@/components/ui";
 
 // 🔔 in the header (phone and computer, like semel-web): the system's
@@ -12,14 +14,16 @@ import { Icon } from "@/components/ui";
 // notifications (one each morning, src/app/api/cron/reminders/route.ts).
 
 const SEEN_KEY = "seen-reminders";
-// "ניקוי הכל" (like semel-web): hidden from the bell on this device. Still in
+// "ניקוי הכל" (like semel-web), or one message swiped left: hidden from the bell on this device. Still in
 // "מה דורש טיפול"; one whose timing changes ("מחר" that became "היום")
-// comes back, as a new message.
+// comes back, as a new message. Both lists are per user (userKey).
 const CLEARED_KEY = "cleared-reminders";
 
-function readKeys(key: string): Set<string> {
+// `before`: the key from when the list was shared by everyone on the browser
+// (until 21.12.2026). Safe to read: another user's messages match nothing.
+function readKeys(key: string, before: string): Set<string> {
   try {
-    return new Set(JSON.parse(localStorage.getItem(key) ?? "[]") as string[]);
+    return new Set(JSON.parse(localStorage.getItem(key) ?? localStorage.getItem(before) ?? "[]") as string[]);
   } catch {
     return new Set();
   }
@@ -30,7 +34,9 @@ function saveKeys(key: string, keys: Set<string>) {
   } catch {}
 }
 
-export function Bell({ items: all, openJob }: { items: AttentionItem[]; openJob: (id: string) => void }) {
+export function Bell({ userId, items: all, openJob }: { userId: string; items: AttentionItem[]; openJob: (id: string) => void }) {
+  const seenKey = userKey(SEEN_KEY, userId);
+  const clearedKey = userKey(CLEARED_KEY, userId);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   // Read after the first render: the server can't know what this device saw.
@@ -41,29 +47,29 @@ export function Bell({ items: all, openJob }: { items: AttentionItem[]; openJob:
   const [open, setOpen] = useState(false);
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- reading the browser's storage once */
-    setSeen(readKeys(SEEN_KEY));
-    setCleared(readKeys(CLEARED_KEY));
+    setSeen(readKeys(seenKey, SEEN_KEY));
+    setCleared(readKeys(clearedKey, CLEARED_KEY));
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, []);
+  }, [seenKey, clearedKey]);
   const items = all.filter((i) => !cleared.has(reminderKey(i)));
   const unseen = seen ? unseenCount(items, seen) : 0;
 
   function opened() {
-    const before = seen ?? readKeys(SEEN_KEY);
+    const before = seen ?? readKeys(seenKey, SEEN_KEY);
     setFresh(new Set(items.map(reminderKey).filter((k) => !before.has(k))));
     // Only today's messages are kept: the lists never grow.
     const now = new Set(all.map(reminderKey));
     setSeen(now);
-    saveKeys(SEEN_KEY, now);
+    saveKeys(seenKey, now);
     const stillCleared = new Set([...cleared].filter((k) => now.has(k)));
     setCleared(stillCleared);
-    saveKeys(CLEARED_KEY, stillCleared);
+    saveKeys(clearedKey, stillCleared);
   }
 
-  function clearAll() {
-    const next = new Set([...cleared, ...items.map(reminderKey)]);
+  function clear(keys: string[]) {
+    const next = new Set([...cleared, ...keys]);
     setCleared(next);
-    saveKeys(CLEARED_KEY, next);
+    saveKeys(clearedKey, next);
   }
 
   const label = unseen ? `התראות, ${unseen} חדשות` : "התראות";
@@ -96,7 +102,7 @@ export function Bell({ items: all, openJob }: { items: AttentionItem[]; openJob:
       >
         <div className="bell-head">
           <h2>התראות</h2>
-          {items.length > 0 && <button className="pill-btn" onClick={clearAll}>ניקוי הכל</button>}
+          {items.length > 0 && <button className="pill-btn" onClick={() => clear(items.map(reminderKey))}>ניקוי הכל</button>}
         </div>
         {items.length === 0 ? (
           <p className="warn">אין התראות כרגע.</p>
@@ -105,7 +111,7 @@ export function Bell({ items: all, openJob }: { items: AttentionItem[]; openJob:
             {items.map((item) => {
               const key = reminderKey(item);
               return (
-                <li key={key}>
+                <SwipeRow key={key} onDismiss={() => clear([key])} dismissIcon="trash" dismissLabel="מחיקה">
                   <button
                     className={`bell-item lvl-${item.level}${fresh.has(key) ? " new" : ""}`}
                     onClick={() => {
@@ -120,7 +126,11 @@ export function Bell({ items: all, openJob }: { items: AttentionItem[]; openJob:
                     </span>
                     {fresh.has(key) && <span className="sr-only">חדש</span>}
                   </button>
-                </li>
+                  {/* On a computer there is no swipe. */}
+                  <button className="untick" onClick={() => clear([key])} aria-label={`מחיקת ההתראה: ${item.job.company}, ${item.task}`} title="מחיקה">
+                    <Icon name="x" />
+                  </button>
+                </SwipeRow>
               );
             })}
           </ul>

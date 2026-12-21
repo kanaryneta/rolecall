@@ -87,7 +87,9 @@ export async function loadTrackerData(userId: string): Promise<TrackerData> {
     cvs: cvs.map(({ id, name, forRoles, link, notes, file }) => ({
       id, name, forRoles, link, notes, file: file ? toFileView(file) : null,
     })),
-    contacts: contacts.map(({ id, name, org, kind, phone, email, notes }) => ({ id, name, org, kind, phone, email, notes })),
+    contacts: contacts.map(({ id, name, org, kind, phone, email, notes, updatedAt }) => ({
+      id, name, org, kind, phone, email, notes, updatedAt: updatedAt.toISOString(),
+    })),
     weeklyGoal: user?.weeklyGoal ?? 10,
   };
 }
@@ -99,6 +101,7 @@ export async function loadAccount(userId: string): Promise<AccountView> {
     prisma.account.findFirst({ where: { userId, providerId: "credential", password: { not: null } }, select: { id: true } }),
   ]);
   return {
+    id: userId,
     name: user?.name ?? "",
     email: user?.email ?? "",
     username: user?.displayUsername || user?.username || "",

@@ -28,7 +28,9 @@ async function HomeContent() {
       sessionId: session.session.id,
       kind: greetingKind(new Date(session.session.createdAt), new Date(session.user.createdAt)),
     };
-    return <Tracker data={data} account={account} greet={greet} today={todayInIsrael()} />;
+    // key: another user signed in from another tab starts with nothing of the
+    // previous one's on the screen (the assistant's chat, an open form).
+    return <Tracker key={account.id} data={data} account={account} greet={greet} today={todayInIsrael()} />;
   }
 
   return <SignInPage />;
