@@ -39,7 +39,7 @@ export function Icon({ name }: { name: keyof typeof paths }) {
 export function StatusPill({ status }: { status: JobStatus }) {
   const s = statusInfo(status);
   return (
-    <span className="pill" style={{ "--c": s.color } as CSSProperties}>
+    <span className="pill st" style={{ "--c": s.color } as CSSProperties}>
       {s.label}
     </span>
   );

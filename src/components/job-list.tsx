@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { JobStatus } from "@/generated/prisma/enums";
 import { relativeDay, shortDay, type Day } from "@/lib/dates";
 import { isClosed, STATUSES } from "@/lib/statuses";
@@ -76,7 +76,7 @@ function FilterMenu({ choices, filter, setFilter }: { choices: Choice[]; filter:
                 button.current?.focus();
               }}
             >
-              <span className="dot" style={{ background: c.color ?? "transparent" }} />
+              <span className="dot" style={c.color ? { background: c.color } : { boxShadow: "none" }} />
               {c.label}
               <b>{c.n}</b>
             </button>
@@ -140,7 +140,7 @@ export function JobList({ jobs, today, openJob, addJob }: { jobs: JobView[]; tod
       </div>
       <div className="pipe" aria-hidden="true">
         {STATUSES.filter((s) => count(s.value)).map((s) => (
-          <div key={s.value} style={{ flex: count(s.value), background: s.color }} title={s.label}>{count(s.value)}</div>
+          <div key={s.value} style={{ flex: count(s.value), "--c": s.color } as CSSProperties} title={s.label}>{count(s.value)}</div>
         ))}
       </div>
       <FilterMenu
