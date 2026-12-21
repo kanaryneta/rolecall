@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { JobStatus } from "@/generated/prisma/enums";
 import { relativeDay, shortDay, type Day } from "@/lib/dates";
 import { isClosed, STATUSES } from "@/lib/statuses";
 import type { JobView } from "@/lib/types";
 import { Icon, StatusPill } from "@/components/ui";
 
-// "כל ההגשות": the pipeline bar, filter chips and the jobs as cards (grid or list).
+// "כל ההגשות": the pipeline bar, the filter menu and the jobs as cards (grid or list).
 
 type Filter = "active" | "all" | JobStatus;
 type Sort = "updated" | "applied" | "company" | "status";
@@ -25,6 +25,65 @@ function sortJobs(jobs: JobView[], sort: Sort) {
     : sort === "applied" ? b.appliedOn.localeCompare(a.appliedOn)
     : sort === "status" ? order(a.status) - order(b.status)
     : b.updatedAt.localeCompare(a.updatedAt),
+  );
+}
+
+type Choice = { value: Filter; label: string; n: number; color?: string };
+
+// "סינון לפי: בתהליך 7": one button that opens the full list of statuses, each
+// with its color dot and count. Closes on a choice, Esc or a tap outside.
+function FilterMenu({ choices, filter, setFilter }: { choices: Choice[]; filter: Filter; setFilter: (f: Filter) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  const current = choices.find((c) => c.value === filter) ?? choices[0];
+
+  return (
+    <div className="fmenu" ref={box}>
+      <button ref={button} type="button" className="btn chip" aria-expanded={open} aria-controls="filter-list" onClick={() => setOpen(!open)}>
+        <span className="lbl">סינון לפי:</span>
+        {current.color && <span className="dot" style={{ background: current.color }} />}
+        {current.label} <b>{current.n}</b>
+        <Icon name="chevron" />
+      </button>
+      {open && (
+        <div id="filter-list" className="fmenu-list" role="group" aria-label="סינון לפי סטטוס">
+          {choices.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              aria-pressed={filter === c.value}
+              onClick={() => {
+                setFilter(c.value);
+                setOpen(false);
+                button.current?.focus();
+              }}
+            >
+              <span className="dot" style={{ background: c.color ?? "transparent" }} />
+              {c.label}
+              <b>{c.n}</b>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -48,7 +107,7 @@ export function JobList({ jobs, today, openJob, addJob }: { jobs: JobView[]; tod
   };
 
   const count = (s: JobStatus) => jobs.filter((j) => j.status === s).length;
-  const chips: { value: Filter; label: string; n: number; color?: string }[] = [
+  const chips: Choice[] = [
     { value: "active", label: "בתהליך", n: jobs.filter((j) => !isClosed(j.status)).length },
     { value: "all", label: "הכול", n: jobs.length },
     ...STATUSES.map((s) => ({ value: s.value, label: s.label, n: count(s.value), color: s.color })),
@@ -84,16 +143,11 @@ export function JobList({ jobs, today, openJob, addJob }: { jobs: JobView[]; tod
           <div key={s.value} style={{ flex: count(s.value), background: s.color }} title={s.label}>{count(s.value)}</div>
         ))}
       </div>
-      <div className="chips">
-        {chips
-          .filter((c) => c.n || c.value === filter || c.value === "all" || c.value === "active")
-          .map((c) => (
-            <button key={c.value} className="btn chip" aria-pressed={filter === c.value} onClick={() => setFilter(c.value)}>
-              {c.color && <span className="dot" style={{ background: c.color }} />}
-              {c.label} <b>{c.n}</b>
-            </button>
-          ))}
-      </div>
+      <FilterMenu
+        choices={chips.filter((c) => c.n || c.value === filter || c.value === "all" || c.value === "active")}
+        filter={filter}
+        setFilter={setFilter}
+      />
 
       {jobs.length === 0 ? (
         <div className="empty">

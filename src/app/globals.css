@@ -177,13 +177,25 @@ textarea.input { min-height: 90px; resize: vertical; }
 .sec-h select { width: auto; }
 .pipe { display: flex; height: 32px; border-radius: 10px; overflow: hidden; margin: 6px 0 12px; background: var(--pan); }
 .pipe div { display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 13px; transition: flex .3s; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .chip { min-height: 38px; border-radius: 10px; font-size: 14px; padding: 0 12px; }
 .chip b { font-weight: 500; opacity: .75; }
-/* On a phone the filters wrap to more rows, smaller, so none is cut off. */
-@media (max-width: 600px) {
-  .chip { min-height: 34px; font-size: 13px; padding: 0 10px; gap: 6px; }
+/* The filter: one button, the statuses open in a list under it. */
+.fmenu { position: relative; display: inline-block; margin-bottom: 14px; }
+.fmenu > .btn .lbl { color: var(--mut); font-weight: 500; }
+.fmenu > .btn .icon { width: 18px; height: 18px; color: var(--mut); transition: rotate .15s; }
+.fmenu > .btn[aria-expanded="true"] .icon { rotate: 180deg; }
+.fmenu-list {
+  position: absolute; top: calc(100% + 6px); inset-inline-start: 0; z-index: 20; min-width: 230px;
+  display: grid; gap: 2px; padding: 6px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 12px; box-shadow: 0 10px 30px rgb(15 23 42 / .18);
 }
+.fmenu-list button {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px;
+  background: none; color: var(--ink); font: inherit; font-size: 15px; text-align: start; cursor: pointer;
+}
+.fmenu-list button:hover { background: var(--pan); }
+.fmenu-list button[aria-pressed="true"] { background: var(--tint); color: var(--acc); font-weight: 700; }
+.fmenu-list b { margin-inline-start: auto; font-weight: 500; color: var(--mut); }
 .sec-h .tools { display: flex; gap: 6px; align-items: center; margin-inline-start: auto; }
 /* Cards (grid) or one under the other (list) */
 .view { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
