@@ -33,15 +33,29 @@ export function WeekCalendar({ data, today, openJob }: Pick<Props, "data" | "tod
   const label = { 0: "השבוע", 1: "שבוע הבא", [-1]: "שבוע שעבר" }[offset];
   const cal = useRef<HTMLDivElement>(null);
 
-  // On a phone the week scrolls sideways: start at today (this week), or at
-  // Sunday (another week). Only the calendar scrolls, never the page.
+  // On a phone the week shows three whole days and scrolls sideways: start at
+  // today (this week) or at Sunday (another week). Only the calendar scrolls,
+  // never the page. Once on the next frame, and again when the font has
+  // arrived: on iPhone (21.12.2026) a single early scroll was undone and the
+  // week opened on Sunday.
   useEffect(() => {
     const el = cal.current;
-    if (!el || el.scrollWidth <= el.clientWidth) return;
-    const first = el.querySelector<HTMLElement>(".day.today") ?? el.querySelector<HTMLElement>(".day");
-    if (!first) return;
-    const pad = parseFloat(getComputedStyle(el).paddingInlineStart) || 0;
-    el.scrollLeft += first.getBoundingClientRect().right - el.getBoundingClientRect().right + pad;
+    if (!el) return;
+    let live = true;
+    const toStart = () => {
+      if (!live || el.scrollWidth <= el.clientWidth) return;
+      const first = el.querySelector<HTMLElement>(".day.today") ?? el.querySelector<HTMLElement>(".day");
+      if (!first) return;
+      // Right to left: a day's start is its right edge.
+      const by = first.getBoundingClientRect().right - el.getBoundingClientRect().right;
+      el.scrollTo({ left: el.scrollLeft + by, behavior: "instant" });
+    };
+    const frame = requestAnimationFrame(toStart);
+    void document.fonts?.ready.then(toStart);
+    return () => {
+      live = false;
+      cancelAnimationFrame(frame);
+    };
   }, [offset]);
 
   return (
@@ -79,7 +93,7 @@ export function WeekCalendar({ data, today, openJob }: Pick<Props, "data" | "tod
           );
         })}
       </div>
-      <p className="warn" style={{ marginTop: 8 }}>ביומן מופיעות משרות שיש להן תאריך ב&quot;הצעד הבא&quot;. בטלפון גוללים את הימים הצידה.</p>
+      <p className="warn" style={{ marginTop: 8 }}>ביומן מופיעות משרות שיש להן תאריך ב&quot;הצעד הבא&quot;. בטלפון רואים שלושה ימים, ושאר הימים בגלילה הצידה.</p>
     </>
   );
 }
