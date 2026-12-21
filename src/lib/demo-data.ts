@@ -51,7 +51,8 @@ export type DemoData = {
   jobs: DemoJob[];
   contacts: { name: string; org: string; kind: string; phone: string; email: string; notes: string }[];
   answers: { question: string; answer: string; starred: boolean }[];
-  cvs: { name: string; forRoles: string; notes: string }[];
+  // `file`: which of DEMO_CV_FILES (src/lib/demo-cv-files.ts) it gets, and its name.
+  cvs: { name: string; forRoles: string; notes: string; file: { key: "fullStack" | "frontend"; name: string } }[];
 };
 
 const applied = (day: Day): DemoEvent => ({ kind: "STATUS", status: "APPLIED", text: "סטטוס: הוגש", day });
@@ -239,8 +240,8 @@ export function demoData(today: Day): DemoData {
       },
     ],
     cvs: [
-      { name: "קו״ח Full Stack", forRoles: "Full Stack, Backend", notes: "עם פרויקט הגמר בראש" },
-      { name: "קו״ח Frontend", forRoles: "Frontend, Web", notes: "דגש על React ועיצוב" },
+      { name: "קו״ח Full Stack", forRoles: "Full Stack, Backend", notes: "עם פרויקט הגמר בראש", file: { key: "fullStack", name: "נועה ברק - Full Stack.pdf" } },
+      { name: "קו״ח Frontend", forRoles: "Frontend, Web", notes: "דגש על React ועיצוב", file: { key: "frontend", name: "נועה ברק - Frontend.pdf" } },
     ],
   };
 }

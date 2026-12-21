@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { attentionItems } from "@/lib/attention";
 import { daysBetween } from "@/lib/dates";
+import { DEMO_CV_FILES } from "@/lib/demo-cv-files";
 import { demoData, guestCutoff, GUEST_DAYS } from "@/lib/demo-data";
 import { makeJob } from "@/lib/test-data";
 import { backupJob } from "@/lib/validation/schemas";
@@ -52,6 +53,14 @@ describe("demo data for guests", () => {
       const events = job.events.map((e) => ({ kind: e.kind, status: e.status ?? null, text: e.text }));
       const result = backupJob.safeParse({ ...job, appliedOn: job.appliedOn ?? "", nextDate: job.nextDate ?? "", events });
       expect(result.success, job.company).toBe(true);
+    }
+  });
+
+  it("gives every CV version a real PDF", () => {
+    for (const cv of demo.cvs) {
+      const bytes = Buffer.from(DEMO_CV_FILES[cv.file.key], "base64");
+      expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
+      expect(bytes.length).toBeLessThan(200_000); // kept once per guest
     }
   });
 

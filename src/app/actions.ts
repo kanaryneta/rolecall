@@ -596,12 +596,23 @@ export async function adminDeleteUser(id: string): Promise<AdminResult> {
   return { ok: true };
 }
 
-// "איפוס זמנים" on /admin: every visit in the calendar, all months.
+// "איפוס הכול" on /admin: every visit in the calendar, all months.
 // The accounts stay.
 export async function adminResetActivity(): Promise<AdminResult> {
   const me = await requireUser();
   if (!isAdmin(me.email)) return { ok: false, error: "אין הרשאה" };
   await prisma.dailyVisit.deleteMany();
+  refreshPages();
+  return { ok: true };
+}
+
+// "איפוס היום הזה" on /admin: the visits of one day in the calendar.
+export async function adminResetDay(day: string): Promise<AdminResult> {
+  const me = await requireUser();
+  if (!isAdmin(me.email)) return { ok: false, error: "אין הרשאה" };
+  const parsed = z.iso.date().safeParse(day);
+  if (!parsed.success) return { ok: false, error: "יום לא תקין" };
+  await prisma.dailyVisit.deleteMany({ where: { day: dayToDate(parsed.data) } });
   refreshPages();
   return { ok: true };
 }
