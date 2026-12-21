@@ -5,6 +5,7 @@ import { Logo } from "@/components/logo";
 import { averageMinutes, formatMinutes } from "@/lib/activity";
 import { isAdmin } from "@/lib/admin";
 import { ADMIN_DAYS, loadAdminData } from "@/lib/data";
+import { GUEST_DAYS } from "@/lib/demo-data";
 import { addDays, relativeDay, shortDay, todayInIsrael } from "@/lib/dates";
 import { getSession } from "@/lib/session";
 
@@ -24,7 +25,7 @@ async function AdminContent() {
   if (!session || !isAdmin(session.user.email)) notFound();
 
   const today = todayInIsrael();
-  const { users, activity } = await loadAdminData(today);
+  const { users, guests, activity } = await loadAdminData(today);
   const newThisWeek = users.filter((u) => u.signedUp >= addDays(today, -6)).length;
 
   return (
@@ -45,6 +46,7 @@ async function AdminContent() {
             <div className="kpis">
               <div><b className="big">{users.length}</b><span>רשומים</span></div>
               <div><b className="big">{newThisWeek}</b><span>חדשים השבוע</span></div>
+              <div><b className="big">{guests}</b><span>אורחים ב-{GUEST_DAYS} הימים האחרונים</span></div>
             </div>
           </div>
 

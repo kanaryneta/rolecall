@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { deleteJob, restoreJob } from "@/app/actions";
 import { attentionItems } from "@/lib/attention";
+import { GUEST_DAYS } from "@/lib/demo-data";
 import type { Day } from "@/lib/dates";
 import { jobsOfContact, phoneDigits, quickSearch } from "@/lib/search";
 import type { Greet } from "@/lib/greeting";
@@ -152,6 +153,11 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
 
   return (
     <>
+      {account.isGuest && (
+        <p className="band guest-bar">
+          חשבון אורח עם משרות לדוגמה: אפשר לנסות הכול. הוא נמחק אחרי {GUEST_DAYS} ימים.
+        </p>
+      )}
       <header className="band top">
         <div className="wrap">
           <h1><Logo /> RoleCall</h1>
@@ -179,7 +185,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
             <button className="btn pri" onClick={() => setJobForm({ id: null })}><Icon name="plus" /> משרה חדשה</button>
             <span className="wide-only">
               <button className="btn" onClick={() => setBackupOpen(true)}>ייצוא לאקסל</button>
-              <button className="btn gh" onClick={() => setAccountOpen(true)}>החשבון שלי</button>
+              {!account.isGuest && <button className="btn gh" onClick={() => setAccountOpen(true)}>החשבון שלי</button>}
               {account.isAdmin && <a className="btn gh" href="/admin">ניהול</a>}
               <SignOutButton />
             </span>
@@ -341,7 +347,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
           {/* On a phone the header keeps only "משרה חדשה"; these two live here. */}
           <div className="phone-only">
             <button className="btn" onClick={() => setBackupOpen(true)}>ייצוא לאקסל</button>
-            <button className="btn gh" onClick={() => setAccountOpen(true)}>החשבון שלי</button>
+            {!account.isGuest && <button className="btn gh" onClick={() => setAccountOpen(true)}>החשבון שלי</button>}
             {account.isAdmin && <a className="btn gh" href="/admin">ניהול</a>}
             <SignOutButton />
           </div>
@@ -367,7 +373,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
       {backupOpen && <BackupDialog data={data} onClose={() => setBackupOpen(false)} />}
       {accountOpen && <AccountDialog account={account} onClose={() => setAccountOpen(false)} />}
       <ActivityPing />
-      <Assistant jobs={data.jobs} firstName={firstName(account.name)} greet={greet} />
+      <Assistant jobs={data.jobs} firstName={account.isGuest ? "" : firstName(account.name)} greet={greet} />
 
       {toast && (
         <div className="toast" role="status">

@@ -1,8 +1,10 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
-import { username } from "better-auth/plugins";
+import { anonymous, username } from "better-auth/plugins";
 import { existingAccountEmail, resetPasswordEmail, verifyEmail } from "@/lib/auth-emails";
+import { GUEST_NAME } from "@/lib/demo-data";
+import { deleteOldGuests, fillGuestAccount } from "@/lib/guest";
 import { MIN_PASSWORD } from "@/lib/login";
 import { sendEmail } from "@/lib/mail";
 import { prisma } from "@/lib/prisma";
@@ -58,11 +60,36 @@ export const auth = betterAuth({
       // An email costs a little and can annoy its owner: 3 an hour.
       "/request-password-reset": { window: 60 * 60, max: 3 },
       "/send-verification-email": { window: 60 * 60, max: 3 },
+      // "כניסה כאורח": each one opens an account with Claude calls of its
+      // own, so 10 an hour from one address.
+      "/sign-in/anonymous": { window: 60 * 60, max: 10 },
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        // A new guest gets the demo job hunt, and guests older than
+        // GUEST_DAYS are deleted (src/lib/guest.ts). If this fails the guest
+        // still gets in, to an empty account.
+        after: async (user) => {
+          if (!(user as { isAnonymous?: boolean | null }).isAnonymous) return;
+          try {
+            await fillGuestAccount(user.id);
+            await deleteOldGuests();
+          } catch (error) {
+            console.error("guest account", error);
+          }
+        },
+      },
     },
   },
   plugins: [
     // Sign in with a username; saved in lower case.
     username(),
+    // "כניסה כאורח" (src/lib/guest.ts): an account with no email or password.
+    // If a guest later signs in to a real account on the same browser, the
+    // guest account is deleted.
+    anonymous({ generateName: () => GUEST_NAME }),
     // Lets Better Auth set cookies from Server Actions. Must stay the last plugin.
     nextCookies(),
   ],

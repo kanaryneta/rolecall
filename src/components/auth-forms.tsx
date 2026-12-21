@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { authClient } from "@/lib/auth-client";
+import { GUEST_DAYS } from "@/lib/demo-data";
 import { authErrorText, isValidUsername, isWrongLogin, loginKind, MIN_PASSWORD, USERNAME_HINT } from "@/lib/login";
 import { firstName } from "@/lib/names";
 
@@ -190,7 +191,14 @@ export function SignInPage() {
   }
 
   return (
-    <AuthShell below={<p className="auth-switch">אין לך חשבון? <button className="link" onClick={() => go("signup")}>יצירת משתמש חדש</button></p>}>
+    <AuthShell
+      below={
+        <>
+          <p className="auth-switch">אין לך חשבון? <button className="link" onClick={() => go("signup")}>יצירת משתמש חדש</button></p>
+          <GuestBox />
+        </>
+      }
+    >
       {notice && <p className="auth-msg" role="alert">{notice}</p>}
       <SignInForm
         onForgot={() => go("forgot")}
@@ -293,6 +301,34 @@ function SignInForm({ onForgot, onSignUp }: { onForgot: () => void; onSignUp: (l
       <Or />
       <GoogleButton label="כניסה עם Google" />
     </form>
+  );
+}
+
+// "כניסה כאורח" (src/lib/guest.ts): for recruiters who come from Neta's CV.
+// A private account with a demo job hunt, no sign-up, deleted after
+// GUEST_DAYS days.
+function GuestBox() {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function enter() {
+    setBusy(true);
+    setError("");
+    const { error } = await authClient.signIn.anonymous();
+    if (error) {
+      setError(authErrorText(error));
+      setBusy(false);
+      return;
+    }
+    goHome();
+  }
+
+  return (
+    <div className="auth-guest">
+      <p><b>רק רוצים להציץ?</b> אפשר להיכנס כאורח, בלי הרשמה, לחשבון עם משרות לדוגמה. הוא נמחק אחרי {GUEST_DAYS} ימים.</p>
+      {error && <p className="auth-err" role="alert">{error}</p>}
+      <button type="button" className="btn auth-wide" disabled={busy} onClick={enter}>{busy ? "נכנסים…" : "כניסה כאורח"}</button>
+    </div>
   );
 }
 

@@ -34,7 +34,7 @@ export async function POST(request: Request) {
 
   const data = await loadTrackerData(session.user.id);
   const jobIds = data.jobs.map((j) => j.id);
-  const system = assistantSystem(data, todayInIsrael(), firstName(session.user.name));
+  const system = assistantSystem(data, todayInIsrael(), session.user.isAnonymous ? "" : firstName(session.user.name));
   const messages: Anthropic.Beta.BetaMessageParam[] = body.data.messages.map((m) => ({ role: m.role, content: m.text }));
 
   const encoder = new TextEncoder();

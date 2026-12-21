@@ -81,6 +81,9 @@ export type AccountView = {
   hasPassword: boolean;
   // Can open /admin (src/lib/admin.ts): the menu shows a link to it.
   isAdmin: boolean;
+  // Signed in with "כניסה כאורח" (src/lib/guest.ts): demo data, no account
+  // settings, and a line on top saying so.
+  isGuest: boolean;
 };
 
 // The fields a person edits in the job form.

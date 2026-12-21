@@ -509,6 +509,11 @@ dialog.dlg form > .foot:last-child {
 .auth-or::before, .auth-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 .auth-google { width: 100%; min-height: 50px; gap: 10px; font-size: 16px; }
 .auth-switch { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; text-align: center; }
+.auth-guest { border: 1px dashed var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 10px; text-align: center; color: var(--mut); }
+.auth-guest b { color: var(--ink); }
+.auth-guest .btn { background: var(--tint); border-color: transparent; color: var(--hi); font-weight: 700; }
+/* Inside the site, for a guest: this is a demo account. */
+.guest-bar { background: var(--note); text-align: center; font-size: 15px; padding-block: 8px; }
 .auth-checks { display: grid; gap: 10px; padding: 4px 6px; color: var(--mut); }
 .auth-checks li { display: flex; gap: 10px; align-items: baseline; }
 .auth-checks li::before { content: "✓"; color: var(--ok); font-weight: 800; font-size: 18px; flex: none; }
