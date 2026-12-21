@@ -223,7 +223,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
                   type="search"
                   autoComplete="off"
                   enterKeyHint="search"
-                  placeholder="למשל: וויקס, דנה, 0541234…"
+                  placeholder="חיפוש מהיר"
                   aria-label="חיפוש מהיר"
                   value={query}
                   onChange={(e) => search(e.target.value)}
