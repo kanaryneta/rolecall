@@ -53,10 +53,14 @@ a { color: var(--hi); text-decoration: underline; }
 .warn { font-size: calc(14px * var(--fs)); color: var(--mut); }
 
 /* Controls */
+/* One size for every button on the site (Neta, 21.12.2026): --btn-h tall,
+   15px text, 12px corners. The exceptions are on purpose: the call bar
+   (bigger, used mid-call), the sign-in page, and small icons. */
+:root { --btn-h: 40px; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 44px; border-radius: 12px; border: 1px solid var(--line2);
-  background: var(--card); padding: 0 16px; font-weight: 700; cursor: pointer;
+  min-height: var(--btn-h); border-radius: 12px; border: 1px solid var(--line2); font-size: calc(15px * var(--fs));
+  background: var(--card); padding: 0 14px; font-weight: 700; cursor: pointer;
   transition: background .15s, border-color .15s;
 }
 .btn:hover { background: var(--pan); }
@@ -70,7 +74,7 @@ a.btn { text-decoration: none; color: inherit; }
 .btn.gh { border-color: transparent; background: transparent; }
 .btn.gh:hover { background: var(--pan); }
 .btn.danger { color: var(--err); }
-.btn.sm { min-height: 36px; font-size: calc(14px * var(--fs)); padding: 0 12px; border-radius: 10px; }
+.btn.sm { padding: 0 12px; }
 .input {
   font-size: calc(16px * var(--fs)); min-height: 44px; border: 1px solid var(--line2); border-radius: 12px;
   background: var(--card); padding: 8px 12px; width: 100%;
@@ -154,7 +158,7 @@ textarea.input { min-height: 90px; resize: vertical; }
   }
   .top .acts { order: 1; flex-wrap: nowrap; }
   .top .acts .menu-btn { order: -1; }
-  .top .acts .btn { min-height: 40px; padding: 0 12px; }
+  .top .acts .btn { padding: 0 12px; }
 }
 .stack { display: grid; gap: 14px; align-content: start; }
 .stack > .box { margin-bottom: 0; }
@@ -174,7 +178,7 @@ textarea.input { min-height: 90px; resize: vertical; }
 .sbox input:focus { border-color: var(--hi); outline: 4px solid color-mix(in srgb, var(--hi) 20%, transparent); outline-offset: 0; }
 .hits, .qa { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
 .qa .lbl { font-weight: 700; font-size: calc(14px * var(--fs)); }
-.qa .btn { min-height: 38px; border-radius: 999px; font-size: calc(15px * var(--fs)); font-weight: 500; }
+.qa .btn { border-radius: 999px; font-weight: 500; }
 .btn[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); border-color: var(--acc); }
 /* Ready answers, at the bottom of the jobs page */
 .ready { margin-top: 18px; margin-bottom: 0; }
@@ -202,7 +206,7 @@ textarea.input { min-height: 90px; resize: vertical; }
 @media (max-width: 860px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
 .pipe { display: flex; height: 32px; border-radius: 10px; overflow: hidden; margin: 6px 0 12px; background: var(--pan); }
 .pipe div { display: grid; place-items: center; background: var(--c); color: color-mix(in oklab, var(--c) 25%, #0f172a); font-weight: 700; font-size: calc(13px * var(--fs)); transition: flex .3s; }
-.chip { min-height: 38px; border-radius: 10px; font-size: calc(14px * var(--fs)); padding: 0 12px; }
+.chip { padding: 0 12px; }
 .chip b { font-weight: 500; opacity: .75; }
 /* The filter: one button, the statuses open in a list under it. */
 .fmenu { position: relative; display: inline-block; margin-bottom: 14px; }
@@ -237,9 +241,9 @@ textarea.input { min-height: 90px; resize: vertical; }
   .list-head { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title view" "new filter"; }
 }
 /* Cards (grid) or one under the other (list) */
-.view { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
-.view button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; background: none; color: var(--mut); cursor: pointer; }
-.view button + button { border-inline-start: 1px solid var(--line); }
+.view { display: flex; border: 1px solid var(--line2); border-radius: 12px; overflow: hidden; background: var(--card); }
+.view button { display: grid; place-items: center; width: var(--btn-h); height: calc(var(--btn-h) - 2px); border: 0; background: none; color: var(--mut); cursor: pointer; }
+.view button + button { border-inline-start: 1px solid var(--line2); }
 .view button .icon { width: 20px; height: 20px; }
 .view button[aria-pressed="true"], .view.auto .g { background: var(--acc); color: var(--on-acc); }
 @media (max-width: 600px) {
@@ -422,7 +426,15 @@ textarea.input { min-height: 90px; resize: vertical; }
 .blk p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .blk.sp { margin-top: 18px; }
 .card .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; align-items: center; }
-.card .acts select { width: auto; }
+/* The card's tools: Claude's two side by side, the mail kind and its draft on
+   one row under them, then close and delete apart (Neta, 21.12.2026). */
+.ai-acts { display: grid; gap: 8px; margin-top: 18px; max-width: 560px; }
+.ai-acts .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ai-acts .mailrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.ai-acts .btn { white-space: nowrap; padding: 0 10px; }
+.ai-acts .mailrow select { height: var(--btn-h); min-height: 0; padding-block: 0; font-size: calc(15px * var(--fs)); }
+.card .acts.end { justify-content: space-between; }
+.card .head .tools { display: flex; align-items: center; gap: 2px; }
 .tl { list-style: none; padding: 0; margin: 8px 0 0; border-inline-start: 2px solid var(--line); }
 .tl li { padding: 4px 14px 8px; position: relative; font-size: calc(15px * var(--fs)); }
 .tl li::before { content: ""; position: absolute; inset-inline-start: -7px; top: 10px; width: 12px; height: 12px; border-radius: 50%; background: var(--line2); }
@@ -472,7 +484,12 @@ textarea.input { min-height: 90px; resize: vertical; }
 .ev span:last-child { color: var(--mut); }
 .day .free { margin: auto 0; text-align: center; color: var(--line2); }
 .day h4 .short, .span-pick { display: none; }
-@media (max-width: 760px) { .span-pick { display: flex; flex-basis: 100%; } }
+@media (max-width: 760px) {
+  .span-pick { display: flex; flex-basis: 100%; }
+  /* The week's ← → and "היום": one row of equal buttons, the 3 days / week switch under it. */
+  .ph .r { flex: 1 1 100%; }
+  .ph .r > .btn { flex: 1; }
+}
 @media (max-width: 760px) {
   .cal {
     /* Exactly three whole days in view (none cut at the edge), snapping a day at a time. */
@@ -879,7 +896,7 @@ dialog.drawer::backdrop { background: #0008; }
 .menu-sec h2 { font-size: calc(17px * var(--fs)); }
 .a11y-row { display: grid; gap: 6px; font-size: calc(14px * var(--fs)); color: var(--mut); }
 .seg { display: flex; border: 1px solid var(--line2); border-radius: 12px; overflow: hidden; background: var(--card); }
-.seg button { flex: 1; min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--ink); font-weight: 700; cursor: pointer; }
+.seg button { flex: 1; min-height: calc(var(--btn-h) - 2px); padding: 0 10px; border: 0; background: none; color: var(--ink); font-size: calc(15px * var(--fs)); font-weight: 700; cursor: pointer; }
 .seg button + button { border-inline-start: 1px solid var(--line2); }
 .seg button[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); }
 .menu-out { margin-top: auto; }
