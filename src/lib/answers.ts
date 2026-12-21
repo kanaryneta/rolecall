@@ -1,7 +1,7 @@
 import type { AnswerView } from "@/lib/types";
 
 // The ready answers in the order they are shown: starred first, then the rest
-// in the order they were written. Split into the ones shown on the jobs page
+// in the order they were written. Split into the ones shown under an open job
 // and the hidden ones.
 export function orderAnswers(answers: AnswerView[]) {
   const ordered = [...answers.filter((a) => a.starred), ...answers.filter((a) => !a.starred)];

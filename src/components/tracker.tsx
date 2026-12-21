@@ -267,6 +267,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
                   today={today}
                   ai={ai}
                   onEdit={() => setJobForm({ id: openJob.id })}
+                  onAddCv={() => go("cv")}
                   onDelete={() => removeJob(openJob.id, openJob.company)}
                   onClose={back}
                 />
@@ -318,11 +319,15 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
               ) : (
                 <JobList jobs={data.jobs} today={today} openJob={openJobById} addJob={() => setJobForm({ id: null })} />
               )}
-              <ReadyAnswers
-                answers={data.answers}
-                editAnswer={(id) => editItem("answer", id)}
-                notify={(text, undo) => setToast({ text, undo })}
-              />
+              {/* For the middle of a call, so only with a job or a contact
+                  open, not under the list (Neta, 22.12.2026). */}
+              {(openJob || openContact) && (
+                <ReadyAnswers
+                  answers={data.answers}
+                  editAnswer={(id) => editItem("answer", id)}
+                  notify={(text, undo) => setToast({ text, undo })}
+                />
+              )}
             </div>
           </main>
         </>

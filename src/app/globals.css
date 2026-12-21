@@ -186,7 +186,7 @@ textarea.input { min-height: 90px; resize: vertical; }
 .qa .lbl { font-weight: 700; font-size: calc(14px * var(--fs)); }
 .qa .btn { border-radius: 999px; font-weight: 500; }
 .btn[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); border-color: var(--acc); }
-/* Ready answers, at the bottom of the jobs page */
+/* Ready answers, under an open job */
 .ready { margin-top: 18px; margin-bottom: 0; }
 .ready .ph { margin-bottom: 0; }
 .ready #ready-body { margin-top: 12px; }
@@ -483,6 +483,15 @@ textarea.input { min-height: 90px; resize: vertical; }
 .facts > div:last-child { border-bottom: 0; padding-bottom: 0; }
 .facts dt { color: var(--mut); font-size: calc(15px * var(--fs)); }
 .facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+/* The CV that was sent: the link's ::after covers the row, so a tap anywhere
+   on it opens the file. */
+.facts > div:has(.cv-row) { position: relative; }
+.cv-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; }
+.cv-open { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 0; border: 0; background: none; color: var(--hi); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.cv-open::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
+.cv-open:focus-visible { outline: none; }
+.cv-open:focus-visible::after { outline: 3px solid var(--hi); }
+.cv-open .icon { width: 18px; height: 18px; }
 @media (min-width: 861px) {
   .jt { display: flex; gap: 8px; }
   .jt button { padding: 0 20px; }
