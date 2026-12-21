@@ -46,3 +46,6 @@ next-env.d.ts
 
 # local editor and tool settings
 /.claude/
+
+# A test account to try things on: its password, never committed
+/test-account.local.txt

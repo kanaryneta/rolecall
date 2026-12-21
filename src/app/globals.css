@@ -356,6 +356,28 @@ textarea.input { min-height: 90px; resize: vertical; }
 .untick { width: 30px; height: 40px; border-radius: 999px; color: var(--mut); }
 .untick .icon { width: 16px; height: 16px; }
 .untick:hover { background: var(--pan); color: var(--ink); }
+/* On a phone: ⋯ opens a small menu with both, and the swipe hint. */
+.more { display: none; flex: none; place-items: center; width: 36px; height: 44px; border: 0; border-radius: 999px; background: none; color: var(--mut); cursor: pointer; }
+.more .icon { width: 20px; height: 20px; }
+@media (max-width: 760px) {
+  .tick, .untick { display: none; }
+  .more { display: grid; }
+  .todo-row .todo { padding-inline-start: 2px; }
+}
+.task-menu:popover-open {
+  position: fixed; inset: auto; margin: 0; width: min(260px, calc(100vw - 16px)); padding: 6px;
+  display: grid; gap: 2px; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 14px; box-shadow: 0 12px 32px rgb(15 23 42 / .2);
+}
+.task-menu button {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px;
+  background: none; color: inherit; text-align: start; cursor: pointer; font-size: calc(15px * var(--fs)); font-weight: 700;
+}
+.task-menu button:hover { background: var(--pan); }
+.task-menu button .icon { width: 20px; height: 20px; flex: none; }
+.task-menu button:first-child .icon { color: var(--ok); }
+.task-menu button:last-child .icon { color: var(--mut); }
+.task-menu small { display: block; color: var(--mut); font-size: calc(12px * var(--fs)); font-weight: 500; }
 .todo {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 2px 10px; width: 100%;
   text-align: start; cursor: pointer; padding: 10px 6px; border-radius: 8px; transition: background .15s;

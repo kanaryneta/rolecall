@@ -73,6 +73,27 @@ export function Attention({ data, today, openJob, notify }: { data: TrackerData;
       notify(text, () => startTransition(() => undoTask(item.job.id, result.before, result.eventId)));
     });
   }
+  // On a phone, ⋯ instead of ○ and ✕ (Neta, 21.12.2026): one small menu,
+  // under the button (or above it, low on the screen).
+  const menu = useRef<HTMLDivElement>(null);
+  const [menuFor, setMenuFor] = useState<AttentionItem | null>(null);
+  function openMenu(item: AttentionItem, button: HTMLElement) {
+    const pop = menu.current;
+    if (!pop) return;
+    setMenuFor(item);
+    const r = button.getBoundingClientRect();
+    const width = Math.min(260, window.innerWidth - 16);
+    const low = r.bottom > window.innerHeight * 0.55;
+    pop.style.top = low ? "auto" : `${r.bottom + 6}px`;
+    pop.style.bottom = low ? `${window.innerHeight - r.top + 6}px` : "auto";
+    pop.style.left = `${Math.max(8, Math.min(r.right - width, window.innerWidth - width - 8))}px`;
+    pop.showPopover();
+  }
+  function fromMenu(action: (item: AttentionItem) => void) {
+    menu.current?.hidePopover();
+    if (menuFor) action(menuFor);
+  }
+
   function dismiss(item: AttentionItem) {
     startTransition(async () => {
       hide(rowKey(item));
@@ -107,11 +128,24 @@ export function Attention({ data, today, openJob, notify }: { data: TrackerData;
                 <button className="untick" onClick={() => dismiss(item)} aria-label={`לא רלוונטי: ${name}`} title="לא רלוונטי">
                   <Icon name="x" />
                 </button>
+                <button className="more" onClick={(e) => openMenu(item, e.currentTarget)} aria-haspopup="menu" aria-label={`אפשרויות: ${name}`}>
+                  <Icon name="more" />
+                </button>
               </SwipeRow>
             );
           })}
         </ul>
       )}
+      <div ref={menu} id="task-menu" className="task-menu" popover="auto" role="menu" aria-label="אפשרויות למשימה">
+        <button role="menuitem" onClick={() => fromMenu(done)}>
+          <Icon name="check" />
+          <span>סמן כהושלם<small>או החלקה ימינה</small></span>
+        </button>
+        <button role="menuitem" onClick={() => fromMenu(dismiss)}>
+          <Icon name="x" />
+          <span>לא רלוונטי<small>או החלקה שמאלה</small></span>
+        </button>
+      </div>
     </div>
   );
 }
