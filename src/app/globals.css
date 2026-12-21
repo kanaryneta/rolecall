@@ -78,8 +78,13 @@ a.btn { text-decoration: none; color: inherit; }
 .btn.sm { padding: 0 12px; }
 .input {
   font-size: calc(16px * var(--fs)); min-height: 44px; border: 1px solid var(--line2); border-radius: 12px;
-  background: var(--card); padding: 8px 12px; width: 100%;
+  background: var(--card); color: var(--ink); padding: 8px 12px; width: 100%;
 }
+.input::placeholder { color: var(--mut); opacity: .75; }
+/* An iPhone gives a date or time box a width of its own, wider than the
+   screen, and centers what's in it. */
+input[type="date"].input, input[type="time"].input { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
+.input::-webkit-date-and-time-value { text-align: start; }
 .input:focus { border-color: var(--hi); outline: 3px solid color-mix(in srgb, var(--hi) 25%, transparent); outline-offset: 0; }
 textarea.input { min-height: 90px; resize: vertical; }
 .label { display: grid; gap: 4px; font-size: calc(14px * var(--fs)); color: var(--mut); font-weight: 500; }
@@ -672,8 +677,6 @@ dialog.dlg form, dialog.dlg .in { padding: clamp(16px, 3vw, 28px); }
 dialog.dlg h2 { font-size: calc(26px * var(--fs)); margin-bottom: 12px; }
 .fg { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .fg .w { grid-column: 1 / -1; }
-.ai-box { background: var(--tint); border-radius: 12px; padding: 14px; margin-bottom: 16px; }
-.ai-box p { margin: 0 0 8px; font-size: calc(14px * var(--fs)); }
 .foot { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; align-items: center; }
 /* A form's Save and Cancel stay at the bottom of the dialog while scrolling. */
 dialog.dlg form > .foot:last-child {
@@ -681,6 +684,74 @@ dialog.dlg form > .foot:last-child {
   margin-inline: calc(-1 * clamp(16px, 3vw, 28px)); margin-bottom: calc(-1 * clamp(16px, 3vw, 28px));
   padding: 12px clamp(16px, 3vw, 28px) max(12px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
+}
+/* The job form (src/components/job-form.tsx): the company and role as big as
+   on the job's page, the status as tiles with its signs, the next step, and
+   the rest in folded lines that say what's in them. */
+.jf { display: grid; gap: 14px; }
+.jf-top { display: flex; align-items: center; justify-content: space-between; }
+dialog.dlg .jf-top h2 { margin: 0; }
+.jf-x { display: grid; place-items: center; width: 44px; height: 44px; margin-inline-end: -10px; border: 0; border-radius: 999px; background: none; color: var(--mut); cursor: pointer; }
+.jf-x:hover { background: var(--pan); color: var(--ink); }
+.jf-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+.jf textarea.input { field-sizing: content; max-height: 50dvh; }
+.jf-paste { display: grid; gap: 8px; justify-items: start; background: var(--tint); border-radius: 16px; padding: 12px 16px 14px; }
+.jf-paste label { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: calc(15px * var(--fs)); }
+.jf-paste label .icon { color: var(--hi); }
+.jf-paste textarea.input { resize: none; min-height: 46px; max-height: 180px; }
+.jf-paste p { font-size: calc(14px * var(--fs)); color: var(--mut); }
+.jf-paste p:empty { display: none; }
+.jf-id { display: grid; padding-block: 6px; }
+.jf-id .label { gap: 0; padding-block: 8px; }
+.jf-id .label + .label { border-top: 1px solid var(--line); }
+.jf-id .input { border: 0; border-radius: 6px; padding: 0; min-height: 40px; background: none; font-size: calc(18px * var(--fs)); font-weight: 500; }
+.jf-id .label:first-child .input { font-size: calc(25px * var(--fs)); font-weight: 800; }
+.jf-id .input::placeholder { font-weight: 500; }
+.jf-id .input:focus { outline: none; }
+.jf-id .label:focus-within { box-shadow: inset 0 -2px var(--hi); }
+.jf-status { border: 0; padding: 0; margin: 0; }
+.jf-status legend { font-weight: 700; margin-bottom: 8px; }
+.jf-status > div { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+.jf-status label {
+  position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 68px; padding: 6px 2px; text-align: center;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--card); cursor: pointer;
+  font-size: calc(13px * var(--fs)); font-weight: 600; line-height: 1.2; transition: background .15s, border-color .15s, color .15s;
+}
+.jf-status label .icon { color: var(--c); transition: scale .25s cubic-bezier(.3, 1.8, .5, 1); }
+.jf-status input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.jf-status label:hover { border-color: var(--line2); }
+.jf-status label:has(:checked) { background: var(--c); border-color: var(--c); color: var(--on-acc); font-weight: 700; }
+.jf-status label:has(:checked) .icon { color: inherit; scale: 1.2; }
+.jf-status label:has(:focus-visible) { outline: 3px solid var(--hi); outline-offset: 2px; }
+.jf-f { display: grid; gap: 8px; align-content: start; }
+.jf-next { display: grid; gap: 14px; }
+.jf-when { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; }
+.jf-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.jf-chips button {
+  min-height: 36px; padding: 0 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--pan); color: var(--ink);
+  font-size: calc(14px * var(--fs)); font-weight: 500; cursor: pointer; transition: background .15s, color .15s;
+}
+.jf-chips button:hover { border-color: var(--line2); }
+.jf-chips button[aria-pressed="true"] { background: var(--tint); border-color: var(--hi); color: var(--hi); font-weight: 700; }
+.jf-secs { padding-block: 0; }
+.jf-secs section + section { border-top: 1px solid var(--line); }
+.jf-secs h3 { font-weight: inherit; letter-spacing: 0; line-height: 1.35; }
+.jf-secs h3 button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 8px 0; border: 0; background: none; color: inherit; text-align: start; cursor: pointer; }
+.jf-secs h3 span { flex: 1; }
+.jf-secs h3 b { display: block; font-size: calc(16px * var(--fs)); font-weight: 700; }
+.jf-secs h3 small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(14px * var(--fs)); color: var(--mut); }
+.jf-secs h3 small.has { color: var(--ink); }
+.jf-secs h3 .icon { color: var(--hi); }
+.jf-secs h3 .icon:last-child { width: 18px; height: 18px; color: var(--mut); }
+.jf-secs .fg { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; padding: 4px 0 18px; }
+.jf-secs .fg[hidden] { display: none; }
+@media (min-width: 601px) { .jf-next { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .jf-secs .fg { grid-template-columns: minmax(0, 1fr); }
+  .jf-status > div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .jf-chips button { min-height: 40px; }
+  dialog.dlg .jf > .foot:last-child .btn { min-height: 48px; }
+  dialog.dlg .jf > .foot:last-child .pri { flex: 1; }
 }
 /* On a phone, a dialog fills the screen (a short question stays a card). */
 @media (max-width: 600px) {
