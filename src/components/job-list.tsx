@@ -1,16 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { JobStatus } from "@/generated/prisma/enums";
 import { relativeDay, shortDay, type Day } from "@/lib/dates";
 import { isClosed, STATUSES } from "@/lib/statuses";
 import type { JobView } from "@/lib/types";
 import { Icon, StatusPill } from "@/components/ui";
 
-// "כל ההגשות": the pipeline bar, filter chips and the jobs as cards.
+// "כל ההגשות": the pipeline bar, filter chips and the jobs as cards (grid or list).
 
 type Filter = "active" | "all" | JobStatus;
 type Sort = "updated" | "applied" | "company" | "status";
+type View = "grid" | "list";
+
+// Cards side by side (grid) or one under the other (list). The choice is kept on
+// this device. Until there is one ("auto"), CSS decides: a list on a phone and
+// a grid on a computer, right from the first paint.
+const VIEW_KEY = "jobs-view";
 
 function sortJobs(jobs: JobView[], sort: Sort) {
   const order = (s: JobStatus) => STATUSES.findIndex((x) => x.value === s);
@@ -25,6 +31,21 @@ function sortJobs(jobs: JobView[], sort: Sort) {
 export function JobList({ jobs, today, openJob, addJob }: { jobs: JobView[]; today: Day; openJob: (id: string) => void; addJob: () => void }) {
   const [filter, setFilter] = useState<Filter>("active");
   const [sort, setSort] = useState<Sort>("updated");
+  const [chosen, setChosen] = useState<View | null>(null);
+  const view = chosen ?? "auto";
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(VIEW_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the browser's storage once
+      if (saved === "grid" || saved === "list") setChosen(saved);
+    } catch {}
+  }, []);
+  const choose = (v: View) => {
+    setChosen(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {}
+  };
 
   const count = (s: JobStatus) => jobs.filter((j) => j.status === s).length;
   const chips: { value: Filter; label: string; n: number; color?: string }[] = [
@@ -41,12 +62,22 @@ export function JobList({ jobs, today, openJob, addJob }: { jobs: JobView[]; tod
     <section aria-labelledby="list-title">
       <div className="sec-h">
         <h2 id="list-title">כל ההגשות</h2>
-        <select className="input" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="מיון">
-          <option value="updated">עודכן לאחרונה</option>
-          <option value="applied">תאריך הגשה</option>
-          <option value="company">שם חברה</option>
-          <option value="status">סטטוס</option>
-        </select>
+        <div className="tools">
+          <select className="input" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="מיון">
+            <option value="updated">עודכן לאחרונה</option>
+            <option value="applied">תאריך הגשה</option>
+            <option value="company">שם חברה</option>
+            <option value="status">סטטוס</option>
+          </select>
+          <div className={`view ${view}`} role="group" aria-label="תצוגה">
+            <button type="button" className="g" aria-pressed={chosen ? chosen === "grid" : undefined} onClick={() => choose("grid")} title="קוביות" aria-label="קוביות">
+              <Icon name="grid" />
+            </button>
+            <button type="button" className="l" aria-pressed={chosen ? chosen === "list" : undefined} onClick={() => choose("list")} title="רשימה" aria-label="רשימה">
+              <Icon name="rows" />
+            </button>
+          </div>
+        </div>
       </div>
       <div className="pipe" aria-hidden="true">
         {STATUSES.filter((s) => count(s.value)).map((s) => (
@@ -78,7 +109,7 @@ export function JobList({ jobs, today, openJob, addJob }: { jobs: JobView[]; tod
       ) : visible.length === 0 ? (
         <p className="warn" style={{ padding: "20px 0" }}>אין משרות בסינון הזה.</p>
       ) : (
-        <div className="jobs">
+        <div className={`jobs ${view}`}>
           {visible.map((j) => (
             <button key={j.id} className="jc" onClick={() => openJob(j.id)}>
               <div className="tp">
