@@ -12,38 +12,58 @@ import { Icon } from "@/components/ui";
 // notifications (one each morning, src/app/api/cron/reminders/route.ts).
 
 const SEEN_KEY = "seen-reminders";
+// "ניקוי הכל" (like semel-web): hidden from the bell on this device. Still in
+// "מה דורש טיפול"; one whose timing changes ("מחר" that became "היום")
+// comes back, as a new message.
+const CLEARED_KEY = "cleared-reminders";
 
-function readSeen(): Set<string> {
+function readKeys(key: string): Set<string> {
   try {
-    return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]") as string[]);
+    return new Set(JSON.parse(localStorage.getItem(key) ?? "[]") as string[]);
   } catch {
     return new Set();
   }
 }
+function saveKeys(key: string, keys: Set<string>) {
+  try {
+    localStorage.setItem(key, JSON.stringify([...keys]));
+  } catch {}
+}
 
-export function Bell({ items, openJob }: { items: AttentionItem[]; openJob: (id: string) => void }) {
+export function Bell({ items: all, openJob }: { items: AttentionItem[]; openJob: (id: string) => void }) {
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   // Read after the first render: the server can't know what this device saw.
   const [seen, setSeen] = useState<Set<string> | null>(null);
+  const [cleared, setCleared] = useState<Set<string>>(new Set());
   // While the panel is open, what was new when it opened stays marked.
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the browser's storage once
-    setSeen(readSeen());
+    /* eslint-disable react-hooks/set-state-in-effect -- reading the browser's storage once */
+    setSeen(readKeys(SEEN_KEY));
+    setCleared(readKeys(CLEARED_KEY));
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
+  const items = all.filter((i) => !cleared.has(reminderKey(i)));
   const unseen = seen ? unseenCount(items, seen) : 0;
 
   function opened() {
-    const before = seen ?? readSeen();
+    const before = seen ?? readKeys(SEEN_KEY);
     setFresh(new Set(items.map(reminderKey).filter((k) => !before.has(k))));
-    // Only today's messages are kept: the list never grows.
-    const now = new Set(items.map(reminderKey));
+    // Only today's messages are kept: the lists never grow.
+    const now = new Set(all.map(reminderKey));
     setSeen(now);
-    try {
-      localStorage.setItem(SEEN_KEY, JSON.stringify([...now]));
-    } catch {}
+    saveKeys(SEEN_KEY, now);
+    const stillCleared = new Set([...cleared].filter((k) => now.has(k)));
+    setCleared(stillCleared);
+    saveKeys(CLEARED_KEY, stillCleared);
+  }
+
+  function clearAll() {
+    const next = new Set([...cleared, ...items.map(reminderKey)]);
+    setCleared(next);
+    saveKeys(CLEARED_KEY, next);
   }
 
   const label = unseen ? `התראות, ${unseen} חדשות` : "התראות";
@@ -74,9 +94,12 @@ export function Bell({ items, openJob }: { items: AttentionItem[]; openJob: (id:
           if (isOpen) opened();
         }}
       >
-        <h2>התראות</h2>
+        <div className="bell-head">
+          <h2>התראות</h2>
+          {items.length > 0 && <button className="pill-btn" onClick={clearAll}>ניקוי הכל</button>}
+        </div>
         {items.length === 0 ? (
-          <p className="warn">אין כרגע משהו שמחכה לך.</p>
+          <p className="warn">אין התראות כרגע.</p>
         ) : (
           <ul className="bell-list">
             {items.map((item) => {
@@ -102,8 +125,9 @@ export function Bell({ items, openJob }: { items: AttentionItem[]; openJob: (id:
             })}
           </ul>
         )}
-        {/* Mounted when the panel opens: no service worker for whoever never looks. */}
-        {open && <PushSwitch />}
+        {/* Checked when the page loads, so the switch shows its real state the
+            moment the panel opens (it used to flash "off" first). */}
+        <PushSwitch open={open} />
       </div>
     </>
   );
@@ -126,8 +150,9 @@ type PushState =
   | "on";
 
 // "התראות לטלפון" for THIS device (each phone or computer subscribes on its
-// own). From student-web's PushSettings.
-function PushSwitch() {
+// own). From student-web's PushSettings. On load it only looks: the service
+// worker is installed when notifications are turned on, not for everyone.
+function PushSwitch({ open }: { open: boolean }) {
   const [state, setState] = useState<PushState>("loading");
   const [subscription, setSubscription] = useState<PushSubscription | null>(null);
   const [notice, setNotice] = useState("");
@@ -146,23 +171,26 @@ function PushSwitch() {
         setState("denied");
         return;
       }
-      const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
-      const existing = await registration.pushManager.getSubscription();
-      if (existing) {
-        // Saved again: keeps it linked to whoever is signed in now.
-        await savePushSubscription(existing.toJSON());
-        setSubscription(existing);
-      }
+      const registration = await navigator.serviceWorker.getRegistration("/");
+      const existing = (await registration?.pushManager.getSubscription()) ?? null;
+      setSubscription(existing);
       setState(existing ? "on" : "off");
     }
     init().catch(() => setState("unsupported"));
   }, []);
+
+  // Saved again when the panel opens: keeps this device linked to whoever is
+  // signed in now (a shared computer).
+  useEffect(() => {
+    if (open && subscription) savePushSubscription(subscription.toJSON()).catch(() => {});
+  }, [open, subscription]);
 
   function turnOn() {
     setNotice("");
     startTransition(async () => {
       try {
         // Must run from a tap: browsers (and iPhone always) refuse to ask otherwise.
+        await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
         const registration = await navigator.serviceWorker.ready;
         const created = await registration.pushManager.subscribe({
           userVisibleOnly: true,

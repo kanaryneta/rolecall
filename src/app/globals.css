@@ -715,6 +715,12 @@ footer.band .wrap { display: grid; gap: 10px; }
   position: absolute; top: -3px; inset-inline-end: -3px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px;
   display: grid; place-items: center; background: var(--err); color: #fff; font-size: 11px; font-weight: 800; border: 2px solid var(--card);
 }
+.bell-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pill-btn {
+  min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--pan);
+  color: var(--ink); font-size: calc(13px * var(--fs)); font-weight: 700; cursor: pointer;
+}
+.pill-btn:hover { background: var(--tint); border-color: var(--hi); color: var(--hi); }
 .bell-pop:popover-open { width: min(360px, calc(100vw - 16px)); max-height: min(70dvh, 560px); overflow-y: auto; gap: 10px; }
 .bell-list { display: grid; gap: 2px; margin-inline: -8px; }
 .bell-item {
