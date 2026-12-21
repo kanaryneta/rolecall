@@ -5,6 +5,7 @@ import { acceptProposal } from "@/app/actions";
 import { turnsForApi, type ChatEvent, type ChatMessage, type ChatPart } from "@/lib/assistant";
 import { greetingText, introText, type Greet } from "@/lib/greeting";
 import type { JobView } from "@/lib/types";
+import { userKey } from "@/lib/user-storage";
 import { AssistantFace } from "@/components/assistant-face";
 import { StatusPill } from "@/components/ui";
 
@@ -15,9 +16,13 @@ import { StatusPill } from "@/components/ui";
 // she suggests a new status and Neta approves it with a button.
 //
 // The conversation is kept in this browser (localStorage), not in the
-// database: on another device it starts over. "שיחה חדשה" clears it.
+// database: on another device it starts over. "שיחה חדשה" clears it. Each
+// user has their own: several people can sign in on one browser.
 
-const STORAGE_KEY = "assistant-chat-v1";
+const CHAT_KEY = "assistant-chat-v2";
+// Until 21.12.2026 one conversation was shared by everyone on the browser.
+// Nobody can tell whose it was, so it is deleted and not given to anyone.
+const SHARED_CHAT_KEY = "assistant-chat-v1";
 const KEEP = 60;
 // The sign-in (session) the bubble last said hello for, on this device.
 const GREETED_KEY = "assistant-greeted-session";
@@ -31,7 +36,8 @@ const STARTERS = [
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 
-export function Assistant({ jobs, firstName, greet }: { jobs: JobView[]; firstName: string; greet: Greet }) {
+export function Assistant({ userId, jobs, firstName, greet }: { userId: string; jobs: JobView[]; firstName: string; greet: Greet }) {
+  const storageKey = userKey(CHAT_KEY, userId);
   const [open, setOpen] = useState(false);
   const [intro, setIntro] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -51,18 +57,19 @@ export function Assistant({ jobs, firstName, greet }: { jobs: JobView[]; firstNa
   // over it with the empty start.
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+      localStorage.removeItem(SHARED_CHAT_KEY);
+      const saved = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
       // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the browser's storage once
       if (Array.isArray(saved)) setMessages(saved);
     } catch {}
     setRestored(true);
-  }, []);
+  }, [storageKey]);
   useEffect(() => {
     if (!restored) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-KEEP)));
+      localStorage.setItem(storageKey, JSON.stringify(messages.slice(-KEEP)));
     } catch {}
-  }, [messages, restored]);
+  }, [messages, restored, storageKey]);
 
   // After every sign-in (a new session), she says hello by the button for a
   // few seconds (src/lib/greeting.ts). Not on every visit.

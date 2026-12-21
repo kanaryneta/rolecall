@@ -65,6 +65,7 @@ export type ContactView = {
   phone: string;
   email: string;
   notes: string;
+  updatedAt: string;
 };
 
 export type TrackerData = {
@@ -77,6 +78,8 @@ export type TrackerData = {
 
 // "החשבון שלי": who is signed in, and whether they can sign in with a password.
 export type AccountView = {
+  // What this browser keeps for each user separately (src/lib/user-storage.ts).
+  id: string;
   name: string;
   email: string;
   username: string;

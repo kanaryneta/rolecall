@@ -43,5 +43,5 @@ export function makeJob(fields: Partial<JobView> = {}): JobView {
 }
 
 export function makeContact(fields: Partial<ContactView> = {}): ContactView {
-  return { id: "c1", name: "", org: "", kind: "", phone: "", email: "", notes: "", ...fields };
+  return { id: "c1", name: "", org: "", kind: "", phone: "", email: "", notes: "", updatedAt: "2026-12-01T10:00:00.000Z", ...fields };
 }

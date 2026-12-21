@@ -25,7 +25,8 @@ import { JobForm } from "@/components/job-form";
 import { JobList } from "@/components/job-list";
 import { Logo } from "@/components/logo";
 import { ReadyAnswers } from "@/components/ready-answers";
-import { Answers, Contacts, Cvs, Lessons, WeekCalendar } from "@/components/sections";
+import { Contacts } from "@/components/contacts";
+import { Answers, Cvs, Lessons, WeekCalendar } from "@/components/sections";
 import { Icon, StatusPill } from "@/components/ui";
 import { Attention, Numbers, WeeklyGoal } from "@/components/week-boxes";
 import { useAiStream } from "@/components/use-ai-stream";
@@ -195,7 +196,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
               {account.isAdmin && <a className="btn gh" href="/admin">ניהול</a>}
               <SignOutButton />
             </span>
-            <Bell items={attention} openJob={openJobById} />
+            <Bell userId={account.id} items={attention} openJob={openJobById} />
             <AppBadge count={urgent} />
             <A11yButton />
             <AppMenu
@@ -356,7 +357,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
       )}
 
       {page === "contacts" && (
-        <main className="band"><div className="wrap"><Contacts data={data} openJob={openJobById} editItem={editItem} /></div></main>
+        <main className="band"><div className="wrap"><Contacts data={data} today={today} openJob={openJobById} editItem={editItem} /></div></main>
       )}
 
       <footer className="band">
@@ -390,7 +391,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
       {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}
       {deleteOpen && <DeleteAccountDialog isAdmin={account.isAdmin} onClose={() => setDeleteOpen(false)} />}
       <ActivityPing />
-      <Assistant jobs={data.jobs} firstName={account.isGuest ? "" : firstName(account.name)} greet={greet} />
+      <Assistant userId={account.id} jobs={data.jobs} firstName={account.isGuest ? "" : firstName(account.name)} greet={greet} />
 
       {toast && (
         <div className="toast" role="status">

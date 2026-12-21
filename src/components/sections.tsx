@@ -5,7 +5,6 @@ import { addCommonQuestions } from "@/app/actions";
 import { orderAnswers } from "@/lib/answers";
 import { AnswerActs } from "@/components/ready-answers";
 import { addDays, numericDay, shortDay, weekStart, type Day } from "@/lib/dates";
-import { jobsOfContact } from "@/lib/search";
 import { cvStats, sentOn } from "@/lib/stats";
 import { isClosed } from "@/lib/statuses";
 import type { TrackerData } from "@/lib/types";
@@ -14,8 +13,8 @@ import type { ItemKind } from "@/components/item-form";
 import { CvFile, NewCvFromFile } from "@/components/job-files";
 
 // The sections of the other pages (once "ארגז הכלים"): the week's calendar
-// (השבוע), CV versions (קו״ח), ready answers and lessons (הכנה לראיון), and
-// contacts (אנשי קשר). tracker.tsx puts each on its page.
+// (השבוע), CV versions (קו״ח), ready answers and lessons (הכנה לראיון).
+// tracker.tsx puts each on its page. Contacts: src/components/contacts.tsx.
 
 const DAY_NAMES = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
 const DAY_LETTERS = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
@@ -153,50 +152,6 @@ export function Answers({ data, editItem, notify }: Pick<Props, "data" | "editIt
             <AnswerActs answer={a} editAnswer={(id) => editItem("answer", id)} notify={notify} />
           </details>
         ))
-      )}
-    </>
-  );
-}
-
-export function Contacts({ data, openJob, editItem }: Pick<Props, "data" | "openJob" | "editItem">) {
-  return (
-    <>
-      <div className="ph">
-        <h3>מגייסים, חברות השמה ומפנים</h3>
-        <div className="r">
-          <button className="btn" onClick={() => editItem("contact", null)}><Icon name="plus" /> איש קשר חדש</button>
-        </div>
-      </div>
-      {data.contacts.length === 0 ? (
-        <p className="warn">
-          משרה מקושרת לאיש קשר כשהשם או הטלפון שלו מופיעים בשדה &quot;מגייס/ת&quot; של המשרה. מתקשר/ת מגייס/ת מחברת השמה? החיפוש בעמוד המשרות
-          ימצא אותו/ה ויראה את כל המשרות שהציע/ה.
-        </p>
-      ) : (
-        <div className="cgrid">
-          {data.contacts.map((c) => {
-            const jobs = jobsOfContact(c, data.jobs);
-            return (
-              <div key={c.id} className="cc">
-                <b>{c.name}</b>
-                <span className="k">{[c.org, c.kind].filter(Boolean).join(" · ")}</span>
-                {c.phone && <a href={`tel:${c.phone}`} dir="ltr" style={{ textAlign: "end" }}>{c.phone}</a>}
-                {c.email && <span dir="ltr" style={{ textAlign: "end", overflowWrap: "anywhere" }}>{c.email}</span>}
-                {c.notes && <span className="k">{c.notes}</span>}
-                <div className="jb">
-                  {jobs.length ? (
-                    jobs.map((j) => (
-                      <button key={j.id} className="btn sm" onClick={() => openJob(j.id)}>{j.company} · {j.role}</button>
-                    ))
-                  ) : (
-                    <span className="k">אין עדיין משרות מקושרות</span>
-                  )}
-                </div>
-                <button className="btn gh sm ed" onClick={() => editItem("contact", c.id)}>עריכה</button>
-              </div>
-            );
-          })}
-        </div>
       )}
     </>
   );
