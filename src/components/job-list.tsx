@@ -126,12 +126,13 @@ export function JobList({ jobs: saved, today, openJob, addJob }: { jobs: JobView
 
   return (
     <section aria-labelledby="list-title">
-      {/* Two rows (Neta's layout, 21.12.2026): the title and "משרה חדשה",
-          then the filter under the title and the grid/list switch under the
-          button. The status bar comes after, right above the jobs. */}
+      {/* Neta's layout (21.12.2026): the title with the filter and the
+          grid/list switch on its row, and "משרה חדשה" under the title. On a
+          phone the three don't fit in one row, so the filter goes down beside
+          the button. The status bar comes after, right above the jobs. */}
       <div className="list-head">
         <h2 id="list-title">כל ההגשות</h2>
-        <button className="btn pri new-job" onClick={addJob}><Icon name="plus" /> משרה חדשה</button>
+        <button className="btn pri chip new-job" onClick={addJob}><Icon name="plus" /> משרה חדשה</button>
         <FilterMenu
           choices={chips.filter((c) => c.n || c.value === filter || c.value === "all" || c.value === "active")}
           filter={filter}

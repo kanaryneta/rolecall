@@ -215,11 +215,21 @@ textarea.input { min-height: 90px; resize: vertical; }
 .fmenu-list button:hover { background: var(--pan); }
 .fmenu-list button[aria-pressed="true"] { background: var(--tint); color: var(--acc); font-weight: 700; }
 .fmenu-list b { margin-inline-start: auto; font-weight: 500; color: var(--mut); }
-/* "כל ההגשות": title | משרה חדשה, then filter | grid/list (src/components/job-list.tsx). */
-.list-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 10px; margin-bottom: 14px; }
-.list-head h2 { font-size: calc(26px * var(--fs)); }
-.list-head .fmenu { margin: 0; justify-self: start; }
-.list-head .view { justify-self: end; }
+/* "כל ההגשות" (src/components/job-list.tsx): title | filter | grid/list,
+   and "משרה חדשה" under the title, the same size as the buttons beside it.
+   On a phone: title | grid/list, then משרה חדשה | filter. */
+.list-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "title filter view" "new . .";
+  align-items: center; gap: 10px 8px; margin-bottom: 14px;
+}
+.list-head h2 { grid-area: title; font-size: calc(26px * var(--fs)); }
+.list-head .new-job { grid-area: new; justify-self: start; }
+.list-head .new-job .icon { width: 18px; height: 18px; }
+.list-head .fmenu { grid-area: filter; justify-self: end; margin: 0; }
+.list-head .view { grid-area: view; justify-self: end; }
+@media (max-width: 760px) {
+  .list-head { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title view" "new filter"; }
+}
 /* Cards (grid) or one under the other (list) */
 .view { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
 .view button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; background: none; color: var(--mut); cursor: pointer; }
