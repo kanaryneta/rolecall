@@ -137,16 +137,22 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
         <div>
           <h2 className="pin-h">
             {job.company}
-            <PinButton
-              company={job.company}
-              on={pinned}
-              toggle={() =>
-                startTransition(async () => {
-                  pinLocally(!pinned);
-                  await setPinned(job.id, !pinned);
-                })
-              }
-            />
+            <span className="tools">
+              <PinButton
+                company={job.company}
+                on={pinned}
+                toggle={() =>
+                  startTransition(async () => {
+                    pinLocally(!pinned);
+                    await setPinned(job.id, !pinned);
+                  })
+                }
+              />
+              {/* Editing: a pen by the name instead of a button at the bottom (Neta, 21.12.2026). */}
+              <button type="button" className="pin" onClick={onEdit} aria-label={`עריכה: ${job.company}`} title="עריכה">
+                <Icon name="pen" />
+              </button>
+            </span>
           </h2>
           <div className="role">{job.role}</div>
         </div>
@@ -280,24 +286,30 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
         </div>
       </div>
 
-      <div className="acts">
-        <button className="btn pri" onClick={onEdit}>עריכה</button>
-        <button className="btn" disabled={prep?.busy} onClick={() => ai.run("prep", job.id)}>
-          <Icon name="sparkle" /> {job.prep ? "הכנה מחדש" : "הכן אותי לשיחה"}
-        </button>
-        <button className="btn" disabled={research?.busy} onClick={() => ai.run("research", job.id)}>
-          <Icon name="globe" /> {job.research ? "מחקר מחדש" : "מחקר על החברה"}
-        </button>
-        <select className="input" value={mailType} onChange={(e) => setMailType(e.target.value as MailType)} aria-label="סוג מייל">
-          {Object.entries(MAIL_TYPES).map(([value, t]) => (
-            <option key={value} value={value}>{t.label}</option>
-          ))}
-        </select>
-        <button className="btn" disabled={mail?.busy} onClick={() => { setCopied(""); ai.run("mail", job.id, { mailType }); }}>
-          <Icon name="mail" /> טיוטת מייל
-        </button>
+      <div className="ai-acts">
+        <div className="two">
+          <button className="btn" disabled={prep?.busy} onClick={() => ai.run("prep", job.id)}>
+            <Icon name="sparkle" /> {job.prep ? "הכנה מחדש" : "הכנה לשיחה"}
+          </button>
+          <button className="btn" disabled={research?.busy} onClick={() => ai.run("research", job.id)}>
+            <Icon name="globe" /> {job.research ? "מחקר מחדש" : "מחקר על חברה"}
+          </button>
+        </div>
+        <div className="mailrow">
+          <select className="input" value={mailType} onChange={(e) => setMailType(e.target.value as MailType)} aria-label="סוג מייל">
+            {Object.entries(MAIL_TYPES).map(([value, t]) => (
+              <option key={value} value={value}>{t.label}</option>
+            ))}
+          </select>
+          <button className="btn" disabled={mail?.busy} onClick={() => { setCopied(""); ai.run("mail", job.id, { mailType }); }}>
+            <Icon name="mail" /> טיוטת מייל
+          </button>
+        </div>
+      </div>
+
+      <div className="acts end">
         <button className="btn gh" onClick={onClose}>סגירה</button>
-        <button className="btn gh danger" style={{ marginInlineStart: "auto" }} onClick={onDelete}>מחיקה</button>
+        <button className="btn gh danger" onClick={onDelete}>מחיקה</button>
       </div>
 
       <CallBar phone={job.phone} email={job.email} />
