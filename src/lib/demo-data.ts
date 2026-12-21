@@ -112,7 +112,7 @@ export function demoData(today: Day): DemoData {
       contactName: "רון כהן",
       phone: "054-5550102",
       location: "הרצליה",
-      workModel: "מהמשרד",
+      workModel: "משרד",
       description: "פיתוח שירותי צד שרת למערכת זיהוי איומים. Python, FastAPI, Kafka.",
       nextStep: "שיחת סינון טלפונית עם רון",
       nextDate: d(0),

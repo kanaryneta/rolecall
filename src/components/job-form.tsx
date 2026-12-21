@@ -1,14 +1,17 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import type { JobStatus } from "@/generated/prisma/enums";
 import { saveJob } from "@/app/actions";
-import type { Day } from "@/lib/dates";
-import { STATUSES } from "@/lib/statuses";
+import { addDays, relativeDay, type Day } from "@/lib/dates";
+import { formErrors, nextStepIdeas, SECTIONS, sectionOf, sectionSummary, withHttps, type SectionId } from "@/lib/job-form";
+import { isClosed, STATUSES } from "@/lib/statuses";
 import type { ContactView, CvView, JobInputFields, JobView } from "@/lib/types";
 import { Field, Icon, Modal } from "@/components/ui";
 
 const SOURCES = ["LinkedIn", "אתר החברה", "חבר מביא חבר", "AllJobs", "דרושים", "JobMaster", "חברת השמה", "Facebook"];
+const WORK_MODELS = ["משרד", "היברידי", "מהבית"];
+const SECTION_ICONS = { apply: "send", contact: "users", details: "briefcase", prep: "chat", notes: "pen" } as const;
 
 function emptyJob(today: Day): JobInputFields {
   return {
@@ -25,6 +28,26 @@ const pick = (job: JobView): JobInputFields => {
     link, website, description, fit, questions, notes, nextStep, nextDate, nextTime, starred, learned };
 };
 
+// One tap instead of typing. A second tap on the chosen one clears it.
+function Chips({ label, options, value, onPick }: {
+  label: string;
+  options: { value: string; label: string }[];
+  value: string;
+  onPick: (value: string) => void;
+}) {
+  if (!options.length) return null;
+  return (
+    <div className="jf-chips" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onPick(o.value === value ? "" : o.value)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+const same = (values: string[]) => values.map((value) => ({ value, label: value }));
+
 type Props = {
   job: JobView | null; // null = a new job
   preset?: Partial<JobInputFields>;
@@ -36,7 +59,12 @@ type Props = {
 };
 
 export function JobForm({ job, preset, today, cvs, contacts, onClose, onSaved }: Props) {
-  const [values, setValues] = useState<JobInputFields>(() => (job ? pick(job) : { ...emptyJob(today), ...preset }));
+  const [initial] = useState<JobInputFields>(() => (job ? pick(job) : { ...emptyJob(today), ...preset }));
+  const [values, setValues] = useState(initial);
+  // Folded, except a section that something was already typed for (a phone
+  // number from the search box).
+  const [open, setOpen] = useState<SectionId[]>(() => Object.entries(preset ?? {}).flatMap(([key, value]) => (value ? sectionOf(key) ?? [] : [])));
+  const formRef = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<Record<string, string[] | undefined>>({});
   const [pending, startTransition] = useTransition();
   const [posting, setPosting] = useState("");
@@ -48,6 +76,33 @@ export function JobForm({ job, preset, today, cvs, contacts, onClose, onSaved }:
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => set(key, e.target.value as never),
     className: "input",
   });
+
+  // A new job on the wish list wasn't sent yet, so it has no date of sending.
+  function pickStatus(status: JobStatus) {
+    setValues((v) => {
+      if (job) return { ...v, status };
+      if (status === "WISH") return { ...v, status, appliedOn: v.appliedOn === today ? "" : v.appliedOn };
+      return { ...v, status, appliedOn: v.status === "WISH" && !v.appliedOn ? today : v.appliedOn };
+    });
+  }
+
+  const toggle = (id: SectionId) => setOpen((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+
+  // A mistake inside a folded section opens it, and the first one is scrolled
+  // into view (without the cursor: the keyboard waits for a tap).
+  function showErrors(found: Record<string, string[] | undefined>) {
+    setErrors(found);
+    setOpen((ids) => [...new Set([...ids, ...Object.keys(found).flatMap((key) => sectionOf(key) ?? [])])]);
+  }
+  useEffect(() => {
+    formRef.current?.querySelector(".err")?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [errors]);
+
+  // Closing without saving asks first, but only if something was changed.
+  const mayClose = () =>
+    (!posting.trim() && (Object.keys(values) as (keyof JobInputFields)[]).every((key) => values[key] === initial[key])) ||
+    window.confirm("לסגור בלי לשמור את השינויים?");
+  const cancel = () => { if (mayClose()) onClose(); };
 
   // Picking a saved contact fills in their phone and email when empty.
   function pickContact(name: string) {
@@ -89,76 +144,166 @@ export function JobForm({ job, preset, today, cvs, contacts, onClose, onSaved }:
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    const input = { ...values, link: withHttps(values.link), website: withHttps(values.website) };
+    setValues(input);
+    const found = formErrors(input);
+    if (Object.keys(found).length) return showErrors(found);
     startTransition(async () => {
-      const result = await saveJob(job?.id ?? null, values);
+      const result = await saveJob(job?.id ?? null, input);
       if (result.ok) onSaved(result.id);
-      else setErrors(result.errors);
+      else showErrors(result.errors);
     });
   }
 
+  const closed = isClosed(values.status);
+  const learned = (
+    <Field label="מה למדתי מהתהליך" wide><textarea placeholder="מה הלך טוב, מה לשפר בפעם הבאה" {...text("learned")} /></Field>
+  );
+  const urlField = (key: "link" | "website", label: string) => (
+    <Field label={label} error={errors[key]}>
+      <input type="url" inputMode="url" dir="ltr" placeholder="https://" {...text(key)} onBlur={() => set(key, withHttps(values[key]))} />
+    </Field>
+  );
+
+  const sections: Record<SectionId, ReactNode> = {
+    apply: (
+      <>
+        <div className="jf-f">
+          <Field label="תאריך הגשה" error={errors.appliedOn}><input type="date" {...text("appliedOn")} /></Field>
+          <Chips label="תאריך הגשה" value={values.appliedOn} onPick={(v) => set("appliedOn", v)}
+            options={[today, addDays(today, -1)].map((day) => ({ value: day, label: relativeDay(day, today) }))} />
+        </div>
+        <div className="jf-f">
+          <Field label="גרסת קו״ח שנשלחה"><input {...text("cvName")} /></Field>
+          <Chips label="גרסאות קו״ח" value={values.cvName} onPick={(v) => set("cvName", v)} options={same(cvs.map((c) => c.name))} />
+        </div>
+        <div className="jf-f w">
+          <Field label="איפה מצאתי"><input {...text("source")} /></Field>
+          <Chips label="איפה מצאתי" value={values.source} onPick={(v) => set("source", v)} options={same(SOURCES)} />
+        </div>
+      </>
+    ),
+    contact: (
+      <>
+        <Field label="מגייס/ת / איש קשר" wide>
+          <input list="contacts" {...text("contactName")} onChange={(e) => pickContact(e.target.value)} />
+        </Field>
+        <Field label="טלפון" error={errors.phone}><input type="tel" dir="ltr" {...text("phone")} /></Field>
+        <Field label="מייל" error={errors.email}><input type="email" dir="ltr" {...text("email")} /></Field>
+      </>
+    ),
+    details: (
+      <>
+        <Field label="מיקום"><input {...text("location")} /></Field>
+        <div className="label">
+          מודל עבודה
+          <Chips label="מודל עבודה" value={values.workModel} onPick={(v) => set("workModel", v)} options={same([...new Set([...WORK_MODELS, initial.workModel, values.workModel])].filter(Boolean))} />
+        </div>
+        <Field label="ציפיות שכר שאמרתי" wide><input placeholder="מה נאמר בפועל" {...text("salary")} /></Field>
+        {urlField("link", "קישור למודעה")}
+        {urlField("website", "אתר החברה")}
+        <Field label="על המשרה (תקציר ודרישות)" wide><textarea {...text("description")} /></Field>
+      </>
+    ),
+    prep: (
+      <>
+        <Field label="למה אני מתאים/ה (2–3 נקודות להגיד בשיחה)" wide><textarea {...text("fit")} /></Field>
+        <Field label="שאלות שאני רוצה לשאול" wide><textarea {...text("questions")} /></Field>
+      </>
+    ),
+    notes: (
+      <>
+        <Field label="הערות" wide><textarea {...text("notes")} /></Field>
+        {!closed && learned}
+      </>
+    ),
+  };
+
   return (
-    <Modal onClose={onClose}>
-      <form onSubmit={submit}>
-        <h2>{job ? "עריכת משרה" : "משרה חדשה"}</h2>
+    <Modal onClose={onClose} mayClose={mayClose}>
+      {/* noValidate: the browser can't point at a field in a folded section. */}
+      <form onSubmit={submit} className="jf" ref={formRef} noValidate>
+        <div className="jf-top">
+          <h2>{job ? "עריכת משרה" : "משרה חדשה"}</h2>
+          <button type="button" className="jf-x" aria-label="סגירה" onClick={cancel}><Icon name="x" /></button>
+        </div>
 
         {!job && (
-          <div className="ai-box">
-            <p><b>קיצור דרך:</b> להדביק כאן את מודעת הדרושים (או את המייל מהמגייס/ת), ו-Claude ימלא את השדות.</p>
-            <textarea className="input" value={posting} onChange={(e) => setPosting(e.target.value)} placeholder="הדבקת טקסט המודעה…" aria-label="טקסט המודעה" />
-            <div className="foot" style={{ marginTop: 8 }}>
-              <button type="button" className="btn sl" disabled={fill.busy || !posting.trim()} onClick={autofill}>
-                <Icon name="sparkle" /> מלא אוטומטית
-              </button>
-              <span className="warn">{fill.msg}</span>
+          <div className="jf-paste">
+            <label htmlFor="posting"><Icon name="sparkle" /> מדביקים מודעה, ו-Claude ממלא</label>
+            <textarea id="posting" className="input" rows={1} value={posting} onChange={(e) => setPosting(e.target.value)} placeholder="טקסט המודעה או המייל מהמגייס/ת" />
+            {posting.trim() && (
+              <button type="button" className="btn sl" disabled={fill.busy} onClick={autofill}>{fill.busy ? "ממלא…" : "מילוי הטופס"}</button>
+            )}
+            <p role="status">{fill.msg}</p>
+          </div>
+        )}
+
+        <div className="jf-card jf-id">
+          <Field label="חברה" error={errors.company}><input {...text("company")} required autoComplete="off" placeholder="שם החברה" /></Field>
+          <Field label="תפקיד" error={errors.role}><input {...text("role")} required autoComplete="off" placeholder="למשל Full Stack Developer" /></Field>
+        </div>
+
+        <fieldset className="jf-status">
+          <legend>איפה זה עומד?</legend>
+          <div>
+            {STATUSES.map((s) => (
+              <label key={s.value} style={{ "--c": s.color } as CSSProperties}>
+                <input type="radio" name="status" value={s.value} checked={values.status === s.value} onChange={() => pickStatus(s.value)} />
+                <Icon name={s.icon} />
+                {s.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        {/* A closed job has no next step, only what was learned from it. */}
+        {closed ? (
+          <div className="jf-card">{learned}</div>
+        ) : (
+          <div className="jf-card jf-next">
+            <div className="jf-f">
+              <Field label="הצעד הבא" error={errors.nextStep}><input placeholder="מה קורה עכשיו?" {...text("nextStep")} /></Field>
+              <Chips label="הצעות לצעד הבא" value={values.nextStep} onPick={(v) => set("nextStep", v)} options={same(nextStepIdeas(values.status))} />
+            </div>
+            <div className="jf-f">
+              <div className="jf-when">
+                <Field label="תאריך" error={errors.nextDate}><input type="date" {...text("nextDate")} /></Field>
+                <Field label="שעה" error={errors.nextTime}><input type="time" {...text("nextTime")} /></Field>
+              </div>
+              <Chips label="תאריך הצעד הבא" value={values.nextDate} onPick={(v) => set("nextDate", v)}
+                options={[0, 1, 2, 7].map((n) => ({ value: addDays(today, n), label: n === 7 ? "בעוד שבוע" : n === 2 ? "מחרתיים" : relativeDay(addDays(today, n), today) }))} />
             </div>
           </div>
         )}
 
-        <div className="fg">
-          <Field label="חברה *" error={errors.company}><input {...text("company")} required /></Field>
-          <Field label="תפקיד *" error={errors.role}><input {...text("role")} required /></Field>
-          <Field label="סטטוס">
-            <select {...text("status")} onChange={(e) => set("status", e.target.value as JobStatus)}>
-              {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </select>
-          </Field>
-          <Field label="תאריך הגשה" error={errors.appliedOn}><input type="date" {...text("appliedOn")} /></Field>
-          <Field label="איפה מצאתי"><input list="sources" placeholder="לינקדאין, חבר מביא חבר…" {...text("source")} /></Field>
-          <Field label="גרסת קו״ח שנשלחה"><input list="cvs" placeholder="בחירה מהרשימה או הקלדה" {...text("cvName")} /></Field>
-          <Field label="מגייס/ת / איש קשר">
-            <input list="contacts" {...text("contactName")} onChange={(e) => pickContact(e.target.value)} />
-          </Field>
-          <Field label="טלפון"><input type="tel" dir="ltr" {...text("phone")} /></Field>
-          <Field label="מייל" error={errors.email}><input type="email" dir="ltr" {...text("email")} /></Field>
-          <Field label="מיקום"><input {...text("location")} /></Field>
-          <Field label="מודל עבודה">
-            <select {...text("workModel")}>
-              <option value=""></option>
-              <option>משרד</option>
-              <option>היברידי</option>
-              <option>מהבית</option>
-            </select>
-          </Field>
-          <Field label="ציפיות שכר שאמרתי"><input placeholder="מה נאמר בפועל" {...text("salary")} /></Field>
-          <Field label="קישור למודעה" error={errors.link}><input type="url" dir="ltr" placeholder="https://" {...text("link")} /></Field>
-          <Field label="אתר החברה" error={errors.website}><input type="url" dir="ltr" placeholder="https://" {...text("website")} /></Field>
-          <Field label="על המשרה (תקציר ודרישות)" wide><textarea {...text("description")} /></Field>
-          <Field label="למה אני מתאים/ה (2–3 נקודות להגיד בשיחה)" wide><textarea {...text("fit")} /></Field>
-          <Field label="שאלות שאני רוצה לשאול" wide><textarea {...text("questions")} /></Field>
-          <Field label="הערות" wide><textarea {...text("notes")} /></Field>
-          <Field label="הצעד הבא"><input placeholder="ראיון טכני, לשלוח תיק עבודות…" {...text("nextStep")} /></Field>
-          <Field label="תאריך" error={errors.nextDate}><input type="date" {...text("nextDate")} /></Field>
-          <Field label="שעה" error={errors.nextTime}><input type="time" {...text("nextTime")} /></Field>
-          <Field label="מה למדתי מהתהליך" wide><textarea placeholder="מה הלך טוב, מה לשפר בפעם הבאה" {...text("learned")} /></Field>
+        <div className="jf-card jf-secs">
+          {SECTIONS.map(({ id, title, empty }) => {
+            const isOpen = open.includes(id);
+            const summary = sectionSummary(id, closed ? { ...values, learned: "" } : values);
+            return (
+              <section key={id}>
+                <h3>
+                  <button type="button" aria-expanded={isOpen} aria-controls={`jf-${id}`} onClick={() => toggle(id)}>
+                    <Icon name={SECTION_ICONS[id]} />
+                    <span>
+                      <b>{title}</b>
+                      {!isOpen && <small className={summary ? "has" : undefined}><bdi>{summary || empty}</bdi></small>}
+                    </span>
+                    <Icon name={isOpen ? "minus" : summary ? "chevron" : "plus"} />
+                  </button>
+                </h3>
+                <div className="fg" id={`jf-${id}`} hidden={!isOpen}>{sections[id]}</div>
+              </section>
+            );
+          })}
         </div>
 
-        <datalist id="sources">{SOURCES.map((s) => <option key={s} value={s} />)}</datalist>
-        <datalist id="cvs">{cvs.map((c) => <option key={c.id} value={c.name}>{c.forRoles}</option>)}</datalist>
         <datalist id="contacts">{contacts.map((c) => <option key={c.id} value={c.name}>{c.org}</option>)}</datalist>
 
         <div className="foot">
-          <button className="btn pri" type="submit" disabled={pending}>{pending ? "שומר…" : "שמירה"}</button>
-          <button className="btn" type="button" onClick={onClose}>ביטול</button>
+          <button className="btn pri" type="submit" disabled={pending}>{pending ? "שומר…" : job ? "שמירה" : "הוספת המשרה"}</button>
+          <button className="btn" type="button" onClick={cancel}>ביטול</button>
         </div>
       </form>
     </Modal>
