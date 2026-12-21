@@ -4,7 +4,7 @@ import { useId, useOptimistic, useRef, useState, useTransition, type CSSProperti
 import type { JobStatus } from "@/generated/prisma/enums";
 import { addNote, saveLearned, setJobStatus, setPinned } from "@/app/actions";
 import { MAIL_TYPES, splitWebsite, type MailType } from "@/lib/ai-prompts";
-import { daysBetween, relativeDay, shortDateTime, shortDay, type Day } from "@/lib/dates";
+import { relativeDay, shortDateTime, shortDay, urgency, type Day } from "@/lib/dates";
 import { mailtoLink } from "@/lib/mail-draft";
 import { telLink, whatsappLink } from "@/lib/phone";
 import { ADVANCED, isClosed, STATUSES, statusInfo } from "@/lib/statuses";
@@ -53,7 +53,6 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
   const [picked, setPicked] = useState<Tab | null>(null);
   const tab: Tab = picked ?? (prep || research ? "prep" : mail ? "log" : "info");
   const tabId = useId();
-  const soon = !!job.nextDate && daysBetween(today, job.nextDate) <= 1;
 
   // Arrow keys move between tabs; in Hebrew the next one is on the left.
   function moveTab(e: KeyboardEvent<HTMLDivElement>) {
@@ -196,7 +195,7 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
       </div>
 
       {!isClosed(job.status) && (job.nextStep || job.nextDate) && (
-        <div className={`nx${soon ? " soon" : ""}`}>
+        <div className={`nx u-${job.nextDate ? urgency(job.nextDate, today) : "later"}`}>
           <Icon name="calendar" />
           <div>
             <b>{job.nextStep || "הצעד הבא"}</b>
@@ -405,24 +404,25 @@ function AiBlock({ title, text, fresh, children }: { title: string; text: string
 // On a phone, during a call: big buttons stuck to the bottom of the screen,
 // above the page bar, to call back, write on WhatsApp or email the recruiter
 // (Neta, 21.12.2026). Only the ones the job has a phone or an email for.
+// One strong button, the call, and light circles beside it (Neta, 22.12.2026).
 function CallBar({ phone, email }: { phone: string; email: string }) {
   const whatsapp = whatsappLink(phone);
   if (!phone && !email) return null;
   return (
     <div className="call-bar">
       {phone && (
-        <a className="btn" href={telLink(phone)}>
+        <a className="btn main" href={telLink(phone)}>
           <Icon name="phone" /> חיוג
         </a>
       )}
       {whatsapp && (
-        <a className="btn" href={whatsapp} target="_blank" rel="noopener noreferrer">
-          <WhatsAppIcon /> וואטסאפ
+        <a className="btn rd wa-b" href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label="וואטסאפ" title="וואטסאפ">
+          <WhatsAppIcon />
         </a>
       )}
       {email && (
-        <a className="btn" href={`mailto:${email}`}>
-          <Icon name="mail" /> מייל
+        <a className={phone ? "btn rd ml-b" : "btn main"} href={`mailto:${email}`} aria-label="מייל" title="מייל">
+          <Icon name="mail" /> {!phone && "מייל"}
         </a>
       )}
     </div>

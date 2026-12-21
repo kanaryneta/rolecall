@@ -47,7 +47,6 @@ export function Assistant({ userId, jobs, firstName, greet }: { userId: string; 
   const [seenId, setSeenId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const logRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const [restored, setRestored] = useState(false);
 
@@ -102,9 +101,6 @@ export function Assistant({ userId, jobs, firstName, greet }: { userId: string; 
 
   useEffect(() => {
     if (!open) return;
-    // With a mouse, straight to typing. On a phone, not: the keyboard would
-    // cover half the chat before she read anything.
-    if (matchMedia("(pointer: fine)").matches) inputRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -232,8 +228,6 @@ export function Assistant({ userId, jobs, firstName, greet }: { userId: string; 
     if (busy) return;
     setMessages([]);
     setSeenId(null);
-    // Like opening the chat: on a phone the keyboard waits for a tap.
-    if (matchMedia("(pointer: fine)").matches) inputRef.current?.focus();
   }
 
   const lastMine = [...messages].reverse().find((m) => m.role === "user");
@@ -295,7 +289,7 @@ export function Assistant({ userId, jobs, firstName, greet }: { userId: string; 
             <div className="starters">
               {STARTERS.map((s, i) =>
                 i === 0 ? (
-                  <button key={s} className="btn sm" onClick={() => { setDraft("הנה מייל שקיבלתי:\n\n"); inputRef.current?.focus(); }}>{s}</button>
+                  <button key={s} className="btn sm" onClick={() => { setDraft("הנה מייל שקיבלתי:\n\n"); }}>{s}</button>
                 ) : (
                   <button key={s} className="btn sm" onClick={() => send(s)}>{s}</button>
                 ),
@@ -343,7 +337,6 @@ export function Assistant({ userId, jobs, firstName, greet }: { userId: string; 
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
           </button>
           <textarea
-            ref={inputRef}
             rows={1}
             value={draft}
             maxLength={15000}

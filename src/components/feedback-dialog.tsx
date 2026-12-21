@@ -46,7 +46,6 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
               maxLength={MAX_FEEDBACK}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              autoFocus
             />
           </label>
           {error && <p className="auth-err" role="alert">{error}</p>}

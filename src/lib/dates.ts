@@ -76,6 +76,18 @@ export function relativeDay(day: Day, today: Day): string {
   return months === 2 ? "לפני חודשיים" : `לפני ${months} חודשים`;
 }
 
+// How soon a day is, for its color (Neta, 21.12.2026): "now" (red) today,
+// tomorrow or late; "soon" (yellow) in 2 to 4 days; "later" (gray) the rest.
+export function urgency(day: Day, today: Day): "now" | "soon" | "later" {
+  const n = daysBetween(today, day);
+  return n <= 1 ? "now" : n <= 4 ? "soon" : "later";
+}
+
+// "יום ד׳", "שבת"
+export function shortWeekday(day: Day): string {
+  return new Intl.DateTimeFormat("he-IL", { weekday: "short", timeZone: "UTC" }).format(dayToDate(day));
+}
+
 // "20 בדצמ׳"
 export function shortDay(day: Day): string {
   return new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "short", timeZone: "UTC" }).format(dayToDate(day));

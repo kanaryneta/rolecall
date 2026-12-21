@@ -3,9 +3,9 @@
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { setPinned } from "@/app/actions";
 import type { JobStatus } from "@/generated/prisma/enums";
-import { relativeDay, shortDay, type Day } from "@/lib/dates";
+import { relativeDay, shortWeekday, urgency, type Day } from "@/lib/dates";
 import { sortJobs } from "@/lib/sort";
-import { isClosed, STATUSES } from "@/lib/statuses";
+import { isClosed, STATUSES, type StatusIconName } from "@/lib/statuses";
 import type { JobView } from "@/lib/types";
 import { Icon, StatusPill } from "@/components/ui";
 
@@ -27,10 +27,13 @@ export const PinIcon = ({ on }: { on: boolean }) => (
   </svg>
 );
 
-type Choice = { value: Filter; label: string; n: number; color?: string };
+type Choice = { value: Filter; label: string; n: number; color?: string; icon?: StatusIconName };
+
+const ChoiceIcon = ({ choice: c }: { choice: Choice }) =>
+  c.icon ? <span className="st-ic" style={{ color: c.color }}><Icon name={c.icon} /></span> : null;
 
 // "סינון לפי: בתהליך 7": one button that opens the full list of statuses, each
-// with its color dot and count. Closes on a choice, Esc or a tap outside.
+// with its sign and count. Closes on a choice, Esc or a tap outside.
 function FilterMenu({ choices, filter, setFilter }: { choices: Choice[]; filter: Filter; setFilter: (f: Filter) => void }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -58,7 +61,7 @@ function FilterMenu({ choices, filter, setFilter }: { choices: Choice[]; filter:
     <div className="fmenu" ref={box}>
       <button ref={button} type="button" className="btn chip" aria-expanded={open} aria-controls="filter-list" onClick={() => setOpen(!open)}>
         <span className="lbl">סינון לפי:</span>
-        {current.color && <span className="dot" style={{ background: current.color }} />}
+        <ChoiceIcon choice={current} />
         {current.label} <b>{current.n}</b>
         <Icon name="chevron" />
       </button>
@@ -75,7 +78,7 @@ function FilterMenu({ choices, filter, setFilter }: { choices: Choice[]; filter:
                 button.current?.focus();
               }}
             >
-              <span className="dot" style={c.color ? { background: c.color } : { boxShadow: "none" }} />
+              <span className="sg"><ChoiceIcon choice={c} /></span>
               {c.label}
               <b>{c.n}</b>
             </button>
@@ -118,7 +121,7 @@ export function JobList({ jobs: saved, today, openJob, addJob }: { jobs: JobView
   const chips: Choice[] = [
     { value: "active", label: "בתהליך", n: jobs.filter((j) => !isClosed(j.status)).length },
     { value: "all", label: "הכול", n: jobs.length },
-    ...STATUSES.map((s) => ({ value: s.value, label: s.label, n: count(s.value), color: s.color })),
+    ...STATUSES.map((s) => ({ value: s.value, label: s.label, n: count(s.value), color: s.color, icon: s.icon })),
   ];
   const visible = sortJobs(
     jobs.filter((j) => (filter === "all" ? true : filter === "active" ? !isClosed(j.status) : j.status === filter)),
@@ -165,29 +168,8 @@ export function JobList({ jobs: saved, today, openJob, addJob }: { jobs: JobView
         <div className={`jobs ${view}`}>
           {visible.map((j) => (
             <div key={j.id} className={`jc-w${j.starred ? " pinned" : ""}`}>
-            <button className="jc" onClick={() => openJob(j.id)}>
-              <div className="tp">
-                <span className="ic" aria-hidden="true">{j.company.trim().charAt(0)}</span>
-                <span className="tags">
-                  <StatusPill status={j.status} />
-                </span>
-              </div>
-              <span className="co">{j.company}</span>
-              {j.role && <span className="ro">{j.role}</span>}
-              {j.nextStep && (
-                <span className="next">
-                  {j.nextDate && <b>{relativeDay(j.nextDate, today)}{j.nextTime && ` ${j.nextTime}`}: </b>}
-                  {j.nextStep}
-                </span>
-              )}
-              {(j.appliedOn || j.contactName || j.cvName) && (
-                <span className="meta">
-                  {j.appliedOn && <span>הוגש {shortDay(j.appliedOn)} · {relativeDay(j.appliedOn, today)}</span>}
-                  {j.contactName && <span>איש קשר: {j.contactName}</span>}
-                  {j.cvName && <span>קו״ח: {j.cvName}</span>}
-                </span>
-              )}
-              <span className="go">לכרטיס המשרה ←</span>
+            <button className={`jc${isClosed(j.status) ? " closed" : ""}`} onClick={() => openJob(j.id)}>
+              <CardBody job={j} today={today} />
             </button>
             <PinButton company={j.company} on={j.starred} toggle={() => pin(j.id, !j.starred)} />
             </div>
@@ -195,6 +177,38 @@ export function JobList({ jobs: saved, today, openJob, addJob }: { jobs: JobView
         </div>
       )}
     </section>
+  );
+}
+
+// What a card says (Neta, 21.12.2026, after a few rounds of sketches): the
+// company, the role, the status, and the next step as in a calendar: a box with
+// a strip on its side. Color says how soon it is; the sign says which status.
+function CardBody({ job: j, today }: { job: JobView; today: Day }) {
+  const next = !isClosed(j.status) && !!(j.nextStep || j.nextDate);
+  const foot = [j.appliedOn && `הוגש ${relativeDay(j.appliedOn, today)}`, j.contactName].filter(Boolean).join(" · ");
+  return (
+    <>
+      <span className="who">
+        <span className="co">{j.company}</span>
+        {j.role && <span className="ro">{j.role}</span>}
+        <StatusPill status={j.status} />
+      </span>
+      {next && (
+        <span className={`when u-${j.nextDate ? urgency(j.nextDate, today) : "later"}`}>
+          {j.nextDate && (
+            <span className="d">
+              <b>{Number(j.nextDate.slice(8))}</b>
+              <span>
+                {[shortWeekday(j.nextDate), j.nextTime].filter(Boolean).join(", ")}
+                <strong>{relativeDay(j.nextDate, today)}</strong>
+              </span>
+            </span>
+          )}
+          {j.nextStep && <span className="what">{j.nextStep}</span>}
+        </span>
+      )}
+      {foot && <span className={`ft${next ? " extra" : ""}`}>{foot}</span>}
+    </>
   );
 }
 
