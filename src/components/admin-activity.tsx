@@ -3,94 +3,129 @@
 import { useState, type CSSProperties } from "react";
 import { adminDeleteUser, adminResetActivity } from "@/app/actions";
 import { Icon, Modal } from "@/components/ui";
-import { ACTIVITY_WEEKS, activityWeek, formatMinutes, type Person, type PersonDay } from "@/lib/activity";
-import { addDays, numericDay, weekStart, type Day } from "@/lib/dates";
+import { formatMinutes, LENGTHS, monthCells, monthStart, type DaySummary } from "@/lib/activity";
+import { dayToDate, type Day } from "@/lib/dates";
 
-// The parts of /admin that react to clicks: the weekly grid, the bin next to
-// each person, and "איפוס זמנים".
-
-export type AdminPerson = Person & { isAdmin: boolean };
+// The parts of /admin that react to clicks: the calendar of visits, the bin
+// next to each user, and "איפוס".
 
 const DAY_LETTERS = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
+const number = new Intl.NumberFormat("he-IL");
+const people = (n: number) => (n === 1 ? "אדם אחד" : `${number.format(n)} אנשים`);
+const monthName = (day: Day) =>
+  new Intl.DateTimeFormat("he-IL", { month: "long", year: "numeric", timeZone: "UTC" }).format(dayToDate(day));
+const longDay = (day: Day) =>
+  new Intl.DateTimeFormat("he-IL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(dayToDate(day));
 
-// Minutes in a cell: "35", or "1:35" from an hour up.
-const cellText = (minutes: number) =>
-  minutes < 60 ? String(minutes) : `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+// A month: in each day how many people came (the more, the stronger the
+// blue). Choosing a day shows how long they stayed.
+export function ActivityCalendar({ days, today }: { days: DaySummary[]; today: Day }) {
+  const thisMonth = monthStart(today);
+  const [month, setMonth] = useState(thisMonth);
+  const [selected, setSelected] = useState(today);
+  const byDay = new Map(days.map((d) => [d.day, d]));
+  const first = days.reduce((min, d) => (d.day < min ? d.day : min), thisMonth);
+  const cells = monthCells(month);
+  const most = Math.max(1, ...cells.map((day) => (day && byDay.get(day)?.people) || 0));
 
-// How blue a cell is: from 12% for a minute to 45% for an hour and more, so
-// the number on it stays easy to read.
-const shade = (minutes: number) => `${Math.round(12 + 33 * Math.min(1, minutes / 60))}%`;
-
-export function ActivityGrid({ people, minutes, demo, today }: {
-  people: AdminPerson[];
-  minutes: PersonDay[];
-  demo: { day: Day; guests: number }[];
-  today: Day;
-}) {
-  const [offset, setOffset] = useState(0); // 0 = this week, -1 = last week
-  const start = weekStart(today, offset);
-  const end = addDays(start, 6);
-  // Admins' own use is not counted, so they have no row.
-  const { days, rows } = activityWeek(people.filter((p) => !p.isAdmin), minutes, start);
-  const guests = demo.filter((d) => d.day >= start && d.day <= end).reduce((sum, d) => sum + d.guests, 0);
+  function go(offset: number) {
+    const next = monthStart(month, offset);
+    setMonth(next);
+    // Open on today, or on the month's last day with visits.
+    const withVisits = days.map((d) => d.day).filter((d) => monthStart(d) === next).sort();
+    setSelected(next === thisMonth ? today : (withVisits.at(-1) ?? next));
+  }
 
   return (
     <div className="box">
       <div className="act-head">
-        <h3>זמן באתר</h3>
-        <span className="range"><bdi dir="ltr">{numericDay(start)} – {numericDay(end)}</bdi></span>
-        <button className="btn" disabled={offset <= -(ACTIVITY_WEEKS - 1)} onClick={() => setOffset(offset - 1)}>הקודם</button>
-        <button className="btn" disabled={offset === 0} onClick={() => setOffset(0)}>השבוע</button>
-        <button className="btn" disabled={offset === 0} onClick={() => setOffset(offset + 1)}>הבא</button>
+        <h3>כניסות לאתר</h3>
         <ResetActivityButton />
       </div>
-
-      {rows.length ? (
-        <table className="act-grid">
-          <thead>
-            <tr>
-              <th scope="col">שם</th>
-              {days.map((day, i) => (
-                <th key={day} scope="col" className={day === today ? "today" : undefined}>
-                  <b>{DAY_LETTERS[i]}</b>
-                  <bdi dir="ltr">{numericDay(day).split("/")[0]}<span className="mon">/{numericDay(day).split("/")[1]}</span></bdi>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ person, minutes: perDay, total }) => (
-              <tr key={person.id}>
-                <th scope="row">
-                  <div className="act-who">
-                    <span>{person.name}<small>{total ? formatMinutes(total) : "לא נכנס/ה"}</small></span>
-                    <DeleteUserButton person={person} />
-                  </div>
-                </th>
-                {perDay.map((m, i) =>
-                  m ? (
-                    <td key={days[i]} title={formatMinutes(m)} style={{ "--a": shade(m) } as CSSProperties}>{cellText(m)}</td>
-                  ) : (
-                    <td key={days[i]} className="none">{days[i] > today ? "" : "·"}</td>
-                  ),
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <p className="warn">אין עדיין משתמשים.</p>
-      )}
-
+      <div className="act-cols">
+        <div>
+          <div className="act-month">
+            <button className="btn" disabled={month <= monthStart(first)} onClick={() => go(-1)}>הקודם</button>
+            <b aria-live="polite">{monthName(month)}</b>
+            <button className="btn" disabled={month === thisMonth} onClick={() => go(1)}>הבא</button>
+          </div>
+          <div className="act-cal">
+            {DAY_LETTERS.map((letter) => <span key={letter} className="wd" aria-hidden="true">{letter}</span>)}
+            {cells.map((day, i) => {
+              if (!day) return <span key={`empty${i}`} />;
+              const count = byDay.get(day)?.people ?? 0;
+              return (
+                <button
+                  key={day}
+                  className={`act-day${day === today ? " today" : ""}`}
+                  disabled={day > today}
+                  aria-pressed={day === selected}
+                  aria-label={`${longDay(day)}: ${count ? people(count) : "אין כניסות"}`}
+                  title={count ? people(count) : undefined}
+                  style={{ "--a": count ? `${Math.round(10 + (35 * count) / most)}%` : "0%" } as CSSProperties}
+                  onClick={() => setSelected(day)}
+                >
+                  <small>{Number(day.slice(8))}</small>
+                  <b>{count ? number.format(count) : ""}</b>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <DayDetails day={selected} summary={byDay.get(selected)} />
+      </div>
       <p className="warn">
-        המספרים הם דקות, ומשעה ומעלה שעות:דקות. דקה נספרת כשהאתר פתוח ועל המסך. הכניסות שלך לא נספרות.
+        הכניסות נשמרות בלי שם, ואי אפשר לראות של מי כל אחת. דקה נספרת כשהאתר פתוח ועל המסך, והכניסות שלך לא נספרות.
       </p>
-      <p className="warn">כניסות חדשות לדמו בשבוע הזה: <b>{guests}</b>. אורח מופיע בטבלה עד שהחשבון שלו נמחק, אחרי כ-7 ימים.</p>
     </div>
   );
 }
 
-export function DeleteUserButton({ person }: { person: AdminPerson }) {
+// One day: how many came, and how many of them stayed how long.
+function DayDetails({ day, summary }: { day: Day; summary?: DaySummary }) {
+  if (!summary) {
+    return (
+      <div className="act-detail">
+        <h4>{longDay(day)}</h4>
+        <p className="warn">אף אחד לא נכנס ביום הזה.</p>
+      </div>
+    );
+  }
+  const most = Math.max(...summary.lengths.map((l) => l.members + l.guests));
+  return (
+    <div className="act-detail" aria-live="polite">
+      <h4>{longDay(day)}</h4>
+      <p className="act-sum">
+        <b className="big">{number.format(summary.people)}</b> {summary.people === 1 ? "נכנס/ה" : "נכנסו"}
+        {summary.people > 1 && <span>חצי מהם היו באתר עד {formatMinutes(summary.median)}</span>}
+      </p>
+      <ul className="act-key">
+        <li><i className="m" />משתמשים רשומים: {number.format(summary.people - summary.guests)}</li>
+        <li><i className="g" />דמו: {number.format(summary.guests)}</li>
+      </ul>
+      <h5>כמה זמן היו באתר</h5>
+      <dl className="act-bars">
+        {LENGTHS.map(({ label }, i) => {
+          const { members, guests } = summary.lengths[i];
+          return (
+            <div key={label} title={`${label}: ${number.format(members)} רשומים, ${number.format(guests)} דמו`}>
+              <dt>{label}</dt>
+              <dd>
+                <span className="track" aria-hidden="true">
+                  {members > 0 && <i className="m" style={{ width: `${(100 * members) / most}%` }} />}
+                  {guests > 0 && <i className="g" style={{ width: `${(100 * guests) / most}%` }} />}
+                </span>
+                <b>{number.format(members + guests)}</b>
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </div>
+  );
+}
+
+export function DeleteUserButton({ person }: { person: { id: string; name: string; isAdmin: boolean } }) {
   const [open, setOpen] = useState(false);
   if (person.isAdmin) return null;
   return (
@@ -101,7 +136,7 @@ export function DeleteUserButton({ person }: { person: AdminPerson }) {
       {open && (
         <ConfirmDialog title={`למחוק את ${person.name}?`} yes="כן, למחוק לתמיד" action={() => adminDeleteUser(person.id)} onClose={() => setOpen(false)}>
           <b>המחיקה לא ניתנת לשחזור.</b> החשבון וכל מה שבו יימחקו לתמיד: המשרות, הקבצים, קורות החיים, אנשי
-          הקשר, התשובות והזמנים.
+          הקשר והתשובות.
         </ConfirmDialog>
       )}
     </>
@@ -112,10 +147,10 @@ function ResetActivityButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="btn danger" onClick={() => setOpen(true)}>איפוס זמנים</button>
+      <button className="btn danger" onClick={() => setOpen(true)}>איפוס</button>
       {open && (
-        <ConfirmDialog title="לאפס את טבלת הזמנים?" yes="כן, לאפס" action={adminResetActivity} onClose={() => setOpen(false)}>
-          <b>האיפוס לא ניתן לשחזור.</b> הדקות של כולם וספירת הכניסות לדמו יימחקו, בכל השבועות. החשבונות עצמם נשארים.
+        <ConfirmDialog title="לאפס את הכניסות?" yes="כן, לאפס" action={adminResetActivity} onClose={() => setOpen(false)}>
+          <b>האיפוס לא ניתן לשחזור.</b> כל הכניסות והזמנים יימחקו, בכל החודשים. החשבונות עצמם נשארים.
         </ConfirmDialog>
       )}
     </>

@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ActivityGrid, DeleteUserButton } from "@/components/admin-activity";
+import { ActivityCalendar, DeleteUserButton } from "@/components/admin-activity";
 import { Logo } from "@/components/logo";
 import { isAdmin } from "@/lib/admin";
 import { loadAdminData } from "@/lib/data";
-import { addDays, israelTime, numericDay, relativeDay, shortDay, todayInIsrael } from "@/lib/dates";
+import { addDays, relativeDay, shortDay, todayInIsrael } from "@/lib/dates";
 import { getSession } from "@/lib/session";
 
 // /admin, for Neta only (ADMIN_EMAILS, src/lib/admin.ts): who signed up, and
-// how long each person used the site each day. Anyone else gets "not found", as
+// how many people came each day and for how long, without who. Anyone else gets "not found", as
 // if the page didn't exist. Account details only, never anyone's jobs.
 export default function AdminPage() {
   return (
@@ -24,12 +24,7 @@ async function AdminContent() {
   if (!session || !isAdmin(session.user.email)) notFound();
 
   const today = todayInIsrael();
-  const { users: everyone, minutes, demo } = await loadAdminData(today);
-  const users = everyone.filter((u) => !u.isGuest);
-  // Guests all have the same name, so theirs says when they came.
-  const people = everyone.map(({ id, name, isGuest, isAdmin, signedUp, createdAt }) => ({
-    id, isGuest, isAdmin, name: isGuest ? `דמו ${numericDay(signedUp)}, ${israelTime(createdAt)}` : name,
-  }));
+  const { users, days } = await loadAdminData(today);
   const newThisWeek = users.filter((u) => u.signedUp >= addDays(today, -6)).length;
 
   return (
@@ -53,7 +48,7 @@ async function AdminContent() {
             </div>
           </div>
 
-          <ActivityGrid people={people} minutes={minutes} demo={demo} today={today} />
+          <ActivityCalendar days={days} today={today} />
 
           <div className="box">
             <h3>טבלת משתמשים</h3>

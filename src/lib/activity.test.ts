@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityWeek, countsAsMinute, formatMinutes } from "@/lib/activity";
+import { countsAsMinute, formatMinutes, monthCells, monthStart, summarizeDays } from "@/lib/activity";
 
 describe("countsAsMinute", () => {
   const now = new Date("2026-12-21T10:00:00Z");
@@ -14,30 +14,49 @@ describe("countsAsMinute", () => {
   });
 });
 
-describe("activityWeek", () => {
-  const dana = { id: "d", name: "דנה", isGuest: false };
-  const avi = { id: "a", name: "אבי", isGuest: false };
-  const guest = { id: "g", name: "דמו", isGuest: true };
-  const rows = [
-    { userId: "d", day: "2026-12-20", minutes: 5 },
-    { userId: "d", day: "2026-12-26", minutes: 70 },
-    { userId: "d", day: "2026-12-27", minutes: 9 }, // the next week
-    { userId: "g", day: "2026-12-21", minutes: 3 },
-  ];
-
-  it("gives each person their own minutes per day, Sunday to Saturday, most time first", () => {
-    const week = activityWeek([avi, guest, dana], rows, "2026-12-20");
-    expect(week.days[0]).toBe("2026-12-20");
-    expect(week.days[6]).toBe("2026-12-26");
-    expect(week.rows).toEqual([
-      { person: dana, minutes: [5, 0, 0, 0, 0, 0, 70], total: 75 },
-      { person: guest, minutes: [0, 3, 0, 0, 0, 0, 0], total: 3 },
-      { person: avi, minutes: [0, 0, 0, 0, 0, 0, 0], total: 0 },
+describe("summarizeDays", () => {
+  it("counts people by length of visit, demo apart, and finds the median", () => {
+    const [day] = summarizeDays([
+      { day: "2026-12-21", isGuest: false, minutes: 90, count: 1 },
+      { day: "2026-12-21", isGuest: false, minutes: 5, count: 600 },
+      { day: "2026-12-21", isGuest: true, minutes: 6, count: 399 },
     ]);
+    expect(day).toEqual({
+      day: "2026-12-21",
+      people: 1000,
+      guests: 399,
+      median: 5,
+      lengths: [
+        { members: 600, guests: 0 },
+        { members: 0, guests: 399 },
+        { members: 0, guests: 0 },
+        { members: 0, guests: 0 },
+        { members: 1, guests: 0 },
+      ],
+    });
   });
 
-  it("leaves out guests who didn't use the site that week, but not registered people", () => {
-    expect(activityWeek([avi, guest, dana], rows, "2026-12-27").rows.map((r) => r.person)).toEqual([dana, avi]);
+  it("keeps days apart, and has nothing for days without visits", () => {
+    const days = summarizeDays([
+      { day: "2026-12-20", isGuest: false, minutes: 3, count: 1 },
+      { day: "2026-12-21", isGuest: true, minutes: 8, count: 2 },
+    ]);
+    expect(days.map((d) => [d.day, d.people, d.median])).toEqual([["2026-12-20", 1, 3], ["2026-12-21", 2, 8]]);
+    expect(summarizeDays([])).toEqual([]);
+  });
+});
+
+describe("monthStart and monthCells", () => {
+  it("moves between months, over a new year too", () => {
+    expect(monthStart("2026-12-21")).toBe("2026-12-01");
+    expect(monthStart("2026-12-21", 1)).toBe("2027-01-01");
+    expect(monthStart("2026-01-31", -1)).toBe("2025-12-01");
+  });
+
+  it("starts the month under its day of the week", () => {
+    const cells = monthCells("2026-12-01"); // a Tuesday
+    expect(cells.slice(0, 3)).toEqual([null, null, "2026-12-01"]);
+    expect(cells).toHaveLength(2 + 31);
   });
 });
 

@@ -30,8 +30,11 @@ model User {
   displayUsername String?
   // "יעד שבועי": how many applications to send each week (Sunday to Saturday).
   weeklyGoal      Int       @default(10)
-  // The last minute counted in UserActivity, so two tabs don't count twice.
+  // The last minute counted in DailyVisit, so two tabs don't count twice.
   lastActiveAt    DateTime?
+  // Today's DailyVisit, to add the next minute to. Cleared once the visit is
+  // over (src/app/api/activity/route.ts), so past visits lead to nobody.
+  visitId         String?
   // A guest ("כניסה כאורח", Better Auth's anonymous plugin): demo data, and
   // deleted GUEST_DAYS days after it was opened (src/lib/guest.ts).
   isAnonymous     Boolean?  @default(false)
@@ -46,7 +49,6 @@ model User {
   contacts          Contact[]
   files             JobFile[]
   aiUsage           AiUsage[]
-  activity          UserActivity[]
   pushSubscriptions PushSubscription[]
 }
 
@@ -135,24 +137,21 @@ model AiUsage {
   @@id([userId, day])
 }
 
-// How many minutes each person used the site on each day (Israel time), for
-// the weekly grid on Neta's /admin page (her choice, 21.12.2026; before that
-// only totals were kept). Minutes only, not what they did. Admins are not
-// counted. Goes away with the user.
-model UserActivity {
+// One person's time on the site on one day (Israel time), for the calendar on
+// Neta's /admin page. Without who it was (her choice, 21.12.2026): the id is
+// random and there is no userId. Admins are not counted.
+model DailyVisit {
+  id      String   @id @default(uuid())
   day     DateTime @db.Date
-  minutes Int      @default(0)
+  minutes Int      @default(1)
+  // A demo account ("כניסה כאורח").
+  isGuest Boolean  @default(false)
 
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@id([userId, day])
   @@index([day])
 }
 
-// Per day (Israel time): how many new guests came. `users` and `minutes` are
-// the old totals of everyone together, no longer written or shown
-// (UserActivity replaced them).
+// Not used any more (DailyVisit replaced it): everyone's totals per day.
+// Kept so the live site doesn't break between the migration and the deploy.
 model DailyActivity {
   day     DateTime @id @db.Date
   users   Int      @default(0)

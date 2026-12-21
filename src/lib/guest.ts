@@ -43,13 +43,6 @@ export async function fillGuestAccount(userId: string) {
   ]);
 }
 
-// One more guest today, for /admin (DailyActivity.guests). Their minutes on
-// the site are counted like anyone's (src/app/api/activity/route.ts).
-export async function countNewGuest(now = new Date()) {
-  const day = dayToDate(todayInIsrael(now));
-  await prisma.dailyActivity.upsert({ where: { day }, create: { day, guests: 1 }, update: { guests: { increment: 1 } } });
-}
-
 // Deletes the guest accounts older than GUEST_DAYS, with everything in them
 // (the database cascades from User). Runs whenever a new guest comes in, so
 // it needs no scheduled job.

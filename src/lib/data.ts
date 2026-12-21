@@ -1,7 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { isAdmin } from "@/lib/admin";
-import { ACTIVITY_WEEKS } from "@/lib/activity";
-import { dateToDay, dayToDate, todayInIsrael, weekStart, type Day } from "@/lib/dates";
+import { monthStart, summarizeDays } from "@/lib/activity";
+import { dateToDay, dayToDate, todayInIsrael, type Day } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import type { AccountView, JobView, Source, TrackerData } from "@/lib/types";
 
@@ -119,13 +119,15 @@ export async function loadJob(userId: string, jobId: string) {
 
 // ---------- /admin (Neta only, src/app/admin/page.tsx) ----------
 
-// Everyone with an account (guests too, marked), their minutes per day in the
-// last ACTIVITY_WEEKS weeks, and new guests per day. Account details and
-// minutes only: never anyone's jobs, contacts or notes.
+// The users table, and the visits of the last 12 months summed up per day.
+// Account details only: never anyone's jobs, contacts or notes, and nothing
+// that says who a visit was.
 export async function loadAdminData(today: Day) {
-  const since = { gte: dayToDate(weekStart(today, -(ACTIVITY_WEEKS - 1))) };
-  const [users, minutes, demo] = await Promise.all([
+  const [users, visits] = await Promise.all([
     prisma.user.findMany({
+      // Guests are not listed, only counted in the calendar.
+      // (`not: true` alone would also drop rows where it is empty.)
+      where: { OR: [{ isAnonymous: false }, { isAnonymous: null }] },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
@@ -134,13 +136,16 @@ export async function loadAdminData(today: Day) {
         username: true,
         displayUsername: true,
         emailVerified: true,
-        isAnonymous: true,
         createdAt: true,
         accounts: { select: { providerId: true } },
       },
     }),
-    prisma.userActivity.findMany({ where: { day: since }, select: { userId: true, day: true, minutes: true } }),
-    prisma.dailyActivity.findMany({ where: { day: since, guests: { gt: 0 } }, select: { day: true, guests: true } }),
+    // Counted by the database, so 1,000 people a day are still a few rows.
+    prisma.dailyVisit.groupBy({
+      by: ["day", "isGuest", "minutes"],
+      where: { day: { gte: dayToDate(monthStart(today, -11)) } },
+      _count: { _all: true },
+    }),
   ]);
   return {
     users: users.map((u) => ({
@@ -150,13 +155,12 @@ export async function loadAdminData(today: Day) {
       username: u.displayUsername || u.username || "",
       emailVerified: u.emailVerified,
       signedUp: todayInIsrael(u.createdAt),
-      createdAt: u.createdAt.toISOString(),
-      isGuest: Boolean(u.isAnonymous),
       isAdmin: isAdmin(u.email),
       google: u.accounts.some((a) => a.providerId === "google"),
       password: u.accounts.some((a) => a.providerId === "credential"),
     })),
-    minutes: minutes.map((m) => ({ ...m, day: dateToDay(m.day) })),
-    demo: demo.map((d) => ({ day: dateToDay(d.day), guests: d.guests })),
+    days: summarizeDays(
+      visits.map((v) => ({ day: dateToDay(v.day), isGuest: v.isGuest, minutes: v.minutes, count: v._count._all })),
+    ),
   };
 }

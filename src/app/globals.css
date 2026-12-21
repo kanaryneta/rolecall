@@ -956,30 +956,47 @@ dialog.drawer::backdrop { background: #0008; }
 .admin-table th, .admin-table td { text-align: start; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .admin-table td[dir="ltr"] { text-align: end; }
 .admin-table th { color: var(--mut); font-weight: 600; font-size: calc(14px * var(--fs)); }
-.admin-table .ib, .act-grid .ib { width: 36px; height: 36px; flex: none; }
-.admin-table .ib .icon, .act-grid .ib .icon { width: 18px; height: 18px; }
-.admin-table .ib:hover, .act-grid .ib:hover { color: var(--err); }
+.admin-table .ib { width: 36px; height: 36px; flex: none; }
+.admin-table .ib .icon { width: 18px; height: 18px; }
+.admin-table .ib:hover { color: var(--err); }
 .admin-table td:has(.ib) { padding-block: 2px; }
-/* The weekly grid: a row per person, a column per day; the more minutes, the
-   stronger the blue (--a, set per cell). */
-.act-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* The calendar of visits (src/components/admin-activity.tsx): the more people
+   came, the stronger the day's blue (--a). The chosen day's details beside it,
+   under it on a phone. Two colors in the bars: registered and demo. */
+.admin { --members: light-dark(#0066e0, #3987e5); --demo: light-dark(#d97706, #c98500); }
+.act-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .act-head h3 { margin: 0; }
-.act-head .range { color: var(--mut); font-weight: 600; margin-inline-end: auto; }
-.act-grid { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 4px; margin-top: 12px; font-size: calc(15px * var(--fs)); }
-.act-grid thead th { color: var(--mut); font-weight: 600; font-size: calc(13px * var(--fs)); line-height: 1.3; padding: 4px 0; }
-.act-grid thead th:first-child { width: 28%; text-align: start; }
-.act-grid thead th b { display: block; font-size: calc(15px * var(--fs)); color: var(--ink); }
-.act-grid thead th.today, .act-grid thead th.today b { color: var(--hi); }
-.act-grid tbody th { text-align: start; font-weight: 700; }
-.act-who { display: flex; align-items: center; gap: 2px; }
-.act-who > span { flex: 1; line-height: 1.3; overflow-wrap: anywhere; }
-.act-who small { display: block; font-weight: 500; font-size: calc(13px * var(--fs)); color: var(--mut); }
-.act-grid td { height: 48px; text-align: center; font-weight: 700; border-radius: 8px; background: color-mix(in srgb, var(--hi) var(--a, 0%), var(--pan)); }
-.act-grid td.none { color: var(--mut); font-weight: 400; }
-@media (max-width: 600px) {
-  .act-grid { border-spacing: 2px; font-size: calc(13px * var(--fs)); }
-  .act-grid thead th:first-child { width: 36%; }
-  .act-grid thead .mon { display: none; }
-  .act-grid .ib { width: 32px; height: 40px; }
+.act-cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.act-month { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.act-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.act-cal .wd { text-align: center; color: var(--mut); font-size: calc(13px * var(--fs)); font-weight: 600; }
+.act-day {
+  display: flex; flex-direction: column; align-items: center; min-height: 58px; padding: 4px 2px; border-radius: 10px; cursor: pointer;
+  border: 2px solid transparent; background: color-mix(in srgb, var(--hi) var(--a, 0%), var(--pan)); transition: border-color .15s;
 }
+.act-day small { color: var(--mut); font-size: calc(12px * var(--fs)); line-height: 1.4; }
+.act-day b { font-size: calc(17px * var(--fs)); line-height: 1.4; }
+.act-day.today small { color: var(--hi); font-weight: 800; }
+.act-day:hover:enabled { border-color: var(--line2); }
+.act-day[aria-pressed="true"] { border-color: var(--hi) !important; }
+.act-day:disabled { opacity: .45; cursor: default; }
+.act-detail h4 { font-weight: 800; font-size: calc(18px * var(--fs)); }
+.act-detail h5 { font-weight: 700; margin: 16px 0 8px; }
+.act-sum { margin: 10px 0; font-weight: 700; }
+.act-sum span { display: block; font-weight: 400; color: var(--mut); margin-top: 6px; }
+.act-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: calc(14px * var(--fs)); }
+.act-key li { display: flex; align-items: center; gap: 6px; }
+.act-key i { width: 10px; height: 10px; border-radius: 3px; }
+.act-key .m, .act-bars .m { background: var(--members); }
+.act-key .g, .act-bars .g { background: var(--demo); }
+.act-bars { display: grid; gap: 10px; }
+.act-bars > div { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 10px; }
+.act-bars dt { font-size: calc(14px * var(--fs)); color: var(--mut); white-space: nowrap; }
+.act-bars dd { display: flex; align-items: center; gap: 8px; }
+.act-bars dd b { flex: none; min-width: 5ch; font-size: calc(15px * var(--fs)); }
+.act-bars .track { flex: 1; display: flex; gap: 2px; height: 16px; border-bottom: 0; }
+.act-bars .track i { min-width: 3px; }
+.act-bars .track i:last-child { border-start-end-radius: 4px; border-end-end-radius: 4px; }
+@media (max-width: 860px) { .act-cols { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+@media (max-width: 600px) { .act-cal { gap: 3px; } .act-day { min-height: 52px; } .act-day b { font-size: calc(15px * var(--fs)); } }
 .admin .kpis { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
