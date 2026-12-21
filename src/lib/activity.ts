@@ -20,7 +20,9 @@ export function countPing(last: Date | null, now: Date): { minutes: 1; users: 0 
   return { minutes: 1, users: newToday ? 1 : 0 };
 }
 
-export type ActivityDay = { day: Day; users: number; minutes: number };
+// guests: new guest accounts that day ("כניסה כאורח"). They are also in
+// `users` and `minutes` once they use the site.
+export type ActivityDay = { day: Day; users: number; minutes: number; guests: number };
 
 // The last `days` days up to `today`, newest first, with the days nobody came
 // as zeros, and the totals for the period.
@@ -29,18 +31,20 @@ export function activityReport(rows: ActivityDay[], today: Day, days: number) {
   const list: ActivityDay[] = [];
   for (let i = 0; i < days; i++) {
     const day = addDays(today, -i);
-    list.push(byDay.get(day) ?? { day, users: 0, minutes: 0 });
+    list.push(byDay.get(day) ?? { day, users: 0, minutes: 0, guests: 0 });
   }
   const visits = list.reduce((sum, d) => sum + d.users, 0);
   const minutes = list.reduce((sum, d) => sum + d.minutes, 0);
+  const guests = list.reduce((sum, d) => sum + d.guests, 0);
   return {
     days: list,
     // "Visits" and not "people": someone who came on three days is counted
     // three times, because nothing says who came on which day.
     visits,
     minutes,
+    guests,
     averageMinutes: averageMinutes(minutes, visits),
-    activeDays: list.filter((d) => d.users > 0).length,
+    activeDays: list.filter((d) => d.users > 0 || d.guests > 0).length,
   };
 }
 

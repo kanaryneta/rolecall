@@ -5,6 +5,7 @@ import type { JobStatus } from "@/generated/prisma/enums";
 import { addNote, saveLearned, setJobStatus } from "@/app/actions";
 import { MAIL_TYPES, splitWebsite, type MailType } from "@/lib/ai-prompts";
 import { relativeDay, shortDateTime, shortDay, type Day } from "@/lib/dates";
+import { mailtoLink } from "@/lib/mail-draft";
 import { ADVANCED, STATUSES } from "@/lib/statuses";
 import type { CvView, JobView } from "@/lib/types";
 import { JobFiles } from "@/components/job-files";
@@ -204,7 +205,16 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
           <h4>טיוטת מייל</h4>
           <textarea className="input" style={{ minHeight: 200 }} value={mail.text} onChange={(e) => ai.setText(e.target.value)} aria-label="טיוטת מייל" />
           <div className="addnote">
-            <button className="btn sl" disabled={mail.busy} onClick={copyMail}>העתקה</button>
+            {/* The device's mail app, with the draft (as edited here) and the address. */}
+            <a
+              className="btn sl"
+              href={mailtoLink(mail.text, job.email)}
+              aria-disabled={mail.busy || undefined}
+              onClick={(e) => mail.busy && e.preventDefault()}
+            >
+              <Icon name="mail" /> פתיחה באפליקציית המייל
+            </a>
+            <button className="btn" disabled={mail.busy} onClick={copyMail}>העתקה</button>
             {job.email && (
               <span className="warn">
                 לשלוח אל: <span dir="ltr">{job.email}</span>

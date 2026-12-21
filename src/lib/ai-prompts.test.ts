@@ -53,4 +53,10 @@ describe("AI prompts", () => {
     expect(prepPrompt(job, [])).not.toContain("5551234");
     expect(mailPrompt(job, "thanks")).not.toContain("5551234");
   });
+
+  it("signs the mail with the full name, or a placeholder for a guest", () => {
+    expect(mailPrompt(job, "thanks", "  נטע   כנרי ")).toContain("<sender>נטע כנרי</sender>");
+    expect(mailPrompt(job, "thanks", "")).toContain("[השם שלי]");
+    expect(mailPrompt(job, "thanks", "")).not.toContain("<sender>");
+  });
 });

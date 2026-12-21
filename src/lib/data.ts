@@ -2,7 +2,6 @@ import type { Prisma } from "@/generated/prisma/client";
 import { isAdmin } from "@/lib/admin";
 import { activityReport } from "@/lib/activity";
 import { addDays, dateToDay, dayToDate, todayInIsrael, type Day } from "@/lib/dates";
-import { guestCutoff } from "@/lib/demo-data";
 import { prisma } from "@/lib/prisma";
 import type { AccountView, JobView, Source, TrackerData } from "@/lib/types";
 
@@ -120,8 +119,9 @@ export const ADMIN_DAYS = 30;
 // The users table and the activity numbers. Account details only: never
 // anyone's jobs, contacts or notes.
 export async function loadAdminData(today: Day) {
-  const [users, guests, activity] = await Promise.all([
-    // Guests ("כניסה כאורח") are counted, not listed.
+  const [users, activity] = await Promise.all([
+    // Guests ("כניסה כאורח") are not listed: they are counted per day in
+    // DailyActivity.guests.
     prisma.user.findMany({
       // (`not: true` alone would also drop rows where it is empty.)
       where: { OR: [{ isAnonymous: false }, { isAnonymous: null }] },
@@ -137,11 +137,9 @@ export async function loadAdminData(today: Day) {
         accounts: { select: { providerId: true } },
       },
     }),
-    prisma.user.count({ where: { isAnonymous: true, createdAt: { gte: guestCutoff(new Date()) } } }),
     prisma.dailyActivity.findMany({ where: { day: { gte: dayToDate(addDays(today, -(ADMIN_DAYS - 1))) } } }),
   ]);
   return {
-    guests,
     users: users.map((u) => ({
       id: u.id,
       name: u.name,
@@ -153,7 +151,7 @@ export async function loadAdminData(today: Day) {
       password: u.accounts.some((a) => a.providerId === "credential"),
     })),
     activity: activityReport(
-      activity.map((a) => ({ day: dateToDay(a.day), users: a.users, minutes: a.minutes })),
+      activity.map((a) => ({ day: dateToDay(a.day), users: a.users, minutes: a.minutes, guests: a.guests })),
       today,
       ADMIN_DAYS,
     ),

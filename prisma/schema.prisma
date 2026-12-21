@@ -124,6 +124,9 @@ model DailyActivity {
   day     DateTime @id @db.Date
   users   Int      @default(0)
   minutes Int      @default(0)
+  // New guests that day ("כניסה כאורח"): a guest account is deleted after
+  // 7 days, so they are counted here to stay in the history.
+  guests  Int      @default(0)
 }
 
 // ---------- The job hunt ----------

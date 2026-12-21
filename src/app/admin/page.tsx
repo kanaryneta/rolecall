@@ -5,7 +5,6 @@ import { Logo } from "@/components/logo";
 import { averageMinutes, formatMinutes } from "@/lib/activity";
 import { isAdmin } from "@/lib/admin";
 import { ADMIN_DAYS, loadAdminData } from "@/lib/data";
-import { GUEST_DAYS } from "@/lib/demo-data";
 import { addDays, relativeDay, shortDay, todayInIsrael } from "@/lib/dates";
 import { getSession } from "@/lib/session";
 
@@ -25,7 +24,7 @@ async function AdminContent() {
   if (!session || !isAdmin(session.user.email)) notFound();
 
   const today = todayInIsrael();
-  const { users, guests, activity } = await loadAdminData(today);
+  const { users, activity } = await loadAdminData(today);
   const newThisWeek = users.filter((u) => u.signedUp >= addDays(today, -6)).length;
 
   return (
@@ -46,13 +45,13 @@ async function AdminContent() {
             <div className="kpis">
               <div><b className="big">{users.length}</b><span>רשומים</span></div>
               <div><b className="big">{newThisWeek}</b><span>חדשים השבוע</span></div>
-              <div><b className="big">{guests}</b><span>אורחים ב-{GUEST_DAYS} הימים האחרונים</span></div>
             </div>
           </div>
 
           <div className="box">
             <h3>שימוש ב-{ADMIN_DAYS} הימים האחרונים</h3>
             <div className="kpis">
+              <div><b className="big">{activity.guests}</b><span>כניסות לדמו (כאורח)</span></div>
               <div><b className="big">{activity.activeDays}</b><span>ימים עם כניסות</span></div>
               <div><b className="big">{activity.visits}</b><span>כניסות (אדם ביום)</span></div>
               <div><b className="big">{formatMinutes(activity.minutes)}</b><span>זמן באתר, הכול יחד</span></div>
@@ -60,17 +59,19 @@ async function AdminContent() {
             </div>
             <p className="warn">
               מספרים כלליים בלבד: לא נשמר מי נכנס ומתי. דקה נספרת כשהאתר פתוח ועל המסך. הכניסות שלך לא נספרות.
+              &quot;דמו&quot; הוא כמה נכנסו כאורח באותו יום; הם נספרים גם ב&quot;אנשים&quot; ובזמן באתר.
             </p>
             <div className="table-scroll">
               <table className="admin-table">
                 <thead>
-                  <tr><th>יום</th><th>אנשים</th><th>זמן באתר</th><th>ממוצע</th></tr>
+                  <tr><th>יום</th><th>אנשים</th><th>דמו</th><th>זמן באתר</th><th>ממוצע</th></tr>
                 </thead>
                 <tbody>
                   {activity.days.map((d) => (
-                    <tr key={d.day} className={d.users ? undefined : "idle"}>
+                    <tr key={d.day} className={d.users || d.guests ? undefined : "idle"}>
                       <td>{shortDay(d.day)}</td>
                       <td>{d.users}</td>
+                      <td>{d.guests || "-"}</td>
                       <td>{d.minutes ? formatMinutes(d.minutes) : "-"}</td>
                       <td>{d.users ? formatMinutes(averageMinutes(d.minutes, d.users)) : "-"}</td>
                     </tr>

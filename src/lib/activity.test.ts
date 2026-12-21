@@ -28,22 +28,29 @@ describe("activityReport", () => {
   it("fills missing days with zeros, newest first, and sums the period", () => {
     const report = activityReport(
       [
-        { day: "2026-12-21", users: 2, minutes: 30 },
-        { day: "2026-12-19", users: 1, minutes: 5 },
-        { day: "2026-11-01", users: 9, minutes: 99 }, // outside the period
+        { day: "2026-12-21", users: 2, minutes: 30, guests: 1 },
+        { day: "2026-12-19", users: 1, minutes: 5, guests: 0 },
+        { day: "2026-11-01", users: 9, minutes: 99, guests: 4 }, // outside the period
       ],
       "2026-12-21",
       3,
     );
     expect(report.days).toEqual([
-      { day: "2026-12-21", users: 2, minutes: 30 },
-      { day: "2026-12-20", users: 0, minutes: 0 },
-      { day: "2026-12-19", users: 1, minutes: 5 },
+      { day: "2026-12-21", users: 2, minutes: 30, guests: 1 },
+      { day: "2026-12-20", users: 0, minutes: 0, guests: 0 },
+      { day: "2026-12-19", users: 1, minutes: 5, guests: 0 },
     ]);
     expect(report.visits).toBe(3);
     expect(report.minutes).toBe(35);
+    expect(report.guests).toBe(1);
     expect(report.averageMinutes).toBe(12);
     expect(report.activeDays).toBe(2);
+  });
+
+  it("counts a day with only a new guest as a day with visits", () => {
+    const report = activityReport([{ day: "2026-12-21", users: 0, minutes: 0, guests: 2 }], "2026-12-21", 7);
+    expect(report.activeDays).toBe(1);
+    expect(report.guests).toBe(2);
   });
 
   it("has an average of 0 when nobody came", () => {

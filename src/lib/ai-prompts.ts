@@ -90,8 +90,15 @@ export function splitWebsite(research: string) {
   return { text: research.slice(0, at).trimEnd(), website: url };
 }
 
-export function mailPrompt(job: JobView, type: MailType) {
-  return `Write ${MAIL_TYPES[type].ask}, from a job candidate, in Hebrew. First person, avoid gendered verb forms where you can, warm and professional, 4 to 7 lines. First line: "נושא: ...". Address the contact by first name if known. Sign as [השם שלי]. Plain text, no Markdown.
+// senderName: the user's full name as typed at sign-up (or from Google), so
+// the draft is signed and ready to send. Empty for a guest: then a
+// placeholder to fill in.
+export function mailPrompt(job: JobView, type: MailType, senderName = "") {
+  const name = senderName.replace(/\s+/g, " ").trim().slice(0, 80);
+  const sign = name
+    ? `End with "בברכה," and on the next line exactly the sender's full name: <sender>${name}</sender>`
+    : `End with "בברכה," and on the next line [השם שלי]`;
+  return `Write ${MAIL_TYPES[type].ask}, from a job candidate, in Hebrew. First person, avoid gendered verb forms where you can, warm and professional, 4 to 7 lines. First line: "נושא: ...". Address the contact by first name if known. ${sign}. Plain text, no Markdown.
 Use only these facts:
 
 <job>

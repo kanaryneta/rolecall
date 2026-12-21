@@ -88,7 +88,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/ai/[kind]">
       });
     }
     if (kind === "mail") {
-      return streamText(mailPrompt(job, body.data.mailType ?? "follow"), false);
+      // Signed with her full name; a guest gets a placeholder instead of "אורח".
+      const sender = session.user.isAnonymous ? "" : session.user.name;
+      return streamText(mailPrompt(job, body.data.mailType ?? "follow", sender), false);
     }
     return new Response("Not found", { status: 404 });
   } catch (error) {
