@@ -1,13 +1,13 @@
 "use client";
 
-import { useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
+import { useId, useOptimistic, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import type { JobStatus } from "@/generated/prisma/enums";
 import { addNote, saveLearned, setJobStatus, setPinned } from "@/app/actions";
 import { MAIL_TYPES, splitWebsite, type MailType } from "@/lib/ai-prompts";
-import { relativeDay, shortDateTime, shortDay, type Day } from "@/lib/dates";
+import { daysBetween, relativeDay, shortDateTime, shortDay, type Day } from "@/lib/dates";
 import { mailtoLink } from "@/lib/mail-draft";
 import { telLink, whatsappLink } from "@/lib/phone";
-import { ADVANCED, STATUSES } from "@/lib/statuses";
+import { ADVANCED, isClosed, STATUSES, statusInfo } from "@/lib/statuses";
 import type { CvView, JobView } from "@/lib/types";
 import { JobFiles } from "@/components/job-files";
 import { PinButton } from "@/components/job-list";
@@ -17,6 +17,16 @@ import type { useAiStream } from "@/components/use-ai-stream";
 // "דף השליפה": everything about one job on one screen, for the moment a
 // recruiter calls. Also where the job is updated (status, call summary,
 // lesson) and where the Claude buttons are.
+// The name, the status and the next step are always in sight; the rest is in
+// four tabs, one subject at a time (Neta, 21.12.2026: "too much information").
+
+type Tab = "info" | "prep" | "log" | "files";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "info", label: "פרטים" },
+  { id: "prep", label: "הכנה" },
+  { id: "log", label: "שיחות" },
+  { id: "files", label: "קבצים" },
+];
 
 type Props = {
   job: JobView;
@@ -35,17 +45,29 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
   const [mailType, setMailType] = useState<MailType>(ADVANCED.includes(job.status) ? "thanks" : "follow");
   const [copied, setCopied] = useState("");
   const [pinned, pinLocally] = useOptimistic(job.starred);
-  // On a phone, the card stops after the blue box and "הצג עוד" opens the rest
-  // (Neta, 21.12.2026): during a call she needs the facts, not a long scroll.
-  // Until she presses it, it opens by itself while Claude writes something
-  // new for this job.
-  const [more, setMore] = useState<boolean | null>(null);
-
   const prep = ai.textFor(job.id, "prep");
   const research = ai.textFor(job.id, "research");
   const mail = ai.textFor(job.id, "mail");
   const askLesson = (job.status === "REJECTED" || job.status === "WITHDRAWN") && !job.learned;
-  const open = more ?? !!(prep || research || mail);
+  // Until she picks a tab: the one where Claude is writing something new.
+  const [picked, setPicked] = useState<Tab | null>(null);
+  const tab: Tab = picked ?? (prep || research ? "prep" : mail ? "log" : "info");
+  const tabId = useId();
+  const soon = !!job.nextDate && daysBetween(today, job.nextDate) <= 1;
+
+  // Arrow keys move between tabs; in Hebrew the next one is on the left.
+  function moveTab(e: KeyboardEvent<HTMLDivElement>) {
+    const step = e.key === "ArrowLeft" ? 1 : e.key === "ArrowRight" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const i = TABS.findIndex((t) => t.id === tab);
+    const next = TABS[(i + step + TABS.length) % TABS.length].id;
+    setPicked(next);
+    document.getElementById(`${tabId}-${next}`)?.focus();
+  }
+  const panel = (id: Tab) => ({
+    role: "tabpanel", id: `${tabId}-p-${id}`, "aria-labelledby": `${tabId}-${id}`, hidden: tab !== id, className: "jt-panel",
+  });
 
   function changeStatus(status: JobStatus) {
     startTransition(() => setJobStatus(job.id, status));
@@ -71,7 +93,19 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
     }
   }
 
+  // First what a recruiter's call needs.
   const facts: [string, React.ReactNode][] = [
+    [
+      "איש קשר",
+      (job.contactName || job.phone) && (
+        <>
+          {job.contactName}
+          {job.contactName && job.phone && " · "}
+          {job.phone && <a href={`tel:${job.phone}`} dir="ltr">{job.phone}</a>}
+        </>
+      ),
+    ],
+    ["שכר שאמרתי", job.salary],
     ["הגשתי", job.appliedOn && `${shortDay(job.appliedOn)} · ${relativeDay(job.appliedOn, today)}`],
     [
       "גרסת קו״ח",
@@ -94,20 +128,8 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
         </>
       ),
     ],
-    ["איפה מצאתי", job.source],
-    [
-      "איש קשר",
-      (job.contactName || job.phone) && (
-        <>
-          {job.contactName}
-          {job.contactName && job.phone && " · "}
-          {job.phone && <a href={`tel:${job.phone}`} dir="ltr">{job.phone}</a>}
-        </>
-      ),
-    ],
-    ["ציפיות שכר שאמרתי", job.salary],
     ["מיקום", [job.location, job.workModel].filter(Boolean).join(" · ")],
-    ["הצעד הבא", job.nextStep && [job.nextStep, job.nextDate && shortDay(job.nextDate), job.nextTime].filter(Boolean).join(" · ")],
+    ["מקור", job.source],
     [
       "קישורים",
       (isWebLink(job.link) || isWebLink(job.website)) && (
@@ -120,12 +142,15 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
     ],
   ];
 
-  const texts: [string, string][] = [
-    ["למה אני מתאים/ה", job.fit],
-    ["שאלות לשאול", job.questions],
-    ["על המשרה", job.description],
-    ["הערות", job.notes],
-  ];
+  const texts = (list: [string, string][]) =>
+    list.map(([label, value]) =>
+      value ? (
+        <div className="blk" key={label}>
+          <h4>{label}</h4>
+          <p>{value}</p>
+        </div>
+      ) : null,
+    );
 
   const prepText = prep?.text ?? job.prep;
   // While it streams, the research still ends with its "WEBSITE:" line.
@@ -156,26 +181,29 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
           </h2>
           <div className="role">{job.role}</div>
         </div>
-        <label className="label">
-          סטטוס
-          <select className="input" value={job.status} disabled={pending} onChange={(e) => changeStatus(e.target.value as JobStatus)}>
-            {STATUSES.map((s) => (
-              <option key={s.value} value={s.value}>{s.label}</option>
-            ))}
-          </select>
-        </label>
+        <select
+          className="st-pick"
+          style={{ "--c": statusInfo(job.status).color } as CSSProperties}
+          value={job.status}
+          disabled={pending}
+          aria-label="סטטוס"
+          onChange={(e) => changeStatus(e.target.value as JobStatus)}
+        >
+          {STATUSES.map((s) => (
+            <option key={s.value} value={s.value}>{s.label}</option>
+          ))}
+        </select>
       </div>
 
-      <div className="facts">
-        {facts.map(([label, value]) =>
-          value ? (
-            <div key={label}>
-              <span>{label}</span>
-              <b>{value}</b>
-            </div>
-          ) : null,
-        )}
-      </div>
+      {!isClosed(job.status) && (job.nextStep || job.nextDate) && (
+        <div className={`nx${soon ? " soon" : ""}`}>
+          <Icon name="calendar" />
+          <div>
+            <b>{job.nextStep || "הצעד הבא"}</b>
+            {job.nextDate && <span>{[relativeDay(job.nextDate, today), shortDay(job.nextDate), job.nextTime].filter(Boolean).join(" · ")}</span>}
+          </div>
+        </div>
+      )}
 
       {askLesson ? (
         <div className="lesson">
@@ -193,26 +221,41 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
         </div>
       ) : null}
 
-      <button type="button" className="more-btn" aria-expanded={open} aria-controls={`more-${job.id}`} onClick={() => setMore(!open)}>
-        {open ? "הצג פחות" : "הצג עוד"} <span aria-hidden="true">{open ? "▴" : "▾"}</span>
-      </button>
+      <div className="jt" role="tablist" aria-label="חלקי המשרה" onKeyDown={moveTab}>
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            id={`${tabId}-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls={`${tabId}-p-${t.id}`}
+            tabIndex={tab === t.id ? 0 : -1}
+            onClick={() => setPicked(t.id)}
+          >
+            {t.label}
+            {t.id === "files" && job.files.length > 0 && <small>{job.files.length}</small>}
+          </button>
+        ))}
+      </div>
 
-      <div className="card-more" id={`more-${job.id}`} data-open={open || undefined}>
-        {prepText && <AiBlock key={`prep-${!!prep}`} title="הכנה לשיחה" text={prepText} fresh={!!prep} />}
-
-        <div className="cols">
-          {texts.map(([label, value]) =>
+      <div {...panel("info")}>
+        <dl className="facts">
+          {facts.map(([label, value]) =>
             value ? (
-              <div className="blk" key={label}>
-                <h4>{label}</h4>
-                <p>{value}</p>
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
               </div>
             ) : null,
           )}
-        </div>
+        </dl>
+        {texts([["על המשרה", job.description], ["הערות", job.notes]])}
+      </div>
 
-        <JobFiles jobId={job.id} files={job.files} />
-
+      <div {...panel("prep")}>
+        {texts([["למה אני מתאים/ה", job.fit], ["שאלות לשאול", job.questions]])}
+        {prepText && <AiBlock key={`prep-${!!prep}`} title="הכנה לשיחה" text={prepText} fresh={!!prep} />}
         {researchText && (
           <AiBlock key={`research-${!!research}`} title="מחקר על החברה" text={researchText} fresh={!!research}>
             {!research?.busy && job.sources.length > 0 && (
@@ -229,7 +272,43 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
           </AiBlock>
         )}
 
+        {!job.fit && !job.questions && !prepText && !researchText && (
+          <p className="warn">עוד אין כאן הכנה. קלוד יכול לכתוב אותה לפי פרטי המשרה.</p>
+        )}
+        <div className="ai-acts">
+          <div className="two">
+            <button className="btn" disabled={prep?.busy} onClick={() => ai.run("prep", job.id)}>
+              <Icon name="sparkle" /> {job.prep ? "הכנה מחדש" : "הכנה לשיחה"}
+            </button>
+            <button className="btn" disabled={research?.busy} onClick={() => ai.run("research", job.id)}>
+              <Icon name="globe" /> {job.research ? "מחקר מחדש" : "מחקר על חברה"}
+            </button>
+          </div>
+        </div>
+      </div>
 
+      <div {...panel("log")}>
+        <div>
+          <div className="addnote">
+            <input
+              className="input"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && submitNote()}
+              placeholder="מה סוכם בשיחה?"
+              aria-label="סיכום שיחה"
+            />
+            <button className="btn sl" disabled={pending || !note.trim()} onClick={submitNote}>הוספה</button>
+          </div>
+          <ul className="tl">
+            {job.events.map((e) => (
+              <li key={e.id} className={e.kind === "STATUS" ? "st" : ""}>
+                <time>{shortDateTime(e.createdAt)}</time>
+                {e.text}
+              </li>
+            ))}
+          </ul>
+        </div>
         {mail && (
           <div className="blk sp">
             <h4>טיוטת מייל</h4>
@@ -261,50 +340,22 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
             </div>
           </div>
         )}
-
-        <div className="blk sp">
-          <h4>ציר זמן ושיחות</h4>
-          <div className="addnote">
-            <input
-              className="input"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && submitNote()}
-              placeholder="סיכום שיחה: עם מי דיברתי, מה סוכם…"
-              aria-label="סיכום שיחה"
-            />
-            <button className="btn sl" disabled={pending || !note.trim()} onClick={submitNote}>הוספה</button>
+        <div className="ai-acts">
+          <div className="mailrow">
+            <select className="input" value={mailType} onChange={(e) => setMailType(e.target.value as MailType)} aria-label="סוג מייל">
+              {Object.entries(MAIL_TYPES).map(([value, t]) => (
+                <option key={value} value={value}>{t.label}</option>
+              ))}
+            </select>
+            <button className="btn" disabled={mail?.busy} onClick={() => { setCopied(""); ai.run("mail", job.id, { mailType }); }}>
+              <Icon name="mail" /> טיוטת מייל
+            </button>
           </div>
-          <ul className="tl">
-            {job.events.map((e) => (
-              <li key={e.id} className={e.kind === "STATUS" ? "st" : ""}>
-                <time>{shortDateTime(e.createdAt)}</time>
-                {e.text}
-              </li>
-            ))}
-          </ul>
         </div>
       </div>
 
-      <div className="ai-acts">
-        <div className="two">
-          <button className="btn" disabled={prep?.busy} onClick={() => ai.run("prep", job.id)}>
-            <Icon name="sparkle" /> {job.prep ? "הכנה מחדש" : "הכנה לשיחה"}
-          </button>
-          <button className="btn" disabled={research?.busy} onClick={() => ai.run("research", job.id)}>
-            <Icon name="globe" /> {job.research ? "מחקר מחדש" : "מחקר על חברה"}
-          </button>
-        </div>
-        <div className="mailrow">
-          <select className="input" value={mailType} onChange={(e) => setMailType(e.target.value as MailType)} aria-label="סוג מייל">
-            {Object.entries(MAIL_TYPES).map(([value, t]) => (
-              <option key={value} value={value}>{t.label}</option>
-            ))}
-          </select>
-          <button className="btn" disabled={mail?.busy} onClick={() => { setCopied(""); ai.run("mail", job.id, { mailType }); }}>
-            <Icon name="mail" /> טיוטת מייל
-          </button>
-        </div>
+      <div {...panel("files")}>
+        <JobFiles jobId={job.id} files={job.files} />
       </div>
 
       <div className="acts end">

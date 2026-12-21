@@ -278,11 +278,11 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
                       <div className="role">{[openContact.org, openContact.kind].filter(Boolean).join(" · ")}</div>
                     </div>
                   </div>
-                  <div className="facts">
-                    {openContact.phone && <div><span>טלפון</span><b><a href={`tel:${openContact.phone}`} dir="ltr">{openContact.phone}</a></b></div>}
-                    {openContact.email && <div><span>מייל</span><b dir="ltr">{openContact.email}</b></div>}
-                    <div><span>משרות ממנו/ה</span><b>{jobsOfContact(openContact, data.jobs).length}</b></div>
-                  </div>
+                  <dl className="facts">
+                    {openContact.phone && <div><dt>טלפון</dt><dd><a href={`tel:${openContact.phone}`} dir="ltr">{openContact.phone}</a></dd></div>}
+                    {openContact.email && <div><dt>מייל</dt><dd><span dir="ltr">{openContact.email}</span></dd></div>}
+                    <div><dt>משרות ממנו/ה</dt><dd>{jobsOfContact(openContact, data.jobs).length}</dd></div>
+                  </dl>
                   {openContact.notes && <div className="blk"><h4>הערות</h4><p>{openContact.notes}</p></div>}
                   <div className="blk sp">
                     <h4>המשרות</h4>
