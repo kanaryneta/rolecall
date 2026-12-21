@@ -512,7 +512,8 @@ dialog.dlg form > .foot:last-child {
 .auth-or::before, .auth-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 .auth-google { width: 100%; min-height: 50px; gap: 10px; font-size: 16px; }
 .auth-switch { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; text-align: center; }
-.auth-guest { border: 1px dashed var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 10px; text-align: center; color: var(--mut); }
+/* A dark blue frame, so recruiters see it at once (Neta's choice, 21.12.2026). */
+.auth-guest { border: 2px solid var(--acc); border-radius: 14px; padding: 14px; display: grid; gap: 10px; text-align: center; color: var(--mut); }
 .auth-guest b { color: var(--ink); }
 .auth-guest .btn { background: var(--tint); border-color: transparent; color: var(--hi); font-weight: 700; }
 /* Inside the site, for a guest: this is a demo account. */
