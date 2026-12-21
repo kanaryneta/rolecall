@@ -13,6 +13,7 @@ import { parseView, viewUrl, type Open, type Page } from "@/lib/view";
 import { ActivityPing } from "@/components/activity-ping";
 import { Assistant } from "@/components/assistant";
 import { AccountDialog, DeleteAccountDialog } from "@/components/account-dialog";
+import { Bell } from "@/components/bell";
 import { A11yButton, AppMenu } from "@/components/app-menu";
 import { SignOutButton } from "@/components/auth-buttons";
 import { BackupDialog } from "@/components/backup-dialog";
@@ -147,7 +148,8 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
     ...found.contacts.map((c) => ({ key: `c${c.id}`, open: { type: "contact" as const, id: c.id }, title: c.name, sub: c.org || "איש קשר" })),
     ...found.jobs.map((j) => ({ key: `j${j.id}`, open: { type: "job" as const, id: j.id }, title: j.company, sub: j.role })),
   ];
-  const urgent = attentionItems(data.jobs, today).filter((i) => i.urgent).length;
+  const attention = attentionItems(data.jobs, today);
+  const urgent = attention.filter((i) => i.urgent).length;
   const openJobById = (id: string) => go("jobs", { type: "job", id });
   const editItem = (kind: ItemKind, id: string | null) => setItemForm({ kind, id });
   const itemData =
@@ -192,6 +194,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
               {account.isAdmin && <a className="btn gh" href="/admin">ניהול</a>}
               <SignOutButton />
             </span>
+            <Bell items={attention} openJob={openJobById} />
             <A11yButton />
             <AppMenu
               account={account}

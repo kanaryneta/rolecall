@@ -59,5 +59,12 @@ export function useAiStream() {
   // for a mail, until another one starts).
   const textFor = (jobId: string, kind: AiKind) => (state?.key === `${jobId}:${kind}` ? state : null);
 
-  return { run, textFor, setText: (text: string) => setState((s) => (s ? { ...s, text } : s)) };
+  // The trash on a mail draft: stop it if it's still being written, and drop it.
+  const clear = (jobId: string, kind: AiKind) => {
+    if (state?.key !== `${jobId}:${kind}`) return;
+    abort.current?.abort();
+    setState(null);
+  };
+
+  return { run, textFor, clear, setText: (text: string) => setState((s) => (s ? { ...s, text } : s)) };
 }

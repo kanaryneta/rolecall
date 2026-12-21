@@ -1,14 +1,15 @@
 "use client";
 
-import { useRef, useState, useTransition, type ReactNode } from "react";
+import { useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import type { JobStatus } from "@/generated/prisma/enums";
-import { addNote, saveLearned, setJobStatus } from "@/app/actions";
+import { addNote, saveLearned, setJobStatus, setPinned } from "@/app/actions";
 import { MAIL_TYPES, splitWebsite, type MailType } from "@/lib/ai-prompts";
 import { relativeDay, shortDateTime, shortDay, type Day } from "@/lib/dates";
 import { mailtoLink } from "@/lib/mail-draft";
 import { ADVANCED, STATUSES } from "@/lib/statuses";
 import type { CvView, JobView } from "@/lib/types";
 import { JobFiles } from "@/components/job-files";
+import { PinButton } from "@/components/job-list";
 import { Icon, isWebLink } from "@/components/ui";
 import type { useAiStream } from "@/components/use-ai-stream";
 
@@ -32,6 +33,7 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
   const [lesson, setLesson] = useState("");
   const [mailType, setMailType] = useState<MailType>(ADVANCED.includes(job.status) ? "thanks" : "follow");
   const [copied, setCopied] = useState("");
+  const [pinned, pinLocally] = useOptimistic(job.starred);
 
   const prep = ai.textFor(job.id, "prep");
   const research = ai.textFor(job.id, "research");
@@ -126,9 +128,18 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
     <article className="card" aria-busy={pending}>
       <div className="head">
         <div>
-          <h2>
-            {job.starred && <span className="star" title="משרת חלום">★ </span>}
+          <h2 className="pin-h">
             {job.company}
+            <PinButton
+              company={job.company}
+              on={pinned}
+              toggle={() =>
+                startTransition(async () => {
+                  pinLocally(!pinned);
+                  await setPinned(job.id, !pinned);
+                })
+              }
+            />
           </h2>
           <div className="role">{job.role}</div>
         </div>
@@ -203,7 +214,27 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
       {mail && (
         <div className="blk sp">
           <h4>טיוטת מייל</h4>
-          <textarea className="input" style={{ minHeight: 200 }} value={mail.text} onChange={(e) => ai.setText(e.target.value)} aria-label="טיוטת מייל" />
+          {/* Copy and delete as small icons in the box's corner. */}
+          <div className="tbox">
+            <textarea className="input" style={{ minHeight: 200 }} value={mail.text} onChange={(e) => ai.setText(e.target.value)} aria-label="טיוטת מייל" />
+            <div className="tbox-tools">
+              <button type="button" className="ib" disabled={mail.busy} onClick={copyMail} aria-label="העתקת הטיוטה" title="העתקה">
+                <Icon name={copied === "הועתק" ? "check" : "copy"} />
+              </button>
+              <button
+                type="button"
+                className="ib del"
+                onClick={() => {
+                  setCopied("");
+                  ai.clear(job.id, "mail");
+                }}
+                aria-label="מחיקת הטיוטה"
+                title="מחיקת הטיוטה"
+              >
+                <Icon name="trash" />
+              </button>
+            </div>
+          </div>
           <div className="addnote">
             {/* The device's mail app, with the draft (as edited here) and the address. */}
             <a
@@ -214,13 +245,12 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
             >
               <Icon name="mail" /> פתיחה באפליקציית המייל
             </a>
-            <button className="btn" disabled={mail.busy} onClick={copyMail}>העתקה</button>
             {job.email && (
               <span className="warn">
                 לשלוח אל: <span dir="ltr">{job.email}</span>
               </span>
             )}
-            <span className="warn">{copied}</span>
+            <span className="warn" role="status">{copied}</span>
           </div>
         </div>
       )}
