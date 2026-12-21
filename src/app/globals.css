@@ -145,9 +145,15 @@ textarea.input { min-height: 90px; resize: vertical; }
     display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px;
     border: 1px solid var(--line2); border-radius: 12px; background: var(--card); color: var(--acc); cursor: pointer;
   }
-  /* With large text (menu, נגישות) the buttons drop under the name instead of covering it. */
-  .top h1 { font-size: calc(22px * var(--fs)); flex: 1 0 auto; white-space: nowrap; }
-  .top .acts { flex-wrap: nowrap; margin-inline-start: auto; }
+  /* Neta's layout (21.12.2026): on the right ☰, then 🔔 and נגישות; on the
+     left the logo, with "RoleCall" to its right. With large text the name
+     drops under the buttons instead of covering them. */
+  .top h1 {
+    order: 2; font-size: calc(22px * var(--fs)); flex: 1 0 auto; white-space: nowrap;
+    flex-direction: row-reverse; justify-content: flex-start;
+  }
+  .top .acts { order: 1; flex-wrap: nowrap; }
+  .top .acts .menu-btn { order: -1; }
   .top .acts .btn { min-height: 40px; padding: 0 12px; }
 }
 .stack { display: grid; gap: 14px; align-content: start; }
