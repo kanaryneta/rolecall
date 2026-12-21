@@ -606,7 +606,7 @@ export async function adminResetActivity(): Promise<AdminResult> {
   return { ok: true };
 }
 
-// "איפוס היום הזה" on /admin: the visits of one day in the calendar.
+// "איפוס 21 בדצמ׳" on /admin: the visits of the day chosen in the calendar.
 export async function adminResetDay(day: string): Promise<AdminResult> {
   const me = await requireUser();
   if (!isAdmin(me.email)) return { ok: false, error: "אין הרשאה" };

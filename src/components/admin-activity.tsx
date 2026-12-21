@@ -4,7 +4,7 @@ import { useState, type CSSProperties } from "react";
 import { adminDeleteUser, adminResetActivity, adminResetDay } from "@/app/actions";
 import { Icon, Modal } from "@/components/ui";
 import { formatMinutes, LENGTHS, monthCells, monthStart, type DaySummary } from "@/lib/activity";
-import { dayToDate, type Day } from "@/lib/dates";
+import { dayToDate, shortDay, type Day } from "@/lib/dates";
 
 // The parts of /admin that react to clicks: the calendar of visits, the bin
 // next to each user, and the two resets (one day, or everything).
@@ -40,7 +40,10 @@ export function ActivityCalendar({ days, today }: { days: DaySummary[]; today: D
     <div className="box">
       <div className="act-head">
         <h3>כניסות לאתר</h3>
-        <ResetActivityButton />
+        <div className="act-resets">
+          <ResetDayButton day={selected} disabled={!byDay.has(selected)} />
+          <ResetActivityButton />
+        </div>
       </div>
       <div className="act-cols">
         <div>
@@ -93,37 +96,34 @@ function DayDetails({ day, summary }: { day: Day; summary?: DaySummary }) {
   }
   const most = Math.max(...summary.lengths.map((l) => l.members + l.guests));
   return (
-    <div className="act-detail">
-      <div aria-live="polite">
-        <h4>{longDay(day)}</h4>
-        <p className="act-sum">
-          <b className="big">{number.format(summary.people)}</b> {summary.people === 1 ? "נכנס/ה" : "נכנסו"}
-          {summary.people > 1 && <span>חצי מהם היו באתר עד {formatMinutes(summary.median)}</span>}
-        </p>
-        <ul className="act-key">
-          <li><i className="m" />משתמשים רשומים: {number.format(summary.people - summary.guests)}</li>
-          <li><i className="g" />דמו: {number.format(summary.guests)}</li>
-        </ul>
-        <h5>כמה זמן היו באתר</h5>
-        <dl className="act-bars">
-          {LENGTHS.map(({ label }, i) => {
-            const { members, guests } = summary.lengths[i];
-            return (
-              <div key={label} title={`${label}: ${number.format(members)} רשומים, ${number.format(guests)} דמו`}>
-                <dt>{label}</dt>
-                <dd>
-                  <span className="track" aria-hidden="true">
-                    {members > 0 && <i className="m" style={{ width: `${(100 * members) / most}%` }} />}
-                    {guests > 0 && <i className="g" style={{ width: `${(100 * guests) / most}%` }} />}
-                  </span>
-                  <b>{number.format(members + guests)}</b>
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-      </div>
-      <ResetDayButton key={day} day={day} />
+    <div className="act-detail" aria-live="polite">
+      <h4>{longDay(day)}</h4>
+      <p className="act-sum">
+        <b className="big">{number.format(summary.people)}</b> {summary.people === 1 ? "נכנס/ה" : "נכנסו"}
+        {summary.people > 1 && <span>חצי מהם היו באתר עד {formatMinutes(summary.median)}</span>}
+      </p>
+      <ul className="act-key">
+        <li><i className="m" />משתמשים רשומים: {number.format(summary.people - summary.guests)}</li>
+        <li><i className="g" />דמו: {number.format(summary.guests)}</li>
+      </ul>
+      <h5>כמה זמן היו באתר</h5>
+      <dl className="act-bars">
+        {LENGTHS.map(({ label }, i) => {
+          const { members, guests } = summary.lengths[i];
+          return (
+            <div key={label} title={`${label}: ${number.format(members)} רשומים, ${number.format(guests)} דמו`}>
+              <dt>{label}</dt>
+              <dd>
+                <span className="track" aria-hidden="true">
+                  {members > 0 && <i className="m" style={{ width: `${(100 * members) / most}%` }} />}
+                  {guests > 0 && <i className="g" style={{ width: `${(100 * guests) / most}%` }} />}
+                </span>
+                <b>{number.format(members + guests)}</b>
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
     </div>
   );
 }
@@ -160,12 +160,13 @@ function ResetActivityButton() {
   );
 }
 
-// Under the chosen day's details: that day only.
-function ResetDayButton({ day }: { day: Day }) {
+// Only the day chosen in the calendar. Its date is on the button, because the
+// day's details can be far below it on a phone. Off when nobody came that day.
+function ResetDayButton({ day, disabled }: { day: Day; disabled: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="btn danger act-reset" onClick={() => setOpen(true)}>איפוס היום הזה</button>
+      <button className="btn danger" disabled={disabled} onClick={() => setOpen(true)}>איפוס {shortDay(day)}</button>
       {open && (
         <ConfirmDialog title={`לאפס את ${longDay(day)}?`} yes="כן, לאפס את היום" action={() => adminResetDay(day)} onClose={() => setOpen(false)}>
           <b>האיפוס לא ניתן לשחזור.</b> הכניסות והזמנים של היום הזה בלבד יימחקו. שאר הימים והחשבונות נשארים.
