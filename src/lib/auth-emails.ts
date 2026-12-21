@@ -5,7 +5,7 @@ import { firstName } from "@/lib/names";
 
 export type Email = { subject: string; text: string; html: string };
 
-const escape = (value: string) =>
+export const escape = (value: string) =>
   value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 
 function build(name: string, subject: string, lines: string[], button: string, url: string, footer: string): Email {

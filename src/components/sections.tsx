@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { addCommonQuestions } from "@/app/actions";
 import { orderAnswers } from "@/lib/answers";
 import { AnswerActs } from "@/components/ready-answers";
@@ -17,7 +17,7 @@ import { CvFile, NewCvFromFile } from "@/components/job-files";
 // (השבוע), CV versions (קו״ח), ready answers and lessons (הכנה לראיון), and
 // contacts (אנשי קשר). tracker.tsx puts each on its page.
 
-const DAY_NAMES = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
+const DAY_NAMES = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
 
 type Props = {
   data: TrackerData;
@@ -31,6 +31,18 @@ export function WeekCalendar({ data, today, openJob }: Pick<Props, "data" | "tod
   const start = weekStart(today, offset);
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const label = { 0: "השבוע", 1: "שבוע הבא", [-1]: "שבוע שעבר" }[offset];
+  const cal = useRef<HTMLDivElement>(null);
+
+  // On a phone the week scrolls sideways: start at today (this week), or at
+  // Sunday (another week). Only the calendar scrolls, never the page.
+  useEffect(() => {
+    const el = cal.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    const first = el.querySelector<HTMLElement>(".day.today") ?? el.querySelector<HTMLElement>(".day");
+    if (!first) return;
+    const pad = parseFloat(getComputedStyle(el).paddingInlineStart) || 0;
+    el.scrollLeft += first.getBoundingClientRect().right - el.getBoundingClientRect().right + pad;
+  }, [offset]);
 
   return (
     <>
@@ -42,29 +54,32 @@ export function WeekCalendar({ data, today, openJob }: Pick<Props, "data" | "tod
           <button className="btn" onClick={() => setOffset((o) => o + 1)}>הבא ←</button>
         </div>
       </div>
-      <div className="cal">
+      <div className="cal" ref={cal}>
         {days.map((day, i) => {
           const events = data.jobs
             .filter((j) => j.nextDate === day && !isClosed(j.status))
             .sort((a, b) => (a.nextTime || "99").localeCompare(b.nextTime || "99"));
           const sent = sentOn(data.jobs, day);
           return (
-            <div key={day} className={`day${day === today ? " today" : ""}${events.length || day === today ? "" : " none"}`}>
+            <div key={day} className={`day${day === today ? " today" : ""}`}>
               <h4>
-                <span>{DAY_NAMES[i]} {numericDay(day)}</span>
+                <span>{DAY_NAMES[i]}</span>
+                <span className="num">{numericDay(day)}</span>
                 {sent > 0 && <small>{sent === 1 ? "הגשה אחת" : `${sent} הגשות`}</small>}
               </h4>
               {events.map((j) => (
                 <button key={j.id} className="ev" onClick={() => openJob(j.id)}>
-                  <b>{j.nextTime && `${j.nextTime} · `}{j.company}</b>
-                  {j.nextStep || j.role}
+                  {j.nextTime && <span className="t">{j.nextTime}</span>}
+                  <b>{j.company}</b>
+                  <span>{j.nextStep || j.role}</span>
                 </button>
               ))}
+              {events.length === 0 && <span className="free" aria-label="אין אירועים">·</span>}
             </div>
           );
         })}
       </div>
-      <p className="warn" style={{ marginTop: 8 }}>ביומן מופיעות משרות שיש להן תאריך ב&quot;הצעד הבא&quot;. בטלפון מוצגים רק ימים עם אירועים.</p>
+      <p className="warn" style={{ marginTop: 8 }}>ביומן מופיעות משרות שיש להן תאריך ב&quot;הצעד הבא&quot;. בטלפון גוללים את הימים הצידה.</p>
     </>
   );
 }

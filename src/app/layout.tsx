@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Heebo } from "next/font/google";
 import { RefreshWhenStale } from "@/components/refresh-when-stale";
+import { DISPLAY_SCRIPT } from "@/lib/display";
 import "./globals.css";
 
 const heebo = Heebo({ variable: "--font-heebo", subsets: ["hebrew", "latin"], weight: ["400", "500", "700", "800"] });
@@ -23,7 +24,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="he" dir="rtl" className={`${heebo.variable} antialiased`}>
+    // The script sets the text size and theme chosen in the menu before the
+    // first frame, so <html> differs from the server's: hence the warning off.
+    <html lang="he" dir="rtl" className={`${heebo.variable} antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: DISPLAY_SCRIPT }} />
+      </head>
       <body>
         {children}
         <RefreshWhenStale />

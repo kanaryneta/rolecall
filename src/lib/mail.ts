@@ -13,7 +13,8 @@ const transport = nodemailer.createTransport({
   auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD },
 });
 
-export async function sendEmail(to: string, email: Email) {
+// replyTo: "השב" in the mail app answers that address (feedback: the person who wrote it).
+export async function sendEmail(to: string | string[], email: Email, replyTo?: string) {
   if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
     // On the live site that is a setup mistake. Locally, print the link instead.
     if (process.env.NODE_ENV === "production") throw new Error("GMAIL_USER / GMAIL_APP_PASSWORD missing");
@@ -23,6 +24,7 @@ export async function sendEmail(to: string, email: Email) {
   await transport.sendMail({
     from: { name: "RoleCall", address: process.env.GMAIL_USER },
     to,
+    replyTo,
     subject: email.subject,
     text: email.text,
     html: email.html,
