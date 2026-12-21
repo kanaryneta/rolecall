@@ -4,7 +4,6 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { deleteJob, restoreJob } from "@/app/actions";
 import { attentionItems } from "@/lib/attention";
-import { GUEST_DAYS } from "@/lib/demo-data";
 import type { Day } from "@/lib/dates";
 import { jobsOfContact, phoneDigits, quickSearch } from "@/lib/search";
 import type { Greet } from "@/lib/greeting";
@@ -155,7 +154,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
     <>
       {account.isGuest && (
         <p className="band guest-bar">
-          חשבון אורח עם משרות לדוגמה: אפשר לנסות הכול. הוא נמחק אחרי {GUEST_DAYS} ימים.
+          חשבון דמו עם משרות לדוגמה: אפשר לנסות הכול.
         </p>
       )}
       <header className="band top">

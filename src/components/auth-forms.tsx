@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { authClient } from "@/lib/auth-client";
-import { GUEST_DAYS } from "@/lib/demo-data";
 import { authErrorText, isValidUsername, isWrongLogin, loginKind, MIN_PASSWORD, USERNAME_HINT } from "@/lib/login";
 import { firstName } from "@/lib/names";
 
@@ -39,7 +38,7 @@ const FEATURES = [
   "הכול נשמר ומסתנכרן בין המחשב לטלפון",
 ];
 
-export function AuthShell({ children, below }: { children: ReactNode; below?: ReactNode }) {
+export function AuthShell({ children, above, below }: { children: ReactNode; above?: ReactNode; below?: ReactNode }) {
   return (
     <main className="band auth">
       <div className="auth-col">
@@ -48,6 +47,7 @@ export function AuthShell({ children, below }: { children: ReactNode; below?: Re
           <h1>RoleCall</h1>
           <p>כל חיפוש העבודה במקום אחד</p>
         </header>
+        {above}
         <div className="auth-card">{children}</div>
         {below}
         <ul className="auth-checks">
@@ -192,12 +192,8 @@ export function SignInPage() {
 
   return (
     <AuthShell
-      below={
-        <>
-          <p className="auth-switch">אין לך חשבון? <button className="link" onClick={() => go("signup")}>יצירת משתמש חדש</button></p>
-          <GuestBox />
-        </>
-      }
+      above={<GuestBox />}
+      below={<p className="auth-switch">אין לך חשבון? <button className="link" onClick={() => go("signup")}>יצירת משתמש חדש</button></p>}
     >
       {notice && <p className="auth-msg" role="alert">{notice}</p>}
       <SignInForm
@@ -304,9 +300,10 @@ function SignInForm({ onForgot, onSignUp }: { onForgot: () => void; onSignUp: (l
   );
 }
 
-// "כניסה כאורח" (src/lib/guest.ts): for recruiters who come from Neta's CV.
-// A private account with a demo job hunt, no sign-up, deleted after
-// GUEST_DAYS days.
+// "כניסה כאורח" (src/lib/guest.ts): for recruiters who come from Neta's CV,
+// above the sign-in card so they see it at once (Neta's choice, 21.12.2026).
+// A private demo account, no sign-up. It is deleted after GUEST_DAYS days,
+// but the page doesn't say so: for a demo it doesn't matter (her choice).
 function GuestBox() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -325,7 +322,7 @@ function GuestBox() {
 
   return (
     <div className="auth-guest">
-      <p><b>רק רוצים להציץ?</b> אפשר להיכנס כאורח, בלי הרשמה, לחשבון עם משרות לדוגמה. הוא נמחק אחרי {GUEST_DAYS} ימים.</p>
+      <p><b>רק רוצים להציץ?</b> אפשר להיכנס כאורח, בלי הרשמה, לחשבון דמו עם משרות לדוגמה.</p>
       {error && <p className="auth-err" role="alert">{error}</p>}
       <button type="button" className="btn auth-wide" disabled={busy} onClick={enter}>{busy ? "נכנסים…" : "כניסה כאורח"}</button>
     </div>
