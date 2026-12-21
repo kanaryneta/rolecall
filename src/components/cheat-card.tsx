@@ -4,7 +4,7 @@ import { useId, useOptimistic, useRef, useState, useTransition, type CSSProperti
 import type { JobStatus } from "@/generated/prisma/enums";
 import { addNote, saveLearned, setJobStatus, setPinned } from "@/app/actions";
 import { MAIL_TYPES, splitWebsite, type MailType } from "@/lib/ai-prompts";
-import { daysBetween, relativeDay, shortDateTime, shortDay, type Day } from "@/lib/dates";
+import { relativeDay, shortDateTime, shortDay, urgency, type Day } from "@/lib/dates";
 import { mailtoLink } from "@/lib/mail-draft";
 import { telLink, whatsappLink } from "@/lib/phone";
 import { ADVANCED, isClosed, STATUSES, statusInfo } from "@/lib/statuses";
@@ -53,7 +53,6 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
   const [picked, setPicked] = useState<Tab | null>(null);
   const tab: Tab = picked ?? (prep || research ? "prep" : mail ? "log" : "info");
   const tabId = useId();
-  const soon = !!job.nextDate && daysBetween(today, job.nextDate) <= 1;
 
   // Arrow keys move between tabs; in Hebrew the next one is on the left.
   function moveTab(e: KeyboardEvent<HTMLDivElement>) {
@@ -196,7 +195,7 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
       </div>
 
       {!isClosed(job.status) && (job.nextStep || job.nextDate) && (
-        <div className={`nx${soon ? " soon" : ""}`}>
+        <div className={`nx u-${job.nextDate ? urgency(job.nextDate, today) : "later"}`}>
           <Icon name="calendar" />
           <div>
             <b>{job.nextStep || "הצעד הבא"}</b>

@@ -254,27 +254,14 @@ textarea.input { min-height: 90px; resize: vertical; }
 /* A job as a card */
 .jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .jobs.list { grid-template-columns: minmax(0, 1fr); }
-/* Grid on a phone: two small cards side by side. */
-@media (max-width: 600px) {
-  .jobs.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .jobs.grid .jc { padding: 10px; }
-  .jobs.grid .jc .tp { flex-direction: column; gap: 6px; }
-  .jobs.grid .jc .tags { justify-content: start; }
-  .jobs.grid .jc .ic { width: 32px; height: 32px; font-size: calc(16px * var(--fs)); }
-  .jobs.grid .jc .co { font-size: calc(16px * var(--fs)); }
-  .jobs.grid .jc .ro { font-size: calc(13px * var(--fs)); }
-  .jobs.grid .jc .next { font-size: calc(13px * var(--fs)); padding: 6px 8px; }
-  .jobs.grid .jc .meta, .jobs.grid .jc .go { display: none; }
-}
 .jc {
-  display: flex; flex-direction: column; gap: 2px; text-align: start; width: 100%; cursor: pointer;
-  background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px;
+  display: flex; flex-direction: column; gap: 12px; text-align: start; width: 100%; cursor: pointer;
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px;
   transition: border-color .15s, translate .15s;
 }
 .jc:hover { border-color: var(--line2); translate: 0 -2px; }
 /* 📌 on each card, in its top corner (a button beside the card's own button). */
 .jc-w { position: relative; display: grid; }
-.jc-w .jc .tp { padding-inline-end: 34px; }
 .jc-w.pinned .jc { border-color: color-mix(in srgb, var(--hi) 45%, var(--line)); background: color-mix(in srgb, var(--tint) 45%, var(--card)); }
 .pin {
   display: inline-grid; place-items: center; width: 36px; height: 36px; flex: none; border: 0; border-radius: 999px;
@@ -284,21 +271,44 @@ textarea.input { min-height: 90px; resize: vertical; }
 .pin.on { color: var(--hi); rotate: -30deg; }
 .jc-w .pin { position: absolute; top: 8px; inset-inline-end: 8px; }
 .pin-h { display: flex; align-items: center; gap: 6px; }
-.jc .tp { display: flex; justify-content: space-between; align-items: start; gap: 8px; margin-bottom: 8px; }
-.jc .ic {
-  width: 38px; height: 38px; border-radius: 10px; background: var(--tint); color: var(--hi);
-  display: grid; place-items: center; font-weight: 800; font-size: calc(18px * var(--fs)); flex: none;
+.jc .who { display: grid; justify-items: start; gap: 2px; }
+.jc .co { padding-inline-end: 32px; font-weight: 800; font-size: calc(18px * var(--fs)); line-height: 1.3; overflow-wrap: anywhere; }
+.jc .ro { color: var(--mut); font-size: calc(14px * var(--fs)); line-height: 1.4; overflow-wrap: anywhere; }
+.jc .pill { margin-top: 6px; }
+/* How soon the next step is: red, yellow or gray (`urgency` in src/lib/dates.ts). */
+.u-now { --u: light-dark(#b42318, #ff9a8c); --ub: light-dark(#fdecea, #3a1a19); --us: light-dark(#d9483b, #e5675a); }
+.u-soon { --u: light-dark(#854d0e, #f5d565); --ub: light-dark(#fdf3c8, #332a10); --us: light-dark(#dfb21b, #d4ac2b); }
+.u-later { --u: light-dark(#475569, #b4c1d3); --ub: light-dark(#f1f5f9, #1e2a42); --us: light-dark(#94a3b8, #56657d); }
+/* The next step, like an event in a calendar: a strip on its side. */
+.jc .when {
+  margin-top: auto; display: grid; gap: 4px; padding: 9px 10px; padding-inline-start: 14px; border-radius: 10px;
+  background: linear-gradient(var(--us), var(--us)) right / 4px 100% no-repeat var(--ub);
+  font-size: calc(14px * var(--fs)); line-height: 1.4;
 }
-.jc .tags { display: flex; flex-wrap: wrap; gap: 4px; justify-content: end; }
-.jc .co { font-weight: 800; font-size: calc(19px * var(--fs)); line-height: 1.25; }
-.jc .ro { color: var(--mut); font-size: calc(15px * var(--fs)); }
-.jc .next {
-  background: var(--note); border-inline-start: 3px solid var(--acc); padding: 8px 10px;
-  font-size: calc(14px * var(--fs)); font-weight: 500; margin-top: 8px;
+.jc .d { display: flex; align-items: center; gap: 8px; }
+.jc .d > b { flex: none; font-size: calc(27px * var(--fs)); font-weight: 700; line-height: 1; color: var(--u); }
+.jc .d > span { font-size: calc(13px * var(--fs)); line-height: 1.35; }
+.jc .d strong { display: block; font-weight: 700; color: var(--u); }
+.jc .what { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.jc .ft { margin-top: auto; color: var(--mut); font-size: calc(13px * var(--fs)); }
+.jobs.grid .jc .extra { display: none; }
+.jc .when + .ft { margin-top: 0; }
+.jc.closed .co { color: var(--mut); }
+/* Grid on a phone: two small cards side by side. */
+@media (max-width: 600px) {
+  .jobs.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .jobs.grid .jc { padding: 12px; }
+  .jobs.grid .jc .co { font-size: calc(16px * var(--fs)); padding-inline-end: 26px; }
+  .jobs.grid .jc .ro, .jobs.grid .jc .when { font-size: calc(13px * var(--fs)); }
+  .jobs.grid .jc .d > span { font-size: calc(12px * var(--fs)); }
+  .jobs.grid .jc-w .pin { top: 4px; inset-inline-end: 2px; }
 }
-.jc .next b { color: var(--urgent); }
-.jc .meta { margin-top: 8px; background: var(--pan); border-radius: 10px; padding: 8px 10px; display: grid; gap: 2px; font-size: calc(13px * var(--fs)); color: var(--mut); }
-.jc .go { margin-top: auto; padding-top: 10px; font-size: calc(14px * var(--fs)); font-weight: 700; color: var(--hi); }
+/* A list on a computer: the next step beside the name, not under it. */
+@media (min-width: 861px) {
+  .jobs.list .jc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, .7fr); align-items: center; gap: 24px; padding-inline-end: 56px; }
+  .jobs.list .jc .when { grid-column: 2; margin: 0; }
+  .jobs.list .jc .ft { grid-column: 3; margin: 0; }
+}
 .pill {
   --c: var(--mut);
   display: inline-flex; align-items: center; gap: 6px; font-size: calc(13px * var(--fs)); font-weight: 700; padding: 3px 10px;
@@ -307,11 +317,14 @@ textarea.input { min-height: 90px; resize: vertical; }
   color: color-mix(in oklab, var(--c) 72%, var(--ink));
 }
 .pill.star { --c: #d99a00; }
-/* Status pills: the colors are pastel, so a stronger tint and darker text. */
-.pill.st {
-  background: light-dark(color-mix(in srgb, var(--c) 40%, var(--card)), color-mix(in srgb, var(--c) 20%, var(--card)));
-  color: light-dark(color-mix(in oklab, var(--c) 35%, var(--ink)), var(--c));
-}
+/* A status: gray, and only its sign wears the color. */
+.pill.st { background: light-dark(#f1f5f9, #1e2a42); color: light-dark(#334155, #cbd5e1); font-weight: 600; gap: 5px; }
+.pill.st .icon, .st-ic .icon { width: 15px; height: 15px; flex: none; }
+.pill.st .icon { color: var(--c); }
+.st-ic { display: inline-flex; }
+/* On a phone the button is on the left edge, so the list opens towards the right. */
+@media (max-width: 760px) { .fmenu .fmenu-list { inset-inline: auto 0; } }
+.fmenu-list .sg { display: inline-flex; width: 15px; flex: none; }
 .row {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px;
   border-bottom: 1px solid var(--line); cursor: pointer; border-radius: 10px; text-align: start; width: 100%;
@@ -424,17 +437,15 @@ textarea.input { min-height: 90px; resize: vertical; }
   background:
     linear-gradient(45deg, #0000 50%, currentColor 50%) left 14px center / 6px 6px no-repeat,
     linear-gradient(-45deg, #0000 50%, currentColor 50%) left 20px center / 6px 6px no-repeat,
-    light-dark(color-mix(in srgb, var(--c) 40%, var(--card)), color-mix(in srgb, var(--c) 20%, var(--card)));
-  color: light-dark(color-mix(in oklab, var(--c) 35%, var(--ink)), var(--c));
+    var(--pan);
+  color: var(--c);
 }
 .st-pick option { background: var(--card); color: var(--ink); }
-/* What is next: the one thing that stands out. Amber when it is today, tomorrow or late. */
-.nx { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 12px 14px; border-radius: 12px; background: var(--tint); }
-.nx .icon { flex: none; width: 24px; height: 24px; color: var(--hi); }
+/* What is next: the one thing that stands out, in the color of how soon it is. */
+.nx { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 12px 14px; padding-inline-start: 18px; border-radius: 12px; background: linear-gradient(var(--us), var(--us)) right / 4px 100% no-repeat var(--ub); }
+.nx .icon { flex: none; width: 24px; height: 24px; color: var(--u); }
 .nx b { display: block; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
-.nx span { color: var(--mut); font-size: calc(14px * var(--fs)); }
-.nx.soon { background: var(--note); }
-.nx.soon .icon, .nx.soon span { color: var(--urgent); }
+.nx span { color: var(--u); font-size: calc(14px * var(--fs)); }
 /* The four tabs of a job. */
 .jt { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 18px; border-bottom: 1px solid var(--line); }
 .jt button {

@@ -6,6 +6,8 @@ import {
   daysBetween,
   isDay,
   relativeDay,
+  shortWeekday,
+  urgency,
   todayInIsrael,
   weekStart,
 } from "@/lib/dates";
@@ -57,5 +59,21 @@ describe("relativeDay", () => {
     expect(relativeDay("2026-12-10", today)).toBe("לפני 10 ימים");
     expect(relativeDay("2026-12-06", today)).toBe("לפני שבועיים");
     expect(relativeDay("2026-10-20", today)).toBe("לפני חודשיים");
+  });
+});
+
+describe("urgency", () => {
+  it("is now up to tomorrow, soon for 2 to 4 days, later after that", () => {
+    const today = "2026-12-21";
+    expect(["2026-12-18", "2026-12-21", "2026-12-22"].map((d) => urgency(d, today))).toEqual(["now", "now", "now"]);
+    expect(["2026-12-23", "2026-12-25"].map((d) => urgency(d, today))).toEqual(["soon", "soon"]);
+    expect(urgency("2026-12-26", today)).toBe("later");
+  });
+});
+
+describe("shortWeekday", () => {
+  it("names the day in Hebrew", () => {
+    expect(shortWeekday("2026-12-23")).toBe("יום ד׳");
+    expect(shortWeekday("2026-12-26")).toBe("שבת");
   });
 });
