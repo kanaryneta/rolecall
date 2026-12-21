@@ -82,12 +82,13 @@ function caretAtEnd(el: HTMLTextAreaElement | null) {
 
 export function ItemForm({ kind, item, onClose }: Props) {
   const spec = ITEM_KINDS[kind];
-  const [values, setValues] = useState<Record<string, string>>(() =>
+  const [initial] = useState<Record<string, string>>(() =>
     Object.fromEntries(spec.fields.map((f) => {
       const value = item?.[f.key];
       return [f.key, typeof value === "string" ? value : ""];
     })),
   );
+  const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string[] | undefined>>({});
   const [pending, startTransition] = useTransition();
 
@@ -100,6 +101,10 @@ export function ItemForm({ kind, item, onClose }: Props) {
     });
   }
 
+  // Closing without saving asks first, but only if something was changed.
+  const mayClose = () =>
+    Object.keys(values).every((key) => values[key] === initial[key]) || window.confirm("לסגור בלי לשמור את השינויים?");
+
   function remove() {
     if (!item) return;
     startTransition(async () => {
@@ -109,7 +114,7 @@ export function ItemForm({ kind, item, onClose }: Props) {
   }
 
   return (
-    <Modal onClose={onClose} small>
+    <Modal onClose={onClose} small sheet mayClose={mayClose}>
       <form onSubmit={submit}>
         <h2>{item ? `עריכה: ${spec.title}` : spec.title}</h2>
         <div className="fg">
@@ -145,7 +150,7 @@ export function ItemForm({ kind, item, onClose }: Props) {
         </div>
         <div className="foot">
           <button className="btn pri" type="submit" disabled={pending}>שמירה</button>
-          <button className="btn" type="button" onClick={onClose}>ביטול</button>
+          <button className="btn" type="button" onClick={() => { if (mayClose()) onClose(); }}>ביטול</button>
           {item && (
             <button className="btn gh danger" type="button" style={{ marginInlineStart: "auto" }} disabled={pending} onClick={remove}>
               מחיקה

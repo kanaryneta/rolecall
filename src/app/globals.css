@@ -639,6 +639,16 @@ dialog.dlg form > .foot:last-child {
     margin: 0; border-radius: 0; padding-top: env(safe-area-inset-top);
   }
   dialog.dlg.confirm { width: min(420px, 92vw); height: fit-content; max-height: 90dvh; margin: auto; border-radius: 16px; padding-top: 0; }
+  /* A short form comes up from the bottom, above the keyboard (--kb, --vvh:
+     Modal in src/components/ui.tsx), and the page shows over it. */
+  dialog.dlg.sheet {
+    position: fixed; inset: auto 0 var(--kb, 0px) 0; height: auto; padding-top: 0; border-radius: 20px 20px 0 0;
+    max-height: calc(var(--vvh, 100dvh) - max(56px, env(safe-area-inset-top) + 12px));
+  }
+}
+@media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
+  dialog.dlg.sheet[open] { animation: sheet-in .25s ease-out; }
+  @keyframes sheet-in { from { translate: 0 100%; } }
 }
 .toast { position: fixed; bottom: max(20px, env(safe-area-inset-bottom)); inset-inline-start: 50%; translate: 50% 0; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; display: flex; gap: 12px; align-items: center; z-index: 50; }
 .toast .btn { min-height: 36px; background: transparent; color: inherit; border-color: currentColor; }
