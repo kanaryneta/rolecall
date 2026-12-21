@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useOptimistic, useRef, useState, useTransition, type CSSProperties } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { setPinned } from "@/app/actions";
 import type { JobStatus } from "@/generated/prisma/enums";
 import { relativeDay, shortDay, type Day } from "@/lib/dates";
@@ -9,7 +9,7 @@ import { isClosed, STATUSES } from "@/lib/statuses";
 import type { JobView } from "@/lib/types";
 import { Icon, StatusPill } from "@/components/ui";
 
-// "כל ההגשות": the pipeline bar, the filter menu and the jobs as cards (grid or list).
+// "כל ההגשות": the filter menu and the jobs as cards (grid or list).
 
 type Filter = "active" | "all" | JobStatus;
 type View = "grid" | "list";
@@ -129,7 +129,7 @@ export function JobList({ jobs: saved, today, openJob, addJob }: { jobs: JobView
       {/* Neta's layout (21.12.2026): the title with the filter and the
           grid/list switch on its row, and "משרה חדשה" under the title. On a
           phone the three don't fit in one row, so the filter goes down beside
-          the button. The status bar comes after, right above the jobs. */}
+          the button. */}
       <div className="list-head">
         <h2 id="list-title">כל ההגשות</h2>
         <button className="btn pri chip new-job" onClick={addJob}><Icon name="plus" /> משרה חדשה</button>
@@ -146,11 +146,6 @@ export function JobList({ jobs: saved, today, openJob, addJob }: { jobs: JobView
             <Icon name="rows" />
           </button>
         </div>
-      </div>
-      <div className="pipe" aria-hidden="true">
-        {STATUSES.filter((s) => count(s.value)).map((s) => (
-          <div key={s.value} style={{ flex: count(s.value), "--c": s.color } as CSSProperties} title={s.label}>{count(s.value)}</div>
-        ))}
       </div>
 
       {jobs.length === 0 ? (
