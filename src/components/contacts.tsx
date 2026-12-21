@@ -7,11 +7,12 @@ import { telLink, whatsappLink } from "@/lib/phone";
 import { jobsOfContact } from "@/lib/search";
 import type { ContactView, JobView, TrackerData } from "@/lib/types";
 import type { ItemKind } from "@/components/item-form";
-import { Icon } from "@/components/ui";
+import { Icon, WhatsAppIcon } from "@/components/ui";
 
 // The contacts page, like a phone's contacts (Neta, 21.12.2026): by letter or
 // by last edited, a call button on each row, and a tap on the row opens its
-// details under it.
+// details under it. Only an open row has the pen (by the name) and WhatsApp
+// (by the call button), so the list itself stays calm.
 
 // The order she chose, kept on the device.
 const ORDER_KEY = "contacts-order";
@@ -103,14 +104,28 @@ function ContactRow({ contact: c, jobs, when, open, onToggle, openJob, onEdit }:
   return (
     <li>
       <div className="ct-row">
-        <button className="ct-main" aria-expanded={open} onClick={onToggle}>
+        {/* The name's button covers all of ct-main (::after), and the pen lies
+            on top of it: a button can't be inside another one. */}
+        <div className="ct-main">
           <span className="ct-pic" style={{ "--h": contactHue(c.name) } as CSSProperties} aria-hidden="true">{initials(c.name)}</span>
           <span className="ct-txt">
-            <b>{c.name}</b>
+            <span className="ct-name">
+              <button aria-expanded={open} onClick={onToggle}>{c.name}</button>
+              {open && (
+                <button className="ib ct-edit" onClick={onEdit} aria-label={`עריכת ${c.name}`} title="עריכה">
+                  <Icon name="pen" />
+                </button>
+              )}
+            </span>
             {about && <small>{about}</small>}
           </span>
-          {when && <span className="ct-when">{when}</span>}
-        </button>
+          {when && !open && <span className="ct-when">{when}</span>}
+        </div>
+        {open && whatsapp && (
+          <a className="ct-call" href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label={`וואטסאפ אל ${c.name}`} title="וואטסאפ">
+            <WhatsAppIcon />
+          </a>
+        )}
         {c.phone && (
           <a className="ct-call" href={telLink(c.phone)} aria-label={`חיוג אל ${c.name}`} title="חיוג">
             <Icon name="phone" />
@@ -119,13 +134,6 @@ function ContactRow({ contact: c, jobs, when, open, onToggle, openJob, onEdit }:
       </div>
       {open && (
         <div className="ct-more">
-          <div className="acts">
-            {whatsapp && (
-              <a className="btn" href={whatsapp} target="_blank" rel="noopener noreferrer"><Icon name="chat" /> וואטסאפ</a>
-            )}
-            {c.email && <a className="btn" href={`mailto:${c.email}`}><Icon name="mail" /> מייל</a>}
-            <button className="btn" onClick={onEdit}><Icon name="pen" /> עריכה</button>
-          </div>
           <dl>
             {c.phone && <div><dt>טלפון</dt><dd><a href={telLink(c.phone)} dir="ltr">{c.phone}</a></dd></div>}
             {c.email && <div><dt>מייל</dt><dd><a href={`mailto:${c.email}`} dir="ltr">{c.email}</a></dd></div>}

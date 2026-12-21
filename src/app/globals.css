@@ -525,8 +525,8 @@ textarea.input { min-height: 90px; resize: vertical; }
 .ct-row { display: flex; align-items: center; gap: 4px; border-radius: 12px; }
 .ct li + li { border-top: 1px solid var(--line); }
 .ct-main {
-  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px; border: 0;
-  border-radius: 12px; background: none; color: inherit; text-align: start; cursor: pointer;
+  position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px;
+  border-radius: 12px;
 }
 .ct-main:hover { background: var(--pan); }
 .ct-pic {
@@ -535,15 +535,27 @@ textarea.input { min-height: 90px; resize: vertical; }
   font-size: calc(16px * var(--fs)); font-weight: 800;
 }
 .ct-txt { flex: 1; min-width: 0; display: grid; }
-.ct-txt b { font-size: calc(17px * var(--fs)); line-height: 1.3; overflow-wrap: anywhere; }
+.ct-name { display: flex; align-items: center; gap: 2px; }
+.ct-name button:first-child {
+  border: 0; padding: 0; background: none; color: inherit; text-align: start; cursor: pointer;
+  font-size: calc(17px * var(--fs)); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere;
+}
+/* The name's button covers the whole row; the pen lies on top of it. */
+.ct-name button:first-child::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.ct-name button:first-child:focus-visible { outline: none; }
+.ct-name button:first-child:focus-visible::after { outline: 3px solid var(--hi); }
+.ct-edit { position: relative; z-index: 1; flex: none; width: 36px; height: 36px; margin-block: -8px; }
 .ct-txt small { color: var(--mut); font-size: calc(14px * var(--fs)); overflow-wrap: anywhere; }
 .ct-when { flex: none; color: var(--mut); font-size: calc(13px * var(--fs)); }
 .ct-call {
   flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; color: var(--ok);
 }
 .ct-call:hover { background: var(--pan); }
+.ct-edit .icon { width: 18px; height: 18px; }
+.wa { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: #25d366; color: #fff; }
+.wa svg { width: 62%; height: 62%; }
+.call-bar .wa { width: 24px; height: 24px; }
 .ct-more { display: grid; gap: 12px; padding: 4px 64px 16px 8px; }
-.ct-more .acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .ct-more dl { display: grid; gap: 8px; }
 .ct-more dt { color: var(--mut); font-size: calc(13px * var(--fs)); }
 .ct-more dd { white-space: pre-wrap; overflow-wrap: anywhere; }
