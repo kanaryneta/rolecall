@@ -76,11 +76,12 @@ export function relativeDay(day: Day, today: Day): string {
   return months === 2 ? "לפני חודשיים" : `לפני ${months} חודשים`;
 }
 
-// How soon a day is, for its color (Neta, 21.12.2026): "now" (red) today,
-// tomorrow or late; "soon" (yellow) in 2 to 4 days; "later" (gray) the rest.
+// How soon a day is, for its color, everywhere on the site (22.12.2026):
+// "now" (red) today or late, so red always means "do it now"; "soon" (yellow)
+// tomorrow and up to 3 days, time to prepare; "later" (gray) the rest.
 export function urgency(day: Day, today: Day): "now" | "soon" | "later" {
   const n = daysBetween(today, day);
-  return n <= 1 ? "now" : n <= 4 ? "soon" : "later";
+  return n <= 0 ? "now" : n <= 3 ? "soon" : "later";
 }
 
 // "יום ד׳", "שבת"

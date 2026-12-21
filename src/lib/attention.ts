@@ -1,4 +1,4 @@
-import { daysBetween, relativeDay, type Day } from "@/lib/dates";
+import { daysBetween, relativeDay, urgency, type Day } from "@/lib/dates";
 import { ADVANCED, isClosed } from "@/lib/statuses";
 import type { JobView } from "@/lib/types";
 
@@ -24,12 +24,12 @@ import type { JobView } from "@/lib/types";
 //
 // Each item has a level, the color of its tag (like StudyPlan, Neta's choice
 // 21.12.2026): red "now" (today, late, or a follow-up that's due), yellow
-// "soon" (in SOON_DAYS days or less), gray "later" (the rest).
+// "soon", gray "later". A next step gets its level from its date (`urgency` in
+// dates.ts), the same rule as the color of the job's card.
 
 export const NO_ANSWER_DAYS = 10;
 export const WISH_DAYS = 3;
 export const LESSON_DAYS = 14;
-export const SOON_DAYS = 3;
 const LOOK_AHEAD_DAYS = 7;
 
 export type Level = "now" | "soon" | "later";
@@ -67,7 +67,7 @@ export function attentionItems(jobs: JobView[], today: Day): AttentionItem[] {
             : `${relativeDay(job.nextDate, today)}${job.nextTime ? ` ${job.nextTime}` : ""}`,
           task: afterCall ? "לשלוח מייל תודה ולעדכן סטטוס" : job.nextStep || "הצעד הבא",
           urgent: late >= 0,
-          level: late >= 0 ? "now" : late >= -SOON_DAYS ? "soon" : "later",
+          level: urgency(job.nextDate, today),
           rank: 1000 + late,
         });
       }
