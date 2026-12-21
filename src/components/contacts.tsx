@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
-import { contactHue, groupByLetter, initials, sortContacts, type ContactOrder } from "@/lib/contacts";
+import { contactHue, groupByLetter, initials, SEARCH_ABOVE, sortContacts, type ContactOrder } from "@/lib/contacts";
 import { relativeDay, todayInIsrael, type Day } from "@/lib/dates";
 import { telLink, whatsappLink } from "@/lib/phone";
-import { jobsOfContact } from "@/lib/search";
+import { contactMatches, jobsOfContact } from "@/lib/search";
 import type { ContactView, JobView, TrackerData } from "@/lib/types";
 import type { ItemKind } from "@/components/item-form";
 import { Icon, WhatsAppIcon } from "@/components/ui";
@@ -26,6 +26,7 @@ type Props = {
 
 export function Contacts({ data, today, openJob, editItem }: Props) {
   const [order, setOrder] = useState<ContactOrder>("name");
+  const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   useEffect(() => {
     try {
@@ -39,6 +40,11 @@ export function Contacts({ data, today, openJob, editItem }: Props) {
       localStorage.setItem(ORDER_KEY, next);
     } catch {}
   }
+
+  const searchable = data.contacts.length > SEARCH_ABOVE;
+  const shown = searchable && query.trim() ? data.contacts.filter((c) => contactMatches(c, query)) : data.contacts;
+  const orderLabel = (o: ContactOrder) => (o === "recent" ? "עודכן לאחרונה" : "לפי א׳–ב׳");
+  const other: ContactOrder = order === "recent" ? "name" : "recent";
 
   const rows = (contacts: ContactView[]) => (
     <ul className="ct">
@@ -61,25 +67,31 @@ export function Contacts({ data, today, openJob, editItem }: Props) {
     <section className="box contacts">
       <div className="ph">
         <h3>אנשי קשר</h3>
-        <div className="r">
-          <button className="btn" onClick={() => editItem("contact", null)}><Icon name="plus" /> איש קשר חדש</button>
-          {data.contacts.length > 1 && (
-            <span className="seg" role="group" aria-label="סדר אנשי הקשר">
-              <button aria-pressed={order === "name"} onClick={() => choose("name")}>לפי א׳–ב׳</button>
-              <button aria-pressed={order === "recent"} onClick={() => choose("recent")}>עודכן לאחרונה</button>
-            </span>
-          )}
-        </div>
+        <button className="ct-add" aria-label="איש קשר חדש" title="איש קשר חדש" onClick={() => editItem("contact", null)}><Icon name="plus" /></button>
       </div>
+      {searchable && (
+        <div className="ct-find">
+          <Icon name="search" />
+          <input className="input" type="search" autoComplete="off" enterKeyHint="search" placeholder="שם, חברה או מספר" aria-label="חיפוש באנשי הקשר"
+            value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
+      )}
+      {data.contacts.length > 1 && (
+        <button className="ct-sort" aria-label={`הסדר: ${orderLabel(order)}. להחליף: ${orderLabel(other)}`} title={`להחליף: ${orderLabel(other)}`} onClick={() => choose(other)}>
+          <Icon name="sort" /> {orderLabel(order)}
+        </button>
+      )}
       {data.contacts.length === 0 ? (
         <p className="warn">
           כאן יהיו המגייסים, חברות ההשמה והמפנים. משרה מקושרת לאיש קשר כשהשם או הטלפון שלו מופיעים בשדה &quot;מגייס/ת&quot; של המשרה.
           מתקשר/ת מגייס/ת מחברת השמה? החיפוש בעמוד המשרות ימצא אותו/ה ויראה את כל המשרות שהציע/ה.
         </p>
+      ) : shown.length === 0 ? (
+        <p className="warn" role="status">לא נמצא איש קשר שמתאים לחיפוש.</p>
       ) : order === "recent" ? (
-        rows(sortContacts(data.contacts, "recent"))
+        rows(sortContacts(shown, "recent"))
       ) : (
-        groupByLetter(data.contacts).map((g) => (
+        groupByLetter(shown).map((g) => (
           <div key={g.letter}>
             <h4 className="ct-letter">{g.letter}</h4>
             {rows(g.contacts)}
