@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ActivityCalendar, DeleteUserButton } from "@/components/admin-activity";
 import { Logo } from "@/components/logo";
-import { averageMinutes, formatMinutes } from "@/lib/activity";
 import { isAdmin } from "@/lib/admin";
-import { ADMIN_DAYS, loadAdminData } from "@/lib/data";
+import { loadAdminData } from "@/lib/data";
 import { addDays, relativeDay, shortDay, todayInIsrael } from "@/lib/dates";
 import { getSession } from "@/lib/session";
 
 // /admin, for Neta only (ADMIN_EMAILS, src/lib/admin.ts): who signed up, and
-// how the site is used, as numbers per day. Anyone else gets "not found", as
+// how many people came each day and for how long, without who. Anyone else gets "not found", as
 // if the page didn't exist. Account details only, never anyone's jobs.
 export default function AdminPage() {
   return (
@@ -24,7 +24,7 @@ async function AdminContent() {
   if (!session || !isAdmin(session.user.email)) notFound();
 
   const today = todayInIsrael();
-  const { users, activity } = await loadAdminData(today);
+  const { users, days } = await loadAdminData(today);
   const newThisWeek = users.filter((u) => u.signedUp >= addDays(today, -6)).length;
 
   return (
@@ -48,45 +48,14 @@ async function AdminContent() {
             </div>
           </div>
 
-          <div className="box">
-            <h3>שימוש ב-{ADMIN_DAYS} הימים האחרונים</h3>
-            <div className="kpis">
-              <div><b className="big">{activity.guests}</b><span>כניסות לדמו (כאורח)</span></div>
-              <div><b className="big">{activity.activeDays}</b><span>ימים עם כניסות</span></div>
-              <div><b className="big">{activity.visits}</b><span>כניסות (אדם ביום)</span></div>
-              <div><b className="big">{formatMinutes(activity.minutes)}</b><span>זמן באתר, הכול יחד</span></div>
-              <div><b className="big">{formatMinutes(activity.averageMinutes)}</b><span>בממוצע לכניסה</span></div>
-            </div>
-            <p className="warn">
-              מספרים כלליים בלבד: לא נשמר מי נכנס ומתי. דקה נספרת כשהאתר פתוח ועל המסך. הכניסות שלך לא נספרות.
-              &quot;דמו&quot; הוא כמה נכנסו כאורח באותו יום; הם נספרים גם ב&quot;אנשים&quot; ובזמן באתר.
-            </p>
-            <div className="table-scroll">
-              <table className="admin-table">
-                <thead>
-                  <tr><th>יום</th><th>אנשים</th><th>דמו</th><th>זמן באתר</th><th>ממוצע</th></tr>
-                </thead>
-                <tbody>
-                  {activity.days.map((d) => (
-                    <tr key={d.day} className={d.users || d.guests ? undefined : "idle"}>
-                      <td>{shortDay(d.day)}</td>
-                      <td>{d.users}</td>
-                      <td>{d.guests || "-"}</td>
-                      <td>{d.minutes ? formatMinutes(d.minutes) : "-"}</td>
-                      <td>{d.users ? formatMinutes(averageMinutes(d.minutes, d.users)) : "-"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <ActivityCalendar days={days} today={today} />
 
           <div className="box">
             <h3>טבלת משתמשים</h3>
             <div className="table-scroll">
               <table className="admin-table">
                 <thead>
-                  <tr><th>שם</th><th>שם משתמש</th><th>מייל</th><th>כניסה עם</th><th>נרשם/ה</th></tr>
+                  <tr><th>שם</th><th>שם משתמש</th><th>מייל</th><th>כניסה עם</th><th>נרשם/ה</th><th><span className="sr-only">מחיקה</span></th></tr>
                 </thead>
                 <tbody>
                   {users.map((u) => (
@@ -99,6 +68,7 @@ async function AdminContent() {
                       </td>
                       <td>{[u.password && "סיסמה", u.google && "Google"].filter(Boolean).join(", ") || "-"}</td>
                       <td>{shortDay(u.signedUp)} <span className="warn">({relativeDay(u.signedUp, today)})</span></td>
+                      <td><DeleteUserButton person={u} /></td>
                     </tr>
                   ))}
                 </tbody>

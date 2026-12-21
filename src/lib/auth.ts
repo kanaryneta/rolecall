@@ -4,7 +4,7 @@ import { nextCookies } from "better-auth/next-js";
 import { anonymous, username } from "better-auth/plugins";
 import { existingAccountEmail, resetPasswordEmail, verifyEmail } from "@/lib/auth-emails";
 import { GUEST_NAME } from "@/lib/demo-data";
-import { countNewGuest, deleteOldGuests, fillGuestAccount } from "@/lib/guest";
+import { deleteOldGuests, fillGuestAccount } from "@/lib/guest";
 import { MIN_PASSWORD } from "@/lib/login";
 import { sendEmail } from "@/lib/mail";
 import { prisma } from "@/lib/prisma";
@@ -75,7 +75,6 @@ export const auth = betterAuth({
           if (!(user as { isAnonymous?: boolean | null }).isAnonymous) return;
           try {
             await fillGuestAccount(user.id);
-            await countNewGuest();
             await deleteOldGuests();
           } catch (error) {
             console.error("guest account", error);

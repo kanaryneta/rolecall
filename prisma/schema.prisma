@@ -30,9 +30,11 @@ model User {
   displayUsername String?
   // "יעד שבועי": how many applications to send each week (Sunday to Saturday).
   weeklyGoal      Int       @default(10)
-  // The last minute counted for the site's activity numbers (DailyActivity):
-  // only the last one, no history per person.
+  // The last minute counted in DailyVisit, so two tabs don't count twice.
   lastActiveAt    DateTime?
+  // Today's DailyVisit, to add the next minute to. Cleared once the visit is
+  // over (src/app/api/activity/route.ts), so past visits lead to nobody.
+  visitId         String?
   // A guest ("כניסה כאורח", Better Auth's anonymous plugin): demo data, and
   // deleted GUEST_DAYS days after it was opened (src/lib/guest.ts).
   isAnonymous     Boolean?  @default(false)
@@ -135,9 +137,21 @@ model AiUsage {
   @@id([userId, day])
 }
 
-// How the site is used, for Neta's /admin page: per day (Israel time), how
-// many people used it and the minutes they spent, all together. Numbers
-// only, nothing per person (her choice, 21.12.2026). Admins are not counted.
+// One person's time on the site on one day (Israel time), for the calendar on
+// Neta's /admin page. Without who it was (her choice, 21.12.2026): the id is
+// random and there is no userId. Admins are not counted.
+model DailyVisit {
+  id      String   @id @default(uuid())
+  day     DateTime @db.Date
+  minutes Int      @default(1)
+  // A demo account ("כניסה כאורח").
+  isGuest Boolean  @default(false)
+
+  @@index([day])
+}
+
+// Not used any more (DailyVisit replaced it): everyone's totals per day.
+// Kept so the live site doesn't break between the migration and the deploy.
 model DailyActivity {
   day     DateTime @id @db.Date
   users   Int      @default(0)

@@ -1,69 +1,66 @@
 import { describe, expect, it } from "vitest";
-import { activityReport, averageMinutes, countPing, formatMinutes } from "@/lib/activity";
+import { countsAsMinute, formatMinutes, monthCells, monthStart, summarizeDays } from "@/lib/activity";
 
-describe("countPing", () => {
-  const now = new Date("2026-12-21T10:00:00Z"); // 12:00 in Israel
+describe("countsAsMinute", () => {
+  const now = new Date("2026-12-21T10:00:00Z");
 
-  it("counts a minute and a person the first time ever", () => {
-    expect(countPing(null, now)).toEqual({ minutes: 1, users: 1 });
-  });
-
-  it("counts only a minute later the same day", () => {
-    expect(countPing(new Date("2026-12-21T09:58:00Z"), now)).toEqual({ minutes: 1, users: 0 });
+  it("counts the first time ever, and a minute after the last one", () => {
+    expect(countsAsMinute(null, now)).toBe(true);
+    expect(countsAsMinute(new Date("2026-12-21T09:59:00Z"), now)).toBe(true);
   });
 
   it("skips a ping less than 50 seconds after the last one (a second tab)", () => {
-    expect(countPing(new Date("2026-12-21T09:59:20Z"), now)).toBeNull();
-  });
-
-  it("counts the person again on a new day in Israel, even if UTC is the same day", () => {
-    // 21:59 UTC on the 20th is 23:59 on the 20th in Israel; 22:01 UTC is the 21st.
-    const before = new Date("2026-12-20T21:59:00Z");
-    const after = new Date("2026-12-20T22:01:00Z");
-    expect(countPing(before, after)).toEqual({ minutes: 1, users: 1 });
+    expect(countsAsMinute(new Date("2026-12-21T09:59:20Z"), now)).toBe(false);
   });
 });
 
-describe("activityReport", () => {
-  it("fills missing days with zeros, newest first, and sums the period", () => {
-    const report = activityReport(
-      [
-        { day: "2026-12-21", users: 2, minutes: 30, guests: 1 },
-        { day: "2026-12-19", users: 1, minutes: 5, guests: 0 },
-        { day: "2026-11-01", users: 9, minutes: 99, guests: 4 }, // outside the period
-      ],
-      "2026-12-21",
-      3,
-    );
-    expect(report.days).toEqual([
-      { day: "2026-12-21", users: 2, minutes: 30, guests: 1 },
-      { day: "2026-12-20", users: 0, minutes: 0, guests: 0 },
-      { day: "2026-12-19", users: 1, minutes: 5, guests: 0 },
+describe("summarizeDays", () => {
+  it("counts people by length of visit, demo apart, and finds the median", () => {
+    const [day] = summarizeDays([
+      { day: "2026-12-21", isGuest: false, minutes: 90, count: 1 },
+      { day: "2026-12-21", isGuest: false, minutes: 5, count: 600 },
+      { day: "2026-12-21", isGuest: true, minutes: 6, count: 399 },
     ]);
-    expect(report.visits).toBe(3);
-    expect(report.minutes).toBe(35);
-    expect(report.guests).toBe(1);
-    expect(report.averageMinutes).toBe(12);
-    expect(report.activeDays).toBe(2);
+    expect(day).toEqual({
+      day: "2026-12-21",
+      people: 1000,
+      guests: 399,
+      median: 5,
+      lengths: [
+        { members: 600, guests: 0 },
+        { members: 0, guests: 399 },
+        { members: 0, guests: 0 },
+        { members: 0, guests: 0 },
+        { members: 1, guests: 0 },
+      ],
+    });
   });
 
-  it("counts a day with only a new guest as a day with visits", () => {
-    const report = activityReport([{ day: "2026-12-21", users: 0, minutes: 0, guests: 2 }], "2026-12-21", 7);
-    expect(report.activeDays).toBe(1);
-    expect(report.guests).toBe(2);
-  });
-
-  it("has an average of 0 when nobody came", () => {
-    expect(activityReport([], "2026-12-21", 7).averageMinutes).toBe(0);
+  it("keeps days apart, and has nothing for days without visits", () => {
+    const days = summarizeDays([
+      { day: "2026-12-20", isGuest: false, minutes: 3, count: 1 },
+      { day: "2026-12-21", isGuest: true, minutes: 8, count: 2 },
+    ]);
+    expect(days.map((d) => [d.day, d.people, d.median])).toEqual([["2026-12-20", 1, 3], ["2026-12-21", 2, 8]]);
+    expect(summarizeDays([])).toEqual([]);
   });
 });
 
-describe("averageMinutes and formatMinutes", () => {
-  it("rounds the average", () => {
-    expect(averageMinutes(10, 3)).toBe(3);
-    expect(averageMinutes(0, 0)).toBe(0);
+describe("monthStart and monthCells", () => {
+  it("moves between months, over a new year too", () => {
+    expect(monthStart("2026-12-21")).toBe("2026-12-01");
+    expect(monthStart("2026-12-21", 1)).toBe("2027-01-01");
+    expect(monthStart("2026-01-31", -1)).toBe("2025-12-01");
   });
 
+  it("starts the month under its day of the week", () => {
+    const cells = monthCells("2026-12-01"); // a Tuesday
+    expect(cells.slice(0, 3)).toEqual([null, null, "2026-12-01"]);
+    expect(cells).toHaveLength(2 + 31);
+  });
+});
+
+describe("formatMinutes", () => {
   it("writes minutes, or hours and minutes", () => {
     expect(formatMinutes(8)).toBe("8 דק׳");
     expect(formatMinutes(95)).toBe("1:35 שעות");

@@ -1,7 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { isAdmin } from "@/lib/admin";
-import { activityReport } from "@/lib/activity";
-import { addDays, dateToDay, dayToDate, todayInIsrael, type Day } from "@/lib/dates";
+import { monthStart, summarizeDays } from "@/lib/activity";
+import { dateToDay, dayToDate, todayInIsrael, type Day } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import type { AccountView, JobView, Source, TrackerData } from "@/lib/types";
 
@@ -119,15 +119,13 @@ export async function loadJob(userId: string, jobId: string) {
 
 // ---------- /admin (Neta only, src/app/admin/page.tsx) ----------
 
-export const ADMIN_DAYS = 30;
-
-// The users table and the activity numbers. Account details only: never
-// anyone's jobs, contacts or notes.
+// The users table, and the visits of the last 12 months summed up per day.
+// Account details only: never anyone's jobs, contacts or notes, and nothing
+// that says who a visit was.
 export async function loadAdminData(today: Day) {
-  const [users, activity] = await Promise.all([
-    // Guests ("כניסה כאורח") are not listed: they are counted per day in
-    // DailyActivity.guests.
+  const [users, visits] = await Promise.all([
     prisma.user.findMany({
+      // Guests are not listed, only counted in the calendar.
       // (`not: true` alone would also drop rows where it is empty.)
       where: { OR: [{ isAnonymous: false }, { isAnonymous: null }] },
       orderBy: { createdAt: "desc" },
@@ -142,7 +140,12 @@ export async function loadAdminData(today: Day) {
         accounts: { select: { providerId: true } },
       },
     }),
-    prisma.dailyActivity.findMany({ where: { day: { gte: dayToDate(addDays(today, -(ADMIN_DAYS - 1))) } } }),
+    // Counted by the database, so 1,000 people a day are still a few rows.
+    prisma.dailyVisit.groupBy({
+      by: ["day", "isGuest", "minutes"],
+      where: { day: { gte: dayToDate(monthStart(today, -11)) } },
+      _count: { _all: true },
+    }),
   ]);
   return {
     users: users.map((u) => ({
@@ -152,13 +155,12 @@ export async function loadAdminData(today: Day) {
       username: u.displayUsername || u.username || "",
       emailVerified: u.emailVerified,
       signedUp: todayInIsrael(u.createdAt),
+      isAdmin: isAdmin(u.email),
       google: u.accounts.some((a) => a.providerId === "google"),
       password: u.accounts.some((a) => a.providerId === "credential"),
     })),
-    activity: activityReport(
-      activity.map((a) => ({ day: dateToDay(a.day), users: a.users, minutes: a.minutes, guests: a.guests })),
-      today,
-      ADMIN_DAYS,
+    days: summarizeDays(
+      visits.map((v) => ({ day: dateToDay(v.day), isGuest: v.isGuest, minutes: v.minutes, count: v._count._all })),
     ),
   };
 }
