@@ -79,6 +79,8 @@ export type AccountView = {
   email: string;
   username: string;
   hasPassword: boolean;
+  // Can open /admin (src/lib/admin.ts): the menu shows a link to it.
+  isAdmin: boolean;
 };
 
 // The fields a person edits in the job form.

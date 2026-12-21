@@ -1,5 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
-import { dateToDay } from "@/lib/dates";
+import { isAdmin } from "@/lib/admin";
+import { activityReport } from "@/lib/activity";
+import { addDays, dateToDay, dayToDate, todayInIsrael, type Day } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import type { AccountView, JobView, Source, TrackerData } from "@/lib/types";
 
@@ -99,6 +101,7 @@ export async function loadAccount(userId: string): Promise<AccountView> {
     email: user?.email ?? "",
     username: user?.displayUsername || user?.username || "",
     hasPassword: Boolean(credential),
+    isAdmin: user ? isAdmin(user.email) : false,
   };
 }
 
@@ -106,4 +109,46 @@ export async function loadAccount(userId: string): Promise<AccountView> {
 export async function loadJob(userId: string, jobId: string) {
   const row = await prisma.job.findFirst({ where: { id: jobId, userId }, include: jobInclude });
   return row ? toJobView(row) : null;
+}
+
+// ---------- /admin (Neta only, src/app/admin/page.tsx) ----------
+
+export const ADMIN_DAYS = 30;
+
+// The users table and the activity numbers. Account details only: never
+// anyone's jobs, contacts or notes.
+export async function loadAdminData(today: Day) {
+  const [users, activity] = await Promise.all([
+    prisma.user.findMany({
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        username: true,
+        displayUsername: true,
+        emailVerified: true,
+        createdAt: true,
+        accounts: { select: { providerId: true } },
+      },
+    }),
+    prisma.dailyActivity.findMany({ where: { day: { gte: dayToDate(addDays(today, -(ADMIN_DAYS - 1))) } } }),
+  ]);
+  return {
+    users: users.map((u) => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      username: u.displayUsername || u.username || "",
+      emailVerified: u.emailVerified,
+      signedUp: todayInIsrael(u.createdAt),
+      google: u.accounts.some((a) => a.providerId === "google"),
+      password: u.accounts.some((a) => a.providerId === "credential"),
+    })),
+    activity: activityReport(
+      activity.map((a) => ({ day: dateToDay(a.day), users: a.users, minutes: a.minutes })),
+      today,
+      ADMIN_DAYS,
+    ),
+  };
 }

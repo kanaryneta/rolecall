@@ -532,3 +532,13 @@ details.more { margin-top: 20px; border-top: 1px solid var(--line); padding-top:
 details.more summary { cursor: pointer; font-weight: 500; color: var(--mut); min-height: 44px; display: flex; align-items: center; }
 details.more summary::before { content: "+"; width: 1.2em; font-weight: 700; }
 details.more[open] summary::before { content: "−"; }
+
+/* /admin (src/app/admin/page.tsx) */
+.admin .box p.warn { margin-top: 10px; }
+.table-scroll { overflow-x: auto; margin-top: 12px; }
+.admin-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.admin-table th, .admin-table td { text-align: start; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.admin-table td[dir="ltr"] { text-align: end; }
+.admin-table th { color: var(--mut); font-weight: 600; font-size: 14px; }
+.admin-table tr.idle td { color: var(--mut); }
+.admin .kpis { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }

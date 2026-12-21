@@ -10,6 +10,7 @@ import type { Greet } from "@/lib/greeting";
 import { firstName } from "@/lib/names";
 import type { AccountView, JobInputFields, TrackerData } from "@/lib/types";
 import { parseView, viewUrl, type Open, type Page } from "@/lib/view";
+import { ActivityPing } from "@/components/activity-ping";
 import { Assistant } from "@/components/assistant";
 import { AccountDialog } from "@/components/account-dialog";
 import { SignOutButton } from "@/components/auth-buttons";
@@ -179,6 +180,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
             <span className="wide-only">
               <button className="btn" onClick={() => setBackupOpen(true)}>ייצוא לאקסל</button>
               <button className="btn gh" onClick={() => setAccountOpen(true)}>החשבון שלי</button>
+              {account.isAdmin && <a className="btn gh" href="/admin">ניהול</a>}
               <SignOutButton />
             </span>
           </div>
@@ -340,6 +342,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
           <div className="phone-only">
             <button className="btn" onClick={() => setBackupOpen(true)}>ייצוא לאקסל</button>
             <button className="btn gh" onClick={() => setAccountOpen(true)}>החשבון שלי</button>
+            {account.isAdmin && <a className="btn gh" href="/admin">ניהול</a>}
             <SignOutButton />
           </div>
           הכול נשמר אוטומטית בחשבון שלך ומסתנכרן בין המחשב לטלפון. טיפ: אחרי כל שיחה לכתוב סיכום קצר בציר הזמן של המשרה. הוא יחכה לך בשיחה הבאה.
@@ -363,6 +366,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
       {itemForm && <ItemForm kind={itemForm.kind} item={itemData} onClose={() => setItemForm(null)} />}
       {backupOpen && <BackupDialog data={data} onClose={() => setBackupOpen(false)} />}
       {accountOpen && <AccountDialog account={account} onClose={() => setAccountOpen(false)} />}
+      <ActivityPing />
       <Assistant jobs={data.jobs} firstName={firstName(account.name)} greet={greet} />
 
       {toast && (
