@@ -404,24 +404,25 @@ function AiBlock({ title, text, fresh, children }: { title: string; text: string
 // On a phone, during a call: big buttons stuck to the bottom of the screen,
 // above the page bar, to call back, write on WhatsApp or email the recruiter
 // (Neta, 21.12.2026). Only the ones the job has a phone or an email for.
+// One strong button, the call, and light circles beside it (Neta, 22.12.2026).
 function CallBar({ phone, email }: { phone: string; email: string }) {
   const whatsapp = whatsappLink(phone);
   if (!phone && !email) return null;
   return (
     <div className="call-bar">
       {phone && (
-        <a className="btn" href={telLink(phone)}>
+        <a className="btn main" href={telLink(phone)}>
           <Icon name="phone" /> חיוג
         </a>
       )}
       {whatsapp && (
-        <a className="btn" href={whatsapp} target="_blank" rel="noopener noreferrer">
-          <WhatsAppIcon /> וואטסאפ
+        <a className="btn rd wa-b" href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label="וואטסאפ" title="וואטסאפ">
+          <WhatsAppIcon />
         </a>
       )}
       {email && (
-        <a className="btn" href={`mailto:${email}`}>
-          <Icon name="mail" /> מייל
+        <a className={phone ? "btn rd ml-b" : "btn main"} href={`mailto:${email}`} aria-label="מייל" title="מייל">
+          <Icon name="mail" /> {!phone && "מייל"}
         </a>
       )}
     </div>

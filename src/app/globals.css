@@ -437,7 +437,7 @@ textarea.input { min-height: 90px; resize: vertical; }
   background:
     linear-gradient(45deg, #0000 50%, currentColor 50%) left 14px center / 6px 6px no-repeat,
     linear-gradient(-45deg, #0000 50%, currentColor 50%) left 20px center / 6px 6px no-repeat,
-    var(--pan);
+    light-dark(#f1f5f9, #1e2a42);
   color: var(--c);
 }
 .st-pick option { background: var(--card); color: var(--ink); }
@@ -640,7 +640,6 @@ textarea.input { min-height: 90px; resize: vertical; }
 .ct-edit .icon { width: 18px; height: 18px; }
 .wa { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: #25d366; color: #fff; }
 .wa svg { width: 62%; height: 62%; }
-.call-bar .wa { width: 24px; height: 24px; }
 .ct-more { display: grid; gap: 12px; padding: 4px 64px 16px 8px; }
 .ct-more dl { display: grid; gap: 8px; }
 .ct-more dt { color: var(--mut); font-size: calc(13px * var(--fs)); }
@@ -901,12 +900,17 @@ footer.band .copy { font-size: calc(12px * var(--fs)); color: var(--mut); }
 @media (max-width: 760px) {
   .call-bar {
     position: sticky; z-index: 20; bottom: calc(var(--bar-h) + var(--bar-gap) + 10px);
-    display: flex; gap: 8px; margin: 16px -6px 0; padding: 8px; border-radius: 18px;
+    display: flex; gap: 8px; margin: 16px -6px 0; padding: 7px; border-radius: 999px;
     background: color-mix(in srgb, var(--card) 80%, transparent); border: 1px solid var(--line);
     -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 8px 24px rgb(15 23 42 / .14);
   }
-  .call-bar .btn { flex: 1; min-width: 0; min-height: 48px; border-radius: 14px; gap: 6px; padding: 0 8px; }
-  .call-bar .btn:first-child { background: var(--ok); border-color: var(--ok); color: light-dark(#fff, #052e16); }
+  .call-bar .btn { min-width: 0; min-height: 48px; border-radius: 999px; gap: 8px; padding: 0 8px; }
+  .call-bar .main { flex: 1; background: var(--acc); border-color: var(--acc); color: var(--on-acc); font-size: calc(16px * var(--fs)); }
+  .call-bar .rd { flex: none; width: 48px; padding: 0; border: 0; }
+  .call-bar .rd .icon { width: 23px; height: 23px; }
+  .call-bar .wa-b { background: light-dark(#dcf8e6, #143524); }
+  .call-bar .wa-b .wa { width: 40px; height: 40px; background: none; color: light-dark(#0b8f42, #5fe08f); }
+  .call-bar .ml-b { background: light-dark(#e3edff, #1a2e50); color: var(--hi); }
 }
 
 /* A text box with a small copy icon in its corner: the mail draft. */
