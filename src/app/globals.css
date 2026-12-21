@@ -177,18 +177,53 @@ textarea.input { min-height: 90px; resize: vertical; }
 .sec-h select { width: auto; }
 .pipe { display: flex; height: 32px; border-radius: 10px; overflow: hidden; margin: 6px 0 12px; background: var(--pan); }
 .pipe div { display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 13px; transition: flex .3s; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .chip { min-height: 38px; border-radius: 10px; font-size: 14px; padding: 0 12px; }
 .chip b { font-weight: 500; opacity: .75; }
-/* On a phone the filters are one row that scrolls sideways. */
+/* The filter: one button, the statuses open in a list under it. */
+.fmenu { position: relative; display: inline-block; margin-bottom: 14px; }
+.fmenu > .btn .lbl { color: var(--mut); font-weight: 500; }
+.fmenu > .btn .icon { width: 18px; height: 18px; color: var(--mut); transition: rotate .15s; }
+.fmenu > .btn[aria-expanded="true"] .icon { rotate: 180deg; }
+.fmenu-list {
+  position: absolute; top: calc(100% + 6px); inset-inline-start: 0; z-index: 20; min-width: 230px;
+  display: grid; gap: 2px; padding: 6px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 12px; box-shadow: 0 10px 30px rgb(15 23 42 / .18);
+}
+.fmenu-list button {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px;
+  background: none; color: var(--ink); font: inherit; font-size: 15px; text-align: start; cursor: pointer;
+}
+.fmenu-list button:hover { background: var(--pan); }
+.fmenu-list button[aria-pressed="true"] { background: var(--tint); color: var(--acc); font-weight: 700; }
+.fmenu-list b { margin-inline-start: auto; font-weight: 500; color: var(--mut); }
+.sec-h .tools { display: flex; gap: 6px; align-items: center; margin-inline-start: auto; }
+/* Cards (grid) or one under the other (list) */
+.view { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
+.view button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; background: none; color: var(--mut); cursor: pointer; }
+.view button + button { border-inline-start: 1px solid var(--line); }
+.view button .icon { width: 20px; height: 20px; }
+.view button[aria-pressed="true"], .view.auto .g { background: var(--acc); color: var(--on-acc); }
 @media (max-width: 600px) {
-  .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
-  .chip { flex: none; }
+  .view.auto .g { background: none; color: var(--mut); }
+  .view.auto .l { background: var(--acc); color: var(--on-acc); }
 }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block; }
 
 /* A job as a card */
 .jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.jobs.list { grid-template-columns: minmax(0, 1fr); }
+/* Grid on a phone: two small cards side by side. */
+@media (max-width: 600px) {
+  .jobs.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .jobs.grid .jc { padding: 10px; }
+  .jobs.grid .jc .tp { flex-direction: column; gap: 6px; }
+  .jobs.grid .jc .tags { justify-content: start; }
+  .jobs.grid .jc .ic { width: 32px; height: 32px; font-size: 16px; }
+  .jobs.grid .jc .co { font-size: 16px; }
+  .jobs.grid .jc .ro { font-size: 13px; }
+  .jobs.grid .jc .next { font-size: 13px; padding: 6px 8px; }
+  .jobs.grid .jc .meta, .jobs.grid .jc .go { display: none; }
+}
 .jc {
   display: flex; flex-direction: column; gap: 2px; text-align: start; width: 100%; cursor: pointer;
   background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px;
