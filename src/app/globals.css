@@ -608,7 +608,20 @@ textarea.input { min-height: 90px; resize: vertical; }
 /* אנשי קשר (src/components/contacts.tsx): like a phone's contacts. A letter,
    its people under it, a round picture with initials, and a call button. */
 .contacts { max-width: 760px; margin-inline: auto; }
-.contacts .ph .btn .icon { width: 18px; height: 18px; }
+.contacts .ph { margin-bottom: 4px; }
+.ct-add { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 999px; background: var(--tint); color: var(--hi); cursor: pointer; }
+.ct-add:hover { background: color-mix(in srgb, var(--hi) 18%, var(--card)); }
+/* The order: quiet, one tap switches to the other one. */
+.ct-sort {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none;
+  color: var(--mut); font-size: calc(14px * var(--fs)); font-weight: 500; cursor: pointer;
+}
+.ct-sort:hover { color: var(--ink); }
+.ct-sort .icon { width: 17px; height: 17px; }
+.ct-find { position: relative; margin-top: 6px; }
+.ct-find .icon { position: absolute; inset-inline-start: 13px; top: 50%; translate: 0 -50%; color: var(--mut); pointer-events: none; }
+.ct-find .input { padding-inline-start: 42px; background: var(--pan); border-color: var(--line); }
+.ct-find .input:focus { border-color: var(--hi); background: var(--card); }
 .ct-letter {
   position: sticky; top: 0; z-index: 2; padding: 4px 12px; margin-top: 8px; border-radius: 8px; background: var(--pan);
   color: var(--mut); font-size: calc(14px * var(--fs)); font-weight: 800;
@@ -652,7 +665,6 @@ textarea.input { min-height: 90px; resize: vertical; }
 .ct-more .jb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .ct-more .jb .btn { min-height: 0; padding-block: 6px; text-align: start; }
 @media (max-width: 760px) {
-  .contacts .seg { flex: 1 1 100%; }
   .ct-more { padding-right: 8px; }
 }
 details.qa-item { border-bottom: 1px solid var(--line); padding: 6px 0; }
