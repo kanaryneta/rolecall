@@ -6,8 +6,9 @@ import type { AccountView } from "@/lib/types";
 import { SignOutButton } from "@/components/auth-buttons";
 
 // The phone's menu (like semel-web): ☰ at the top opens a panel from the side
-// with the account's buttons, the accessibility settings and signing out.
-// On a computer those buttons stay in the header and ☰ is hidden.
+// with the account's buttons, feedback, privacy, the accessibility settings
+// and signing out. On a computer those buttons stay in the header, ☰ is
+// hidden, and accessibility has its own button (A11yButton).
 
 function apply(d: Display) {
   const root = document.documentElement;
@@ -38,7 +39,7 @@ function readDisplay(): Display {
 }
 
 // Text size and light / dark display, saved on this device.
-function A11yControls() {
+export function A11yControls() {
   const [display, setDisplay] = useState(readDisplay);
   function change(next: Partial<Display>) {
     const d = { ...display, ...next };
@@ -82,7 +83,7 @@ const Burger = () => (
   </svg>
 );
 
-export function AppMenu({ account, onBackup, onAccount }: { account: AccountView; onBackup: () => void; onAccount: () => void }) {
+export function AppMenu({ account, onBackup, onAccount, onFeedback }: { account: AccountView; onBackup: () => void; onAccount: () => void; onFeedback: () => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -132,6 +133,10 @@ export function AppMenu({ account, onBackup, onAccount }: { account: AccountView
               {account.isAdmin && <a className="btn" href="/admin">ניהול</a>}
             </div>
             <div className="menu-sec">
+              <button className="btn" onClick={() => pick(onFeedback)}>מצאתם תקלה? משוב</button>
+              <a className="btn" href="/privacy">פרטיות ומחיקת חשבון</a>
+            </div>
+            <div className="menu-sec">
               <h2>נגישות</h2>
               <A11yControls />
             </div>
@@ -141,6 +146,45 @@ export function AppMenu({ account, onBackup, onAccount }: { account: AccountView
           </div>
         </dialog>
       )}
+    </>
+  );
+}
+
+// The universal accessibility figure.
+const A11yIcon = () => (
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor">
+    <circle cx="12" cy="12" r="10.5" strokeWidth="1.6" />
+    <circle cx="12" cy="7.3" r="1.6" fill="currentColor" stroke="none" />
+    <path d="M7 10h10M12 10v4.2M12 14.2l-2.2 4.3M12 14.2l2.2 4.3" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+// On a computer: a round button in the header opening the same settings in a
+// small panel under it (the browser's popover: Esc or a click outside closes it).
+export function A11yButton() {
+  const button = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <button ref={button} className="a11y-btn" popoverTarget="a11y-pop" aria-label="נגישות" title="נגישות">
+        <A11yIcon />
+      </button>
+      <div
+        id="a11y-pop"
+        className="a11y-pop"
+        popover="auto"
+        role="group"
+        aria-label="נגישות"
+        // Right under the button, its left edges lined up.
+        onBeforeToggle={(e) => {
+          const rect = button.current?.getBoundingClientRect();
+          if (e.newState !== "open" || !rect) return;
+          e.currentTarget.style.top = `${rect.bottom + 8}px`;
+          e.currentTarget.style.left = `${Math.max(8, rect.left)}px`;
+        }}
+      >
+        <h2>נגישות</h2>
+        <A11yControls />
+      </div>
     </>
   );
 }

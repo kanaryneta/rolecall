@@ -3,11 +3,16 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import type { JobStatus } from "@/generated/prisma/enums";
+import { isAdmin } from "@/lib/admin";
+import { parseAllowedEmails } from "@/lib/allowed-emails";
 import { auth } from "@/lib/auth";
+import { DELETE_WORD } from "@/lib/account";
 import { dateToDay, dayToDate, todayInIsrael } from "@/lib/dates";
+import { feedbackEmail, feedbackSchema } from "@/lib/feedback";
 import { cleanFileName, cvNameFromFile, MAX_FILE_BYTES, MAX_FILES_PER_JOB } from "@/lib/files";
 import { fromLegacyBackup } from "@/lib/legacy-backup";
 import { authErrorText, MIN_PASSWORD } from "@/lib/login";
+import { sendEmail } from "@/lib/mail";
 import { prisma } from "@/lib/prisma";
 import { refreshPages } from "@/lib/refresh-pages";
 import { requireUser } from "@/lib/session";
@@ -419,5 +424,45 @@ export async function setFirstPassword(password: string): Promise<{ ok: true } |
     return { ok: false, error: authErrorText({ code: body?.code }) };
   }
   refreshPages();
+  return { ok: true };
+}
+
+// ---------- feedback and account ----------
+
+// "מצאתם תקלה או רוצים לתת משוב?": emailed to the admins, nothing saved here.
+export async function sendFeedback(input: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await requireUser();
+  const parsed = feedbackSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: z.flattenError(parsed.error).fieldErrors.text?.[0] ?? "ההודעה לא תקינה" };
+  const to = parseAllowedEmails(process.env.ADMIN_EMAILS);
+  if (!to.length) return { ok: false, error: "שליחת משוב לא מוגדרת עדיין באתר" };
+  const from = {
+    name: user.name,
+    email: user.email,
+    username: user.displayUsername || user.username || "",
+    isGuest: Boolean(user.isAnonymous),
+  };
+  const device = ((await headers()).get("user-agent") ?? "").slice(0, 200);
+  try {
+    await sendEmail(to, feedbackEmail(parsed.data.text, from, parsed.data.page, device), from.isGuest ? undefined : user.email);
+  } catch (error) {
+    console.error("[feedback] not sent", error);
+    return { ok: false, error: "ההודעה לא נשלחה. נסו שוב בעוד רגע." };
+  }
+  return { ok: true };
+}
+
+// "מחיקת החשבון" in "החשבון שלי": the user and everything in it (jobs,
+// timeline, files, contacts, answers, CVs, sessions: all onDelete: Cascade),
+// at once and for good. The word DELETE_WORD must be typed. An admin's account
+// can't be deleted here, so Neta's own data can't go by mistake.
+export async function deleteAccount(confirm: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await requireUser();
+  if (confirm.trim() !== DELETE_WORD) return { ok: false, error: `כדי למחוק צריך להקליד "${DELETE_WORD}"` };
+  if (isAdmin(user.email)) return { ok: false, error: "חשבון של מנהל/ת האתר לא נמחק מכאן" };
+  // Signing out first clears the cookies (their 5-minute cache too), so the
+  // browser doesn't keep showing an account that is gone.
+  await auth.api.signOut({ headers: await headers() }).catch(() => undefined);
+  await prisma.user.deleteMany({ where: { id: user.id } });
   return { ok: true };
 }

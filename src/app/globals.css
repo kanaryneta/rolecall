@@ -281,12 +281,26 @@ textarea.input { min-height: 90px; resize: vertical; }
 /* Side boxes */
 .box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
 .box h3 { font-size: calc(20px * var(--fs)); margin-bottom: 10px; }
-.todo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; padding: 8px; margin-inline: -8px; border-radius: 10px; cursor: pointer; text-align: start; width: calc(100% + 16px); }
+/* "מה דורש טיפול": every item the same shape, so every line starts at the
+   same edge: a colored tag with the time, then the company, the task and
+   the role under each other, and an arrow to the card. Amber: today or late. */
+.todos { display: grid; gap: 8px; }
+.todo {
+  position: relative; display: grid; justify-items: start; gap: 2px; width: 100%; text-align: start; cursor: pointer;
+  padding: 12px 14px; padding-inline-end: 40px; border: 1px solid var(--line); border-radius: 12px;
+  border-inline-start: 4px solid var(--hi); background: var(--card); transition: background .15s;
+}
 .todo:hover { background: var(--pan); }
-.todo + .todo { border-top: 1px solid var(--line); }
-.todo .when { font-weight: 700; color: var(--urgent); font-size: calc(14px * var(--fs)); white-space: nowrap; }
-.todo .when.ok { color: var(--hi); }
-.todo small { grid-column: 2; color: var(--mut); font-size: calc(13px * var(--fs)); }
+.todo.urgent { border-inline-start-color: var(--urgent); }
+.todo .when {
+  font-size: calc(13px * var(--fs)); font-weight: 700; color: var(--hi); background: var(--tint);
+  padding: 2px 10px; border-radius: 999px; margin-bottom: 4px;
+}
+.todo.urgent .when { color: var(--urgent); background: var(--note); }
+.todo .co { font-size: calc(17px * var(--fs)); line-height: 1.3; }
+.todo .task { line-height: 1.45; }
+.todo small { color: var(--mut); font-size: calc(14px * var(--fs)); }
+.todo .go { position: absolute; inset-inline-end: 12px; top: 50%; translate: 0 -50%; width: 20px; height: 20px; color: var(--mut); }
 .big { font-size: calc(40px * var(--fs)); font-weight: 800; line-height: 1; color: var(--acc); }
 .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; }
 .kpis > div { background: var(--pan); border-radius: 10px; padding: 10px 4px; }
@@ -336,14 +350,38 @@ textarea.input { min-height: 90px; resize: vertical; }
 .ph { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .ph h3 { font-size: calc(22px * var(--fs)); }
 .ph .r { display: flex; gap: 8px; flex-wrap: wrap; }
-.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.day { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px; min-height: 140px; }
-.day.today { border-color: var(--hi); outline: 1px solid var(--hi); }
-.day h4 { margin: 0 0 6px; font-size: calc(14px * var(--fs)); font-weight: 700; display: flex; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
-.day h4 small { color: var(--mut); font-weight: 400; }
-.ev { display: block; width: 100%; text-align: start; background: var(--tint); border-inline-start: 3px solid var(--hi); padding: 6px 8px; margin-bottom: 6px; font-size: calc(14px * var(--fs)); cursor: pointer; }
-.ev b { display: block; }
-@media (max-width: 760px) { .cal { grid-template-columns: minmax(0, 1fr); } .day { min-height: 0; } .day.none { display: none; } }
+/* The week: seven columns. Each day's head is its name over the date (today
+   in a filled circle), the events are small cards: time, company, step.
+   On a phone the same seven columns, wider, scroll sideways (today first in view). */
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.day { display: flex; flex-direction: column; gap: 6px; background: var(--pan); border-radius: 12px; padding: 8px; min-height: 160px; }
+.day.today { background: var(--tint); }
+.day h4 { display: grid; justify-items: center; gap: 2px; margin-bottom: 4px; font-size: calc(13px * var(--fs)); font-weight: 700; color: var(--mut); }
+.day h4 .num {
+  display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 4px; border-radius: 999px;
+  font-size: calc(16px * var(--fs)); color: var(--ink);
+}
+.day.today h4 .num { background: var(--hi); color: var(--on-acc); }
+.day h4 small { font-weight: 500; font-size: calc(12px * var(--fs)); color: var(--ok); }
+.ev {
+  display: grid; gap: 1px; width: 100%; text-align: start; cursor: pointer; background: var(--card);
+  border: 1px solid var(--line); border-inline-start: 3px solid var(--hi); border-radius: 8px;
+  padding: 6px 8px; font-size: calc(13px * var(--fs)); line-height: 1.35;
+}
+.ev:hover { background: var(--pan); }
+.ev .t { font-weight: 700; color: var(--hi); font-size: calc(12px * var(--fs)); }
+.ev b { font-size: calc(14px * var(--fs)); }
+.ev span:last-child { color: var(--mut); }
+.day .free { margin: auto 0; text-align: center; color: var(--line2); }
+@media (max-width: 760px) {
+  .cal {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(136px, 42%);
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px;
+    margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px;
+  }
+  .cal::-webkit-scrollbar { display: none; }
+  .day { scroll-snap-align: start; min-height: 180px; }
+}
 .cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
 .cc { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 4px; align-content: start; }
 .cc b { font-size: calc(18px * var(--fs)); }
@@ -577,6 +615,40 @@ dialog.dlg form > .foot:last-child {
 .account .account-sec { margin-top: 8px; padding-top: 18px; border-top: 1px solid var(--line); font-size: calc(18px * var(--fs)); }
 
 footer.band { color: var(--mut); font-size: calc(14px * var(--fs)); border-top: 1px solid var(--line); }
+footer.band .wrap { display: grid; gap: 10px; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.foot-links a, .foot-links .link { color: var(--hi); font-weight: 700; }
+
+.auth-privacy { text-align: center; font-size: calc(14px * var(--fs)); }
+
+/* /privacy: one readable column. */
+.prose { max-width: 720px; display: grid; gap: 12px; line-height: 1.7; }
+.prose h2 { font-size: calc(30px * var(--fs)); color: var(--acc); }
+.prose h3 { font-size: calc(20px * var(--fs)); margin-top: 16px; }
+.prose .lead { font-size: calc(18px * var(--fs)); }
+.prose ul { display: grid; gap: 8px; list-style: disc; padding-inline-start: 22px; }
+
+/* Feedback (src/components/feedback-dialog.tsx) */
+.feedback p { color: var(--mut); margin-bottom: 14px; }
+
+/* "מחיקת החשבון", folded at the bottom of "החשבון שלי". */
+.del-zone { margin: 0 clamp(16px, 3vw, 28px) clamp(16px, 3vw, 28px); }
+.del-zone form { display: grid; gap: 12px; padding-top: 6px; }
+.del-zone p { font-size: calc(14px * var(--fs)); color: var(--mut); }
+.del-zone .btn.danger { justify-self: start; border-color: var(--err); }
+
+/* Accessibility on a computer: a round button, its panel under the header. */
+.a11y-btn {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 999px;
+  border: 1px solid var(--line2); background: var(--card); color: var(--acc); cursor: pointer;
+}
+.a11y-btn:hover { background: var(--pan); }
+.a11y-pop:popover-open {
+  position: fixed; inset: auto; margin: 0;
+  display: grid; gap: 12px; width: 300px; padding: 16px; border: 1px solid var(--line); border-radius: 14px;
+  background: var(--card); color: var(--ink); box-shadow: 0 12px 40px #0003;
+}
+.a11y-pop h2 { font-size: calc(17px * var(--fs)); }
 kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: calc(13px * var(--fs)); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 

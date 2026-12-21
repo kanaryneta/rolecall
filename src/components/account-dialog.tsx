@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { setFirstPassword } from "@/app/actions";
+import { deleteAccount, setFirstPassword } from "@/app/actions";
 import { Modal } from "@/components/ui";
+import { DELETE_WORD } from "@/lib/account";
 import { authClient } from "@/lib/auth-client";
 import { authErrorText, isValidUsername, MIN_PASSWORD, USERNAME_HINT } from "@/lib/login";
 import type { AccountView } from "@/lib/types";
@@ -149,6 +150,51 @@ export function AccountDialog({ account, onClose }: { account: AccountView; onCl
           <button type="button" className="btn" onClick={onClose}>סגירה</button>
         </div>
       </form>
+      {!account.isAdmin && <DeleteAccount />}
     </Modal>
+  );
+}
+
+// Folded at the bottom of "החשבון שלי": deletes the account and everything in
+// it, for good, after typing the word. Not shown to an admin (the server
+// refuses too).
+function DeleteAccount() {
+  const [word, setWord] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function remove(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    const result = await deleteAccount(word);
+    if (!result.ok) {
+      setBusy(false);
+      setError(result.error);
+      return;
+    }
+    // A full load: nothing of the account stays in this tab's memory.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload is intended after deleting the account
+    window.location.href = "/";
+  }
+
+  return (
+    <details className="more del-zone">
+      <summary>מחיקת החשבון</summary>
+      <form onSubmit={remove}>
+        <p>
+          המחיקה מוחקת את החשבון וכל מה שבו: המשרות, ציר הזמן, הקבצים, קורות החיים, אנשי הקשר והתשובות.
+          אי אפשר לשחזר אחרי זה. כדאי לשמור קודם עותק ב&quot;ייצוא לאקסל&quot;.
+        </p>
+        <label className="label">
+          {`כדי למחוק, כתבו "${DELETE_WORD}"`}
+          <input className="input" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" />
+        </label>
+        {error && <p className="auth-err" role="alert">{error}</p>}
+        <button className="btn danger" disabled={busy || word.trim() !== DELETE_WORD}>
+          {busy ? "מוחקים…" : "למחוק את החשבון לצמיתות"}
+        </button>
+      </form>
+    </details>
   );
 }

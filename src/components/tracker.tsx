@@ -13,10 +13,11 @@ import { parseView, viewUrl, type Open, type Page } from "@/lib/view";
 import { ActivityPing } from "@/components/activity-ping";
 import { Assistant } from "@/components/assistant";
 import { AccountDialog } from "@/components/account-dialog";
-import { AppMenu } from "@/components/app-menu";
+import { A11yButton, AppMenu } from "@/components/app-menu";
 import { SignOutButton } from "@/components/auth-buttons";
 import { BackupDialog } from "@/components/backup-dialog";
 import { CheatCard } from "@/components/cheat-card";
+import { FeedbackDialog } from "@/components/feedback-dialog";
 import { ItemForm, type ItemKind } from "@/components/item-form";
 import { JobForm } from "@/components/job-form";
 import { JobList } from "@/components/job-list";
@@ -54,6 +55,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
   const [itemForm, setItemForm] = useState<{ kind: ItemKind; id: string | null } | null>(null);
   const [backupOpen, setBackupOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const [, startTransition] = useTransition();
   const ai = useAiStream();
@@ -189,8 +191,14 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
               {!account.isGuest && <button className="btn gh" onClick={() => setAccountOpen(true)}>החשבון שלי</button>}
               {account.isAdmin && <a className="btn gh" href="/admin">ניהול</a>}
               <SignOutButton />
+              <A11yButton />
             </span>
-            <AppMenu account={account} onBackup={() => setBackupOpen(true)} onAccount={() => setAccountOpen(true)} />
+            <AppMenu
+              account={account}
+              onBackup={() => setBackupOpen(true)}
+              onAccount={() => setAccountOpen(true)}
+              onFeedback={() => setFeedbackOpen(true)}
+            />
           </div>
         </div>
       </header>
@@ -346,7 +354,11 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
 
       <footer className="band">
         <div className="wrap">
-          הכול נשמר אוטומטית בחשבון שלך ומסתנכרן בין המחשב לטלפון. טיפ: אחרי כל שיחה לכתוב סיכום קצר בציר הזמן של המשרה. הוא יחכה לך בשיחה הבאה.
+          <p>הכול נשמר אוטומטית בחשבון שלך ומסתנכרן בין המחשב לטלפון. טיפ: אחרי כל שיחה לכתוב סיכום קצר בציר הזמן של המשרה. הוא יחכה לך בשיחה הבאה.</p>
+          <p className="foot-links">
+            <button className="link" onClick={() => setFeedbackOpen(true)}>מצאתם תקלה או רוצים לתת משוב? כתבו לי</button>
+            <a href="/privacy">פרטיות ומחיקת חשבון</a>
+          </p>
         </div>
       </footer>
 
@@ -367,6 +379,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
       {itemForm && <ItemForm kind={itemForm.kind} item={itemData} onClose={() => setItemForm(null)} />}
       {backupOpen && <BackupDialog data={data} onClose={() => setBackupOpen(false)} />}
       {accountOpen && <AccountDialog account={account} onClose={() => setAccountOpen(false)} />}
+      {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}
       <ActivityPing />
       <Assistant jobs={data.jobs} firstName={account.isGuest ? "" : firstName(account.name)} greet={greet} />
 
