@@ -201,11 +201,9 @@ textarea.input { min-height: 90px; resize: vertical; }
 .hidden-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 4px 2px 12px; background: var(--pan); border-radius: 10px; color: var(--mut); }
 .qa-out { margin-top: 10px; background: var(--card); border: 1px solid var(--line); border-inline-start: 3px solid var(--hi); border-radius: 0 12px 12px 0; padding: 14px; white-space: pre-wrap; }
 
-/* Pipeline and list */
+/* The jobs list */
 .grid2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: clamp(16px, 3vw, 32px); align-items: start; }
 @media (max-width: 860px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
-.pipe { display: flex; height: 32px; border-radius: 10px; overflow: hidden; margin: 6px 0 12px; background: var(--pan); }
-.pipe div { display: grid; place-items: center; background: var(--c); color: color-mix(in oklab, var(--c) 25%, #0f172a); font-weight: 700; font-size: calc(13px * var(--fs)); transition: flex .3s; }
 .chip { padding: 0 12px; }
 .chip b { font-weight: 500; opacity: .75; }
 /* The filter: one button, the statuses open in a list under it. */
