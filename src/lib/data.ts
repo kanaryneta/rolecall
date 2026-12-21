@@ -51,6 +51,8 @@ export function toJobView(row: JobRow): JobView {
     nextTime: row.nextTime,
     starred: row.starred,
     learned: row.learned,
+    dismissed: row.dismissed,
+    followedUpOn: row.followedUpOn ? dateToDay(row.followedUpOn) : "",
     prep: row.prep,
     research: row.research,
     sources: toSources(row.sources),

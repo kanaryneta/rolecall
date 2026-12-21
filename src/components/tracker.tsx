@@ -330,7 +330,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
             <div className="stack">
               {/* The calendar first, then what's waiting (Neta, 21.12.2026). */}
               <section className="box"><WeekCalendar data={data} today={today} openJob={openJobById} /></section>
-              <Attention data={data} today={today} openJob={openJobById} />
+              <Attention data={data} today={today} openJob={openJobById} notify={(text, undo) => setToast({ text, undo })} />
             </div>
             <aside className="stack">
               <WeeklyGoal key={data.weeklyGoal} data={data} today={today} />

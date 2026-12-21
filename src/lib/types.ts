@@ -44,6 +44,8 @@ export type JobView = {
   nextTime: string;
   starred: boolean;
   learned: string;
+  dismissed: string[]; // "מה דורש טיפול" items closed with ✕ (src/lib/attention.ts)
+  followedUpOn: Day | ""; // ✓ on a follow-up: the 10 days count from here
   prep: string;
   research: string;
   sources: Source[];

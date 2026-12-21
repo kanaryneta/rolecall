@@ -54,6 +54,22 @@ describe("attentionItems", () => {
     expect(level).toEqual({ today: "now", in3: "soon", in4: "later", silent: "now", wish: "later" });
   });
 
+  it("hides an item closed with ✕ until its date changes", () => {
+    const job = makeJob({ id: "j", status: "INTERVIEW", nextStep: "ראיון", nextDate: "2026-12-22" });
+    expect(attentionItems([job], today)[0].key).toBe("next:2026-12-22");
+    expect(attentionItems([{ ...job, dismissed: ["next:2026-12-22"] }], today)).toEqual([]);
+    const moved = { ...job, nextDate: "2026-12-23", dismissed: ["next:2026-12-22"] };
+    expect(attentionItems([moved], today).map((i) => i.key)).toEqual(["next:2026-12-23"]);
+  });
+
+  it("counts the 10 days again from a follow-up (✓)", () => {
+    const job = makeJob({ id: "j", status: "APPLIED", statusSince: "2026-11-20" });
+    expect(attentionItems([job], today)[0]).toMatchObject({ kind: "follow", key: "follow:2026-11-20" });
+    expect(attentionItems([{ ...job, followedUpOn: "2026-12-15" }], today)).toEqual([]);
+    const later = attentionItems([{ ...job, followedUpOn: "2026-12-05" }], today)[0];
+    expect(later).toMatchObject({ key: "follow:2026-12-05", when: "15 ימים מאז המעקב" });
+  });
+
   it("ignores next steps of closed processes", () => {
     expect(attentionItems([makeJob({ status: "WITHDRAWN", nextDate: "2026-12-19" })], today)).toEqual([]);
   });

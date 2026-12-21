@@ -29,6 +29,8 @@ export function makeJob(fields: Partial<JobView> = {}): JobView {
     nextTime: "",
     starred: false,
     learned: "",
+    dismissed: [],
+    followedUpOn: "",
     prep: "",
     research: "",
     sources: [],
