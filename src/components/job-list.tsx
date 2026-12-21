@@ -4,7 +4,7 @@ import { useEffect, useOptimistic, useRef, useState, useTransition, type CSSProp
 import { setPinned } from "@/app/actions";
 import type { JobStatus } from "@/generated/prisma/enums";
 import { relativeDay, shortDay, type Day } from "@/lib/dates";
-import { sortJobs, type Sort } from "@/lib/sort";
+import { sortJobs } from "@/lib/sort";
 import { isClosed, STATUSES } from "@/lib/statuses";
 import type { JobView } from "@/lib/types";
 import { Icon, StatusPill } from "@/components/ui";
@@ -98,7 +98,6 @@ export function JobList({ jobs: saved, today, openJob, addJob }: { jobs: JobView
       await setPinned(id, on);
     });
   const [filter, setFilter] = useState<Filter>("active");
-  const [sort, setSort] = useState<Sort>("updated");
   const [chosen, setChosen] = useState<View | null>(null);
   const view = chosen ?? "auto";
   useEffect(() => {
@@ -123,30 +122,28 @@ export function JobList({ jobs: saved, today, openJob, addJob }: { jobs: JobView
   ];
   const visible = sortJobs(
     jobs.filter((j) => (filter === "all" ? true : filter === "active" ? !isClosed(j.status) : j.status === filter)),
-    sort,
   );
 
   return (
     <section aria-labelledby="list-title">
-      <div className="sec-h">
+      {/* Two rows (Neta's layout, 21.12.2026): the title and "משרה חדשה",
+          then the filter under the title and the grid/list switch under the
+          button. The status bar comes after, right above the jobs. */}
+      <div className="list-head">
         <h2 id="list-title">כל ההגשות</h2>
-        {/* Adding a job lives with the jobs (Neta's choice, 21.12.2026), not in the header. */}
         <button className="btn pri new-job" onClick={addJob}><Icon name="plus" /> משרה חדשה</button>
-        <div className="tools">
-          <select className="input" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="מיון">
-            <option value="updated">עודכן לאחרונה</option>
-            <option value="applied">תאריך הגשה</option>
-            <option value="company">שם חברה</option>
-            <option value="status">סטטוס</option>
-          </select>
-          <div className={`view ${view}`} role="group" aria-label="תצוגה">
-            <button type="button" className="g" aria-pressed={chosen ? chosen === "grid" : undefined} onClick={() => choose("grid")} title="קוביות" aria-label="קוביות">
-              <Icon name="grid" />
-            </button>
-            <button type="button" className="l" aria-pressed={chosen ? chosen === "list" : undefined} onClick={() => choose("list")} title="רשימה" aria-label="רשימה">
-              <Icon name="rows" />
-            </button>
-          </div>
+        <FilterMenu
+          choices={chips.filter((c) => c.n || c.value === filter || c.value === "all" || c.value === "active")}
+          filter={filter}
+          setFilter={setFilter}
+        />
+        <div className={`view ${view}`} role="group" aria-label="תצוגה">
+          <button type="button" className="g" aria-pressed={chosen ? chosen === "grid" : undefined} onClick={() => choose("grid")} title="קוביות" aria-label="קוביות">
+            <Icon name="grid" />
+          </button>
+          <button type="button" className="l" aria-pressed={chosen ? chosen === "list" : undefined} onClick={() => choose("list")} title="רשימה" aria-label="רשימה">
+            <Icon name="rows" />
+          </button>
         </div>
       </div>
       <div className="pipe" aria-hidden="true">
@@ -154,11 +151,6 @@ export function JobList({ jobs: saved, today, openJob, addJob }: { jobs: JobView
           <div key={s.value} style={{ flex: count(s.value), "--c": s.color } as CSSProperties} title={s.label}>{count(s.value)}</div>
         ))}
       </div>
-      <FilterMenu
-        choices={chips.filter((c) => c.n || c.value === filter || c.value === "all" || c.value === "active")}
-        filter={filter}
-        setFilter={setFilter}
-      />
 
       {jobs.length === 0 ? (
         <div className="empty">

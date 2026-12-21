@@ -214,24 +214,12 @@ export function CheatCard({ job, cv, today, ai, onEdit, onDelete, onClose }: Pro
       {mail && (
         <div className="blk sp">
           <h4>טיוטת מייל</h4>
-          {/* Copy and delete as small icons in the box's corner. */}
+          {/* Copy as a small icon in the box's corner. */}
           <div className="tbox">
             <textarea className="input" style={{ minHeight: 200 }} value={mail.text} onChange={(e) => ai.setText(e.target.value)} aria-label="טיוטת מייל" />
             <div className="tbox-tools">
               <button type="button" className="ib" disabled={mail.busy} onClick={copyMail} aria-label="העתקת הטיוטה" title="העתקה">
                 <Icon name={copied === "הועתק" ? "check" : "copy"} />
-              </button>
-              <button
-                type="button"
-                className="ib del"
-                onClick={() => {
-                  setCopied("");
-                  ai.clear(job.id, "mail");
-                }}
-                aria-label="מחיקת הטיוטה"
-                title="מחיקת הטיוטה"
-              >
-                <Icon name="trash" />
               </button>
             </div>
           </div>
