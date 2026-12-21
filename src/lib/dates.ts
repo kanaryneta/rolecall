@@ -97,3 +97,8 @@ export function shortDateTime(iso: string): string {
     minute: "2-digit",
   }).format(new Date(iso));
 }
+
+// Only the time of a moment, in Israel: "14:05".
+export function israelTime(iso: string): string {
+  return new Intl.DateTimeFormat("he-IL", { timeZone: APP_TIME_ZONE, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+}

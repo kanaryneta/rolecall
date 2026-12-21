@@ -30,8 +30,7 @@ model User {
   displayUsername String?
   // "יעד שבועי": how many applications to send each week (Sunday to Saturday).
   weeklyGoal      Int       @default(10)
-  // The last minute counted for the site's activity numbers (DailyActivity):
-  // only the last one, no history per person.
+  // The last minute counted in UserActivity, so two tabs don't count twice.
   lastActiveAt    DateTime?
   // A guest ("כניסה כאורח", Better Auth's anonymous plugin): demo data, and
   // deleted GUEST_DAYS days after it was opened (src/lib/guest.ts).
@@ -47,6 +46,7 @@ model User {
   contacts          Contact[]
   files             JobFile[]
   aiUsage           AiUsage[]
+  activity          UserActivity[]
   pushSubscriptions PushSubscription[]
 }
 
@@ -135,9 +135,24 @@ model AiUsage {
   @@id([userId, day])
 }
 
-// How the site is used, for Neta's /admin page: per day (Israel time), how
-// many people used it and the minutes they spent, all together. Numbers
-// only, nothing per person (her choice, 21.12.2026). Admins are not counted.
+// How many minutes each person used the site on each day (Israel time), for
+// the weekly grid on Neta's /admin page (her choice, 21.12.2026; before that
+// only totals were kept). Minutes only, not what they did. Admins are not
+// counted. Goes away with the user.
+model UserActivity {
+  day     DateTime @db.Date
+  minutes Int      @default(0)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@index([day])
+}
+
+// Per day (Israel time): how many new guests came. `users` and `minutes` are
+// the old totals of everyone together, no longer written or shown
+// (UserActivity replaced them).
 model DailyActivity {
   day     DateTime @id @db.Date
   users   Int      @default(0)

@@ -5,6 +5,7 @@ import {
   dayToDate,
   daysBetween,
   isDay,
+  israelTime,
   relativeDay,
   todayInIsrael,
   weekStart,
@@ -57,5 +58,11 @@ describe("relativeDay", () => {
     expect(relativeDay("2026-12-10", today)).toBe("לפני 10 ימים");
     expect(relativeDay("2026-12-06", today)).toBe("לפני שבועיים");
     expect(relativeDay("2026-10-20", today)).toBe("לפני חודשיים");
+  });
+});
+
+describe("israelTime", () => {
+  it("shows the time in Israel, not UTC", () => {
+    expect(israelTime("2026-12-21T20:37:00Z")).toBe("22:37");
   });
 });

@@ -1,12 +1,12 @@
-import { countPing } from "@/lib/activity";
+import { countsAsMinute } from "@/lib/activity";
 import { isAdmin } from "@/lib/admin";
 import { dayToDate, todayInIsrael } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 
 // POST /api/activity: "still here", once a minute while the site is open and
-// on screen (src/components/activity-ping.tsx). Adds to the day's numbers in
-// DailyActivity; per person only the time of the last counted minute is kept.
+// on screen (src/components/activity-ping.tsx). Adds a minute to
+// this person's day in UserActivity.
 export async function POST() {
   const session = await getSession();
   if (!session) return new Response(null, { status: 401 });
@@ -16,8 +16,7 @@ export async function POST() {
   const now = new Date();
   const user = await prisma.user.findUnique({ where: { id }, select: { lastActiveAt: true } });
   if (!user) return new Response(null, { status: 401 });
-  const add = countPing(user.lastActiveAt, now);
-  if (!add) return new Response(null, { status: 204 });
+  if (!countsAsMinute(user.lastActiveAt, now)) return new Response(null, { status: 204 });
 
   // Only if nobody counted this minute in the meantime (two tabs at once).
   const claimed = await prisma.user.updateMany({
@@ -27,10 +26,10 @@ export async function POST() {
   if (!claimed.count) return new Response(null, { status: 204 });
 
   const day = dayToDate(todayInIsrael(now));
-  await prisma.dailyActivity.upsert({
-    where: { day },
-    create: { day, ...add },
-    update: { minutes: { increment: add.minutes }, users: { increment: add.users } },
+  await prisma.userActivity.upsert({
+    where: { userId_day: { userId: id, day } },
+    create: { userId: id, day, minutes: 1 },
+    update: { minutes: { increment: 1 } },
   });
   return new Response(null, { status: 204 });
 }

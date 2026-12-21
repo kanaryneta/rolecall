@@ -1,7 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { isAdmin } from "@/lib/admin";
-import { activityReport } from "@/lib/activity";
-import { addDays, dateToDay, dayToDate, todayInIsrael, type Day } from "@/lib/dates";
+import { ACTIVITY_WEEKS } from "@/lib/activity";
+import { dateToDay, dayToDate, todayInIsrael, weekStart, type Day } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import type { AccountView, JobView, Source, TrackerData } from "@/lib/types";
 
@@ -119,17 +119,13 @@ export async function loadJob(userId: string, jobId: string) {
 
 // ---------- /admin (Neta only, src/app/admin/page.tsx) ----------
 
-export const ADMIN_DAYS = 30;
-
-// The users table and the activity numbers. Account details only: never
-// anyone's jobs, contacts or notes.
+// Everyone with an account (guests too, marked), their minutes per day in the
+// last ACTIVITY_WEEKS weeks, and new guests per day. Account details and
+// minutes only: never anyone's jobs, contacts or notes.
 export async function loadAdminData(today: Day) {
-  const [users, activity] = await Promise.all([
-    // Guests ("כניסה כאורח") are not listed: they are counted per day in
-    // DailyActivity.guests.
+  const since = { gte: dayToDate(weekStart(today, -(ACTIVITY_WEEKS - 1))) };
+  const [users, minutes, demo] = await Promise.all([
     prisma.user.findMany({
-      // (`not: true` alone would also drop rows where it is empty.)
-      where: { OR: [{ isAnonymous: false }, { isAnonymous: null }] },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
@@ -138,11 +134,13 @@ export async function loadAdminData(today: Day) {
         username: true,
         displayUsername: true,
         emailVerified: true,
+        isAnonymous: true,
         createdAt: true,
         accounts: { select: { providerId: true } },
       },
     }),
-    prisma.dailyActivity.findMany({ where: { day: { gte: dayToDate(addDays(today, -(ADMIN_DAYS - 1))) } } }),
+    prisma.userActivity.findMany({ where: { day: since }, select: { userId: true, day: true, minutes: true } }),
+    prisma.dailyActivity.findMany({ where: { day: since, guests: { gt: 0 } }, select: { day: true, guests: true } }),
   ]);
   return {
     users: users.map((u) => ({
@@ -152,13 +150,13 @@ export async function loadAdminData(today: Day) {
       username: u.displayUsername || u.username || "",
       emailVerified: u.emailVerified,
       signedUp: todayInIsrael(u.createdAt),
+      createdAt: u.createdAt.toISOString(),
+      isGuest: Boolean(u.isAnonymous),
+      isAdmin: isAdmin(u.email),
       google: u.accounts.some((a) => a.providerId === "google"),
       password: u.accounts.some((a) => a.providerId === "credential"),
     })),
-    activity: activityReport(
-      activity.map((a) => ({ day: dateToDay(a.day), users: a.users, minutes: a.minutes, guests: a.guests })),
-      today,
-      ADMIN_DAYS,
-    ),
+    minutes: minutes.map((m) => ({ ...m, day: dateToDay(m.day) })),
+    demo: demo.map((d) => ({ day: dateToDay(d.day), guests: d.guests })),
   };
 }

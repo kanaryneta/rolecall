@@ -951,10 +951,35 @@ dialog.drawer::backdrop { background: #0008; }
 
 /* /admin (src/app/admin/page.tsx) */
 .admin .box p.warn { margin-top: 10px; }
-.table-scroll { overflow-x: auto; margin-top: 12px; }
+.table-scroll { position: relative; overflow-x: auto; margin-top: 12px; }
 .admin-table { width: 100%; border-collapse: collapse; font-size: calc(15px * var(--fs)); }
 .admin-table th, .admin-table td { text-align: start; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .admin-table td[dir="ltr"] { text-align: end; }
 .admin-table th { color: var(--mut); font-weight: 600; font-size: calc(14px * var(--fs)); }
-.admin-table tr.idle td { color: var(--mut); }
+.admin-table .ib, .act-grid .ib { width: 36px; height: 36px; flex: none; }
+.admin-table .ib .icon, .act-grid .ib .icon { width: 18px; height: 18px; }
+.admin-table .ib:hover, .act-grid .ib:hover { color: var(--err); }
+.admin-table td:has(.ib) { padding-block: 2px; }
+/* The weekly grid: a row per person, a column per day; the more minutes, the
+   stronger the blue (--a, set per cell). */
+.act-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.act-head h3 { margin: 0; }
+.act-head .range { color: var(--mut); font-weight: 600; margin-inline-end: auto; }
+.act-grid { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 4px; margin-top: 12px; font-size: calc(15px * var(--fs)); }
+.act-grid thead th { color: var(--mut); font-weight: 600; font-size: calc(13px * var(--fs)); line-height: 1.3; padding: 4px 0; }
+.act-grid thead th:first-child { width: 28%; text-align: start; }
+.act-grid thead th b { display: block; font-size: calc(15px * var(--fs)); color: var(--ink); }
+.act-grid thead th.today, .act-grid thead th.today b { color: var(--hi); }
+.act-grid tbody th { text-align: start; font-weight: 700; }
+.act-who { display: flex; align-items: center; gap: 2px; }
+.act-who > span { flex: 1; line-height: 1.3; overflow-wrap: anywhere; }
+.act-who small { display: block; font-weight: 500; font-size: calc(13px * var(--fs)); color: var(--mut); }
+.act-grid td { height: 48px; text-align: center; font-weight: 700; border-radius: 8px; background: color-mix(in srgb, var(--hi) var(--a, 0%), var(--pan)); }
+.act-grid td.none { color: var(--mut); font-weight: 400; }
+@media (max-width: 600px) {
+  .act-grid { border-spacing: 2px; font-size: calc(13px * var(--fs)); }
+  .act-grid thead th:first-child { width: 36%; }
+  .act-grid thead .mon { display: none; }
+  .act-grid .ib { width: 32px; height: 40px; }
+}
 .admin .kpis { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }

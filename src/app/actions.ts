@@ -577,6 +577,40 @@ export async function deleteAccount(): Promise<{ ok: true } | { ok: false; error
   return { ok: true };
 }
 
+// ---------- /admin (Neta only) ----------
+
+type AdminResult = { ok: true } | { ok: false; error: string };
+
+// The bin next to a person on /admin: their account and everything in it, for
+// good, like deleteAccount. The one action that touches another user's rows,
+// so it is for admins only, and an admin's account can't be deleted.
+export async function adminDeleteUser(id: string): Promise<AdminResult> {
+  const me = await requireUser();
+  if (!isAdmin(me.email)) return { ok: false, error: "אין הרשאה" };
+  const parsed = idSchema.safeParse(id);
+  if (!parsed.success) return { ok: false, error: "משתמש לא תקין" };
+  const user = await prisma.user.findUnique({ where: { id: parsed.data }, select: { email: true, isAnonymous: true, createdAt: true } });
+  if (user && isAdmin(user.email)) return { ok: false, error: "חשבון של מנהל/ת האתר לא נמחק מכאן" };
+  const { count } = await prisma.user.deleteMany({ where: { id: parsed.data } });
+  // A deleted guest (usually a test) also leaves the count of demo visits.
+  if (count && user?.isAnonymous) {
+    const day = dayToDate(todayInIsrael(user.createdAt));
+    await prisma.dailyActivity.updateMany({ where: { day, guests: { gt: 0 } }, data: { guests: { decrement: 1 } } });
+  }
+  refreshPages();
+  return { ok: true };
+}
+
+// "איפוס זמנים" on /admin: everyone's minutes and the count of demo visits,
+// all weeks. The accounts stay.
+export async function adminResetActivity(): Promise<AdminResult> {
+  const me = await requireUser();
+  if (!isAdmin(me.email)) return { ok: false, error: "אין הרשאה" };
+  await prisma.$transaction([prisma.userActivity.deleteMany(), prisma.dailyActivity.deleteMany()]);
+  refreshPages();
+  return { ok: true };
+}
+
 // ---------- phone notifications (🔔 > "התראות לטלפון", from student-web) ----------
 
 // What the browser's PushSubscription looks like after JSON.stringify.
