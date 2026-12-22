@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { deleteFile } from "@/app/actions";
 import type { ItemKind } from "@/components/item-form";
 import { fileUrl, sendFile } from "@/components/job-files";
@@ -132,19 +132,57 @@ function CvCard({ cv, stats, onEdit }: { cv: Cv; stats: { sent: number; advanced
 const noChanges = () => () => {};
 const useShowsPdf = () => useSyncExternalStore(noChanges, () => navigator.vendor.startsWith("Apple"), () => false);
 
+// Files already downloaded, in this page's memory only: the server says
+// no-store, so a private CV is never left on a shared computer, but without
+// this it was downloaded again on every visit to the page. By file id; a
+// replaced file keeps its id and gets a new version.
+const previews = new Map<string, { version: string; url: string }>();
+const savedPreview = (file: FileView) => {
+  const saved = previews.get(file.id);
+  return saved?.version === file.createdAt ? saved.url : null;
+};
+
+async function loadPreview(file: FileView) {
+  // The address changes when the file is replaced.
+  const response = await fetch(`${fileUrl(file)}?v=${encodeURIComponent(file.createdAt)}`);
+  if (!response.ok) throw new Error(`Preview: ${response.status}`);
+  const blob = await response.blob();
+  const already = savedPreview(file);
+  if (already) return already;
+  const old = previews.get(file.id);
+  if (old) URL.revokeObjectURL(old.url);
+  const url = URL.createObjectURL(blob);
+  previews.set(file.id, { version: file.createdAt, url });
+  return url;
+}
+
 // The file's first page, over a drawn sheet that shows until it loads, and
 // stays if it can't.
 function FirstPage({ file }: { file: FileView }) {
-  const [failed, setFailed] = useState(false);
   const pdf = useShowsPdf() && file.type === "application/pdf";
   const image = /^image\/(png|jpeg|gif|webp)$/.test(file.type);
+  const shows = pdf || image;
+  const [url, setUrl] = useState(() => savedPreview(file));
+  const [state, setState] = useState<"loading" | "shown" | "failed">("loading");
+
+  useEffect(() => {
+    if (!shows || url) return;
+    let live = true;
+    loadPreview(file).then(
+      (loaded) => live && setUrl(loaded),
+      () => live && setState("failed"),
+    );
+    return () => {
+      live = false;
+    };
+  }, [shows, url, file]);
+
   return (
     <>
       <Sheet kind={fileKind(file.name, file.type)} />
-      {(pdf || image) && !failed && (
-        // The address changes when the file is replaced (it keeps its id).
+      {shows && url && state !== "failed" && (
         // eslint-disable-next-line @next/next/no-img-element -- a private file, not for Next's image cache
-        <img src={`${fileUrl(file)}?v=${encodeURIComponent(file.createdAt)}`} alt="" loading="lazy" onError={() => setFailed(true)} />
+        <img src={url} alt="" className={state === "shown" ? "on" : undefined} onLoad={() => setState("shown")} onError={() => setState("failed")} />
       )}
     </>
   );

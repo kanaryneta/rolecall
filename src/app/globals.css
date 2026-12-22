@@ -627,7 +627,9 @@ textarea.input { min-height: 90px; resize: vertical; }
   box-shadow: 0 6px 16px rgb(15 23 42 / .1); transition: translate .2s, box-shadow .2s;
 }
 @media (hover: hover) { .cv-page:hover { translate: 0 -3px; box-shadow: 0 12px 24px rgb(15 23 42 / .16); } }
-.cv-page img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; background: #fff; }
+.cv-page img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; background: #fff; opacity: 0; }
+/* Only once it's drawn: until then the sheet under it shows, not a white page. */
+.cv-page img.on { opacity: 1; }
 .cv-page.add {
   align-items: center; justify-content: center; gap: 6px; border: 2px dashed var(--line2); background: var(--pan); color: var(--hi);
   box-shadow: none; font-weight: 700; font-size: calc(14px * var(--fs)); text-align: center;
