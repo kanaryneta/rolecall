@@ -1089,6 +1089,17 @@ footer.band .copy { font-size: calc(12px * var(--fs)); color: var(--mut); }
 @keyframes ptr-spin { to { rotate: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .ptr.busy svg { animation-duration: 2s; } }
 
+/* The screen while a page loads (src/components/loading.tsx). */
+.loading {
+  position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px;
+  font-size: calc(18px * var(--fs)); font-weight: 700; color: var(--mut);
+}
+.loading-ring {
+  width: 48px; height: 48px; border-radius: 999px; border: 5px solid var(--line2); border-top-color: var(--hi);
+  animation: ptr-spin .8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .loading-ring { animation-duration: 2s; } }
+
 /* 🔔 (src/components/bell.tsx): a count on the button, the messages in a
    panel under it, and the phone-notifications switch at the bottom. */
 .bell-btn { position: relative; }

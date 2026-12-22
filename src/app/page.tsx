@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { SignInPage } from "@/components/auth-forms";
+import { Loading } from "@/components/loading";
 import { Tracker } from "@/components/tracker";
 import { loadAccount, loadTrackerData } from "@/lib/data";
 import { todayInIsrael } from "@/lib/dates";
@@ -8,7 +9,7 @@ import { getSession } from "@/lib/session";
 
 export default function Home() {
   return (
-    <Suspense fallback={<p className="band warn">טוען…</p>}>
+    <Suspense fallback={<Loading />}>
       <HomeContent />
     </Suspense>
   );
