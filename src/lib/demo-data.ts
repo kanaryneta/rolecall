@@ -72,6 +72,7 @@ export function demoData(today: Day): DemoData {
       email: "michal@nova-data.example",
       location: "תל אביב",
       workModel: "היברידי (3 ימים במשרד)",
+      salary: "עוד לא דיברנו על זה, לברר בראיון הבא",
       description: "צוות של 6 שבונה מערכת לניתוח נתונים ללקוחות עסקיים. React ו-TypeScript בצד הלקוח, Node.js ו-PostgreSQL בצד השרת.",
       questions: "כמה אנשים בצוות? איך נראה הקליטה בחודש הראשון? יש on-call?",
       nextStep: "ראיון טכני שני עם ראש הצוות",
