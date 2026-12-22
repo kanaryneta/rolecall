@@ -227,7 +227,7 @@ export function demoData(today: Day): DemoData {
       },
       {
         question: "למה דווקא אצלנו?",
-        answer: "המוצר שלכם עובד עם הרבה נתונים, ואני נהנית מהחיבור בין צד השרת לממשק. אני מחפשת צוות שאפשר ללמוד ממנו הרבה.",
+        answer: "", // different for every company: shows a question still waiting for an answer
         starred: false,
       },
     ],
