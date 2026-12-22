@@ -105,6 +105,16 @@ textarea.input { min-height: 90px; resize: vertical; }
 .logo.sm { width: 18px; height: 18px; }
 .top .acts { display: flex; gap: 8px; flex-wrap: wrap; }
 
+/* A row of buttons whose chosen background slides from one to the next
+   (src/components/slide.tsx). Each row colors its own .slide-pill. */
+.slide { position: relative; }
+.slide > :not(.slide-pill) { position: relative; z-index: 1; }
+.slide-pill { position: absolute; z-index: 0; top: 0; left: 0; pointer-events: none; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .slide-pill { transition: translate .38s cubic-bezier(.3, 1.08, .5, 1), width .38s cubic-bezier(.3, 1.08, .5, 1), height .38s; }
+  .slide > :not(.slide-pill) { transition: color .25s; }
+}
+
 /* The menu of pages: its own row under the logo and buttons on a computer
    (next to them it was cut off), a bar at the bottom of the screen on a
    phone (like an app). */
@@ -115,6 +125,8 @@ textarea.input { min-height: 90px; resize: vertical; }
 }
 .nav a:hover { background: var(--pan); color: var(--ink); }
 .nav a[aria-current="page"] { background: var(--tint); color: var(--acc); }
+.nav .slide-pill { border-radius: 10px; background: var(--tint); }
+.nav.slide[data-ready] a[aria-current="page"] { background: none; }
 .nav .short { display: none; }
 .nav .count {
   min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center;
@@ -136,11 +148,12 @@ textarea.input { min-height: 90px; resize: vertical; }
   }
   .nav a {
     flex-direction: column; gap: 1px; padding: 0 2px; min-height: 0; border-radius: 999px; justify-content: center;
-    font-size: calc(11px * var(--fs)); font-weight: 700; color: var(--ink); transition: background .2s, color .2s;
+    font-size: calc(11px * var(--fs)); font-weight: 700; color: var(--ink);
   }
   .nav a:hover { background: transparent; color: var(--ink); }
   .nav a .icon { width: 24px; height: 24px; }
   .nav a[aria-current="page"] { background: color-mix(in srgb, var(--mut) 17%, transparent); color: var(--hi); }
+  .nav .slide-pill { border-radius: 999px; background: color-mix(in srgb, var(--mut) 17%, transparent); }
   .nav .long { display: none; }
   .nav .short { display: inline; }
   .nav .count { position: absolute; top: 3px; inset-inline-start: calc(50% + 4px); }
@@ -262,11 +275,14 @@ textarea.input { min-height: 90px; resize: vertical; }
 .view button { display: grid; place-items: center; width: var(--btn-h); height: calc(var(--btn-h) - 2px); border: 0; background: none; color: var(--mut); cursor: pointer; }
 .view button + button { border-inline-start: 1px solid var(--line2); }
 .view button .icon { width: 20px; height: 20px; }
-.view button[aria-pressed="true"], .view.auto .g { background: var(--acc); color: var(--on-acc); }
+/* --on: tells Slide which one the screen's width chose. */
+.view button[aria-pressed="true"], .view.auto .g { --on: 1; background: var(--acc); color: var(--on-acc); }
 @media (max-width: 600px) {
-  .view.auto .g { background: none; color: var(--mut); }
-  .view.auto .l { background: var(--acc); color: var(--on-acc); }
+  .view.auto .g { --on: 0; background: none; color: var(--mut); }
+  .view.auto .l { --on: 1; background: var(--acc); color: var(--on-acc); }
 }
+.view .slide-pill { background: var(--acc); }
+.view.slide[data-ready] button { background: none; }
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; box-shadow: inset 0 0 0 1px light-dark(rgb(15 23 42 / .18), rgb(255 255 255 / .15)); }
 
 /* A job as a card */
@@ -472,6 +488,8 @@ textarea.input { min-height: 90px; resize: vertical; }
 }
 .jt button:hover { color: var(--ink); }
 .jt button[aria-selected="true"] { color: var(--hi); border-color: var(--hi); font-weight: 700; }
+.jt .slide-pill { border-bottom: 3px solid var(--hi); transform-origin: bottom; }
+.jt.slide[data-ready] button { border-color: transparent; }
 .jt small { margin-inline-start: 6px; font-size: calc(13px * var(--fs)); }
 .jt-panel { display: grid; gap: 22px; padding-top: 18px; align-content: start; }
 .jt-panel[hidden] { display: none; }
@@ -706,7 +724,9 @@ dialog.dlg {
 /* While a dialog is open the page behind it stays still. */
 html:has(dialog[open]) { overflow: hidden; }
 dialog.dlg.sm { width: min(560px, 96vw); }
-dialog.dlg::backdrop { background: #0008; }
+/* --away: how far a swipe down has moved it (src/lib/sheet-swipe.ts). */
+dialog.dlg::backdrop { background: rgb(0 0 0 / calc(.53 * (1 - var(--away, 0)))); }
+.grabber { display: none; }
 dialog.dlg form, dialog.dlg .in { padding: clamp(16px, 3vw, 28px); }
 dialog.dlg h2 { font-size: calc(26px * var(--fs)); margin-bottom: 12px; }
 .fg { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
@@ -787,22 +807,25 @@ dialog.dlg .jf-top h2 { margin: 0; }
   dialog.dlg .jf > .foot:last-child .btn { min-height: 48px; }
   dialog.dlg .jf > .foot:last-child .pri { flex: 1; }
 }
-/* On a phone, a dialog fills the screen (a short question stays a card). */
+/* On a phone, a dialog comes up from the bottom and leaves a strip of the page
+   above it: a swipe down closes it (a short question stays a card). */
 @media (max-width: 600px) {
   dialog.dlg, dialog.dlg.sm {
-    width: 100%; max-width: 100%; height: 100%; height: 100dvh; max-height: 100dvh;
-    margin: 0; border-radius: 0; padding-top: env(safe-area-inset-top);
+    --gap: max(28px, env(safe-area-inset-top) + 8px);
+    width: 100%; max-width: 100%; height: calc(100dvh - var(--gap)); max-height: none;
+    margin: var(--gap) 0 0; border-radius: 20px 20px 0 0;
   }
-  dialog.dlg.confirm { width: min(420px, 92vw); height: fit-content; max-height: 90dvh; margin: auto; border-radius: 16px; padding-top: 0; }
+  .grabber { display: block; width: 40px; height: 5px; margin: 8px auto -5px; border-radius: 999px; background: var(--line2); }
+  dialog.dlg.confirm { width: min(420px, 92vw); height: fit-content; max-height: 90dvh; margin: auto; border-radius: 16px; }
   /* A short form comes up from the bottom, above the keyboard (--kb, --vvh:
      Modal in src/components/ui.tsx), and the page shows over it. */
   dialog.dlg.sheet {
-    position: fixed; inset: auto 0 var(--kb, 0px) 0; height: auto; padding-top: 0; border-radius: 20px 20px 0 0;
+    position: fixed; inset: auto 0 var(--kb, 0px) 0; height: auto; margin: 0;
     max-height: calc(var(--vvh, 100dvh) - max(56px, env(safe-area-inset-top) + 12px));
   }
 }
 @media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
-  dialog.dlg.sheet[open] { animation: sheet-in .25s ease-out; }
+  dialog.dlg[open]:not(.confirm) { animation: sheet-in .25s ease-out; }
   @keyframes sheet-in { from { translate: 0 100%; } }
 }
 .toast { position: fixed; bottom: max(20px, env(safe-area-inset-bottom)); inset-inline-start: 50%; translate: 50% 0; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; display: flex; gap: 12px; align-items: center; z-index: 50; }
@@ -1143,6 +1166,8 @@ dialog.drawer::backdrop { background: #0008; }
 .seg button { flex: 1; min-height: calc(var(--btn-h) - 2px); padding: 0 10px; border: 0; background: none; color: var(--ink); font-size: calc(15px * var(--fs)); font-weight: 700; cursor: pointer; }
 .seg button + button { border-inline-start: 1px solid var(--line2); }
 .seg button[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); }
+.seg .slide-pill { background: var(--acc); }
+.seg.slide[data-ready] button { background: none; }
 .menu-out { margin-top: auto; }
 .menu-out .btn { width: 100%; border-color: var(--line2); color: var(--err); }
 @media (prefers-reduced-motion: no-preference) {

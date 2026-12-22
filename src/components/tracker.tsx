@@ -29,6 +29,7 @@ import { Contacts } from "@/components/contacts";
 import { Cvs } from "@/components/cvs";
 import { Answers, Lessons, WeekCalendar } from "@/components/sections";
 import { Icon, StatusPill } from "@/components/ui";
+import { Slide } from "@/components/slide";
 import { Attention, Numbers, WeeklyGoal } from "@/components/week-boxes";
 import { useAiStream } from "@/components/use-ai-stream";
 
@@ -170,7 +171,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
       <header className="band top">
         <div className="wrap">
           <h1><Logo /> RoleCall</h1>
-          <nav className="nav" aria-label="עמודים">
+          <Slide as="nav" className="nav" aria-label="עמודים">
             {NAV.map((n) => (
               <a
                 key={n.page}
@@ -189,7 +190,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
                 {n.page === "week" && urgent > 0 && <b className="count" aria-label={`${urgent} דורשים טיפול`}>{urgent}</b>}
               </a>
             ))}
-          </nav>
+          </Slide>
           <div className="acts">
             <span className="wide-only">
               <button className="btn" onClick={() => setBackupOpen(true)}>ייצוא לאקסל</button>
