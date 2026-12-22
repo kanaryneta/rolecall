@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActivityCalendar, DeleteUserButton } from "@/components/admin-activity";
+import { Loading } from "@/components/loading";
 import { Logo } from "@/components/logo";
 import { isAdmin } from "@/lib/admin";
 import { loadAdminData } from "@/lib/data";
@@ -13,7 +14,7 @@ import { getSession } from "@/lib/session";
 // if the page didn't exist. Account details only, never anyone's jobs.
 export default function AdminPage() {
   return (
-    <Suspense fallback={<p className="band warn">טוען…</p>}>
+    <Suspense fallback={<Loading />}>
       <AdminContent />
     </Suspense>
   );
