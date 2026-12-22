@@ -6,7 +6,7 @@ import { attentionItems, type AttentionItem } from "@/lib/attention";
 import type { Day } from "@/lib/dates";
 import { summary, weeklyProgress } from "@/lib/stats";
 import type { TrackerData } from "@/lib/types";
-import { SwipeRow } from "@/components/swipe-row";
+import { SwipeActions } from "@/components/swipe-actions";
 import { Icon } from "@/components/ui";
 
 // The boxes of the "השבוע" page: weekly goal, what needs attention, numbers.
@@ -63,17 +63,48 @@ export function Attention({ data, today, openJob, notify }: { data: TrackerData;
     .filter((i) => !hidden.has(rowKey(i)))
     .slice(0, 12);
 
+  // Saves it, and says so with "ביטול". false: there was nothing to complete.
+  async function saveDone(item: AttentionItem, kind: "next" | "follow" | "wish") {
+    const result = await completeTask(item.job.id, kind);
+    if (!result) return false;
+    const text = kind === "wish" ? `${item.job.company}: הוגש ✓` : `${item.job.company}: בוצע ✓`;
+    notify(text, () => startTransition(() => undoTask(item.job.id, result.before, result.eventId)));
+    return true;
+  }
   function done(item: AttentionItem) {
     if (item.kind === "lesson") return openJob(item.job.id); // written in the job
     const kind = item.kind;
     startTransition(async () => {
       hide(rowKey(item));
-      const result = await completeTask(item.job.id, kind);
-      if (!result) return;
-      const text = kind === "wish" ? `${item.job.company}: הוגש ✓` : `${item.job.company}: בוצע ✓`;
-      notify(text, () => startTransition(() => undoTask(item.job.id, result.before, result.eventId)));
+      await saveDone(item, kind);
     });
   }
+  async function saveDismissed(item: AttentionItem) {
+    await dismissTask(item.job.id, item.key);
+    notify(`${item.job.company}: הוסר`, () => startTransition(() => dismissTask(item.job.id, item.key, true)));
+  }
+  function dismiss(item: AttentionItem) {
+    startTransition(async () => {
+      hide(rowKey(item));
+      await saveDismissed(item);
+    });
+  }
+  // Swiped: the row itself moves away (SwipeActions), so it isn't hidden here.
+  // When it fails the row comes back, and this says why.
+  async function swiped(save: () => Promise<unknown>) {
+    try {
+      if ((await save()) === false) throw new Error("nothing saved");
+    } catch (error) {
+      notify("לא נשמר. כדאי לבדוק את החיבור ולנסות שוב.");
+      throw error;
+    }
+  }
+  async function swipedDone(item: AttentionItem) {
+    if (item.kind === "lesson") return openJob(item.job.id);
+    const kind = item.kind;
+    await swiped(() => saveDone(item, kind));
+  }
+
   // On a phone, ⋯ instead of ○ and ✕: one small menu,
   // under the button (or above it, low on the screen).
   const menu = useRef<HTMLDivElement>(null);
@@ -95,14 +126,6 @@ export function Attention({ data, today, openJob, notify }: { data: TrackerData;
     if (menuFor) action(menuFor);
   }
 
-  function dismiss(item: AttentionItem) {
-    startTransition(async () => {
-      hide(rowKey(item));
-      await dismissTask(item.job.id, item.key);
-      notify(`${item.job.company}: הוסר`, () => startTransition(() => dismissTask(item.job.id, item.key, true)));
-    });
-  }
-
   return (
     <div className="box">
       <h3>מה דורש טיפול</h3>
@@ -117,7 +140,14 @@ export function Attention({ data, today, openJob, notify }: { data: TrackerData;
           {items.map((item) => {
             const name = `${item.job.company}: ${item.task}`;
             return (
-              <SwipeRow key={rowKey(item)} onDone={() => done(item)} onDismiss={() => dismiss(item)}>
+              <SwipeActions
+                key={rowKey(item)}
+                className="todo-row"
+                deleteLabel={`מחיקה: ${name}`}
+                onDelete={() => swiped(() => saveDismissed(item))}
+                doneLabel={`בוצע: ${name}`}
+                onDone={() => swipedDone(item)}
+              >
                 <button className="tick" onClick={() => done(item)} aria-label={`בוצע: ${name}`} title="בוצע">
                   <Icon name="check" />
                 </button>
@@ -132,7 +162,7 @@ export function Attention({ data, today, openJob, notify }: { data: TrackerData;
                 <button className="more" onClick={(e) => openMenu(item, e.currentTarget)} aria-haspopup="menu" aria-label={`אפשרויות: ${name}`}>
                   <Icon name="more" />
                 </button>
-              </SwipeRow>
+              </SwipeActions>
             );
           })}
         </ul>
@@ -140,11 +170,11 @@ export function Attention({ data, today, openJob, notify }: { data: TrackerData;
       <div ref={menu} id="task-menu" className="task-menu" popover="auto" role="menu" aria-label="אפשרויות למשימה">
         <button role="menuitem" onClick={() => fromMenu(done)}>
           <Icon name="check" />
-          <span>סמן כהושלם<small>או החלקה ימינה</small></span>
+          <span>סמן כהושלם<small>או החלקה שמאלה ו-✓</small></span>
         </button>
         <button role="menuitem" onClick={() => fromMenu(dismiss)}>
           <Icon name="x" />
-          <span>לא רלוונטי<small>או החלקה שמאלה</small></span>
+          <span>לא רלוונטי<small>או החלקה ימינה ופח</small></span>
         </button>
       </div>
     </div>

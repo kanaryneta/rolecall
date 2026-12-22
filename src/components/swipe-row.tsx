@@ -4,22 +4,18 @@ import { useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/ui";
 
 // A row that a finger can swipe, like in the iPhone's Mail.
-// In "מה דורש טיפול": right = ✓ "בוצע", left = ✕ "לא רלוונטי". In the 🔔
-// panel: only left, "מחיקה" (no onDone: the row doesn't move right). It counts
-// past SWIPE_AT pixels; the color behind the row says what will happen. Only touch: a
+// In the 🔔 panel: left, "מחיקה". (Contacts and tasks have SwipeActions, with
+// a button that waits.) It counts past SWIPE_AT pixels; the color behind the row says what will happen. Only touch: a
 // mouse uses the buttons. Up and down stays the page's scroll
 // (touch-action: pan-y), and a swipe never also opens the job.
 const SWIPE_AT = 90;
 
 type Props = {
-  onDone?: () => void;
   onDismiss: () => void;
-  dismissIcon?: "x" | "trash";
-  dismissLabel?: string;
   children: ReactNode;
 };
 
-export function SwipeRow({ onDone, onDismiss, dismissIcon = "x", dismissLabel = "לא רלוונטי", children }: Props) {
+export function SwipeRow({ onDismiss, children }: Props) {
   const [dx, setDx] = useState(0);
   const drag = useRef<{ x: number; y: number; sideways: boolean | null } | null>(null);
   const swiped = useRef(false);
@@ -27,7 +23,7 @@ export function SwipeRow({ onDone, onDismiss, dismissIcon = "x", dismissLabel = 
   return (
     <li
       className="todo-row swipe"
-      data-dir={dx > 0 ? "done" : dx < 0 ? "drop" : undefined}
+      data-dir={dx < 0 ? "drop" : undefined}
       onPointerDown={(e) => {
         if (e.pointerType !== "touch") return;
         drag.current = { x: e.clientX, y: e.clientY, sideways: null };
@@ -39,15 +35,14 @@ export function SwipeRow({ onDone, onDismiss, dismissIcon = "x", dismissLabel = 
         const my = e.clientY - d.y;
         // The first 10 pixels decide: sideways is a swipe, up or down is a scroll.
         if (d.sideways === null && Math.hypot(mx, my) > 10) d.sideways = Math.abs(mx) > Math.abs(my);
-        if (d.sideways) setDx(onDone ? mx : Math.min(0, mx));
+        if (d.sideways) setDx(Math.min(0, mx));
       }}
       onPointerUp={() => {
         const d = drag.current;
         drag.current = null;
         if (!d?.sideways) return setDx(0);
         swiped.current = true;
-        if (dx >= SWIPE_AT) onDone?.();
-        else if (dx <= -SWIPE_AT) onDismiss();
+        if (dx <= -SWIPE_AT) onDismiss();
         setDx(0);
       }}
       onPointerCancel={() => {
@@ -62,8 +57,8 @@ export function SwipeRow({ onDone, onDismiss, dismissIcon = "x", dismissLabel = 
       }}
     >
       <span className="swipe-bg" aria-hidden="true">
-        <Icon name={dx > 0 ? "check" : dismissIcon} />
-        {dx > 0 ? "בוצע" : dismissLabel}
+        <Icon name="trash" />
+        מחיקה
       </span>
       <div className="swipe-in" style={dx ? { translate: `${dx}px 0`, transition: "none" } : undefined}>
         {children}

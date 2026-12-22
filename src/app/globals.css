@@ -160,7 +160,6 @@ textarea.input { min-height: 90px; resize: vertical; }
   /* Room for the bar, only where there is one (not on the sign-in page). */
   body { padding-bottom: env(safe-area-inset-bottom); }
   body:has(.nav) { padding-bottom: calc(var(--bar-h) + var(--bar-gap) + 16px); }
-  .toast { bottom: calc(var(--bar-h) + var(--bar-gap) + 12px); }
 }
 .wide-only { display: contents; }
 .menu-btn { display: none; }
@@ -379,11 +378,11 @@ textarea.input { min-height: 90px; resize: vertical; }
    StudyPlan's tasks, "company · task" with the tag of when beside it and the
    role under it, a thin line between rows. */
 .todos { display: grid; }
-.todos li + li { border-top: 1px solid var(--line); }
 /* ○ "בוצע" before the row, ✕ "לא רלוונטי" after it (src/components/week-boxes.tsx). */
 .todo-row { position: relative; }
-.todo-row .swipe-in { display: flex; align-items: center; gap: 2px; background: var(--card); transition: translate .2s; }
-/* Swiping (SwipeRow): the row slides, and the color behind it says what letting go does. */
+.todo-row :is(.sd-in, .swipe-in) { display: flex; align-items: center; gap: 2px; }
+.todo-row .swipe-in { background: var(--card); transition: translate .2s; }
+/* Swiping a message in the 🔔 panel (SwipeRow): the row slides, and the color behind it says what letting go does. */
 .todo-row.swipe { touch-action: pan-y; overflow: hidden; }
 .swipe-bg {
   position: absolute; inset: 0; display: none; align-items: center; gap: 6px; padding: 0 18px;
@@ -391,7 +390,6 @@ textarea.input { min-height: 90px; resize: vertical; }
 }
 .swipe-bg .icon { width: 20px; height: 20px; }
 .todo-row[data-dir] .swipe-bg { display: flex; }
-.todo-row[data-dir="done"] .swipe-bg { background: var(--ok); justify-content: flex-end; color: light-dark(#fff, #052e16); }
 .todo-row[data-dir="drop"] .swipe-bg { background: light-dark(#64748b, #475569); justify-content: flex-start; }
 .todo-row .todo { flex: 1; min-width: 0; }
 .tick, .untick { flex: none; display: grid; place-items: center; border: 0; background: none; cursor: pointer; padding: 0; }
@@ -673,46 +671,50 @@ textarea.input { min-height: 90px; resize: vertical; }
 }
 .ct-row { display: flex; align-items: center; gap: 4px; border-radius: 12px; }
 /* Each row reaches the card's edges, so a swiped row leaves through them. */
-.ct { margin-inline: -16px; }
-.ct .sd-in { padding-inline: 16px; }
-.ct .sd + .sd::before { content: ""; position: absolute; top: 0; inset-inline: 16px; height: 1px; background: var(--line); transition: opacity .2s; }
+:is(.ct, .todos) { margin-inline: -16px; }
+.sd-in { padding-inline: 16px; }
+.sd + .sd::before { content: ""; position: absolute; top: 0; inset-inline: 16px; height: 1px; background: var(--line); transition: opacity .2s; }
 /* No lines above and under a row that moved. */
-.ct .sd[data-moved]::before, .ct .sd[data-moved] + .sd::before { opacity: 0; }
-/* Swiping a contact away (src/components/swipe-delete.tsx), as on the iPhone:
+.sd[data-moved]::before, .sd[data-moved] + .sd::before { opacity: 0; }
+/* Swiping a contact or a task (src/components/swipe-actions.tsx), as on the iPhone:
    sizes, colors and timing were measured on a recording of its Contacts.
-   --x: how far right the row is; the button fills the room it left, 10px
-   from each side. */
+   --x: how far right the row is (left: under 0), --w: the same without the
+   sign; the button fills the room the row left, 10px from each side. */
 .sd { position: relative; display: grid; grid-template-rows: 1fr; overflow: clip; touch-action: pan-y; --sd-t: .4s cubic-bezier(.2, .85, .25, 1); }
 .sd-in {
   min-height: 0; translate: var(--x) 0; border-radius: 0;
   transition: translate var(--sd-t), background .3s, border-radius .3s;
 }
 .sd[data-moved] .sd-in { background: light-dark(#e3e2e9, #2a3650); border-radius: 26px 0 0 26px; }
-.sd[data-moved] .ct-main, .sd[data-moved] .ct-call { background: none; }
-.sd-del {
-  position: absolute; left: 10px; top: 50%; width: calc(var(--x) - 20px); height: 50px; padding: 0 16.5px; border: 0; border-radius: 25px;
+.sd[data-moved="done"] .sd-in { border-radius: 0 26px 26px 0; }
+.sd[data-moved] :is(.ct-main, .ct-call, .todo) { background: none; }
+.sd-b {
+  position: absolute; left: 10px; top: 50%; width: calc(var(--w) - 20px); height: min(50px, 100% - 8px); padding: 0 16.5px; border: 0; border-radius: 25px;
   display: flex; align-items: center; justify-content: center; overflow: hidden; background: #ff383c; color: #fff; cursor: pointer;
   translate: 0 -50%; scale: .2; opacity: 0; pointer-events: none;
   transition: width var(--sd-t), scale .3s cubic-bezier(.2, .85, .25, 1), opacity .2s, background .25s, color .25s;
 }
-.sd-del svg { flex: none; }
-.sd[data-shown] .sd-del { scale: 1; opacity: 1; }
-.sd[data-phase="open"] .sd-del { pointer-events: auto; }
+.sd-b svg { flex: none; }
+.sd-b.done { left: auto; right: 10px; padding: 0 11px; background: #28a745; }
+.sd-b .icon { width: 28px; height: 28px; stroke-width: 2.6; }
+.sd[data-shown="delete"] .sd-b.delete, .sd[data-shown="done"] .sd-b.done { scale: 1; opacity: 1; }
+.sd[data-phase="open"][data-shown="delete"] .sd-b.delete, .sd[data-phase="open"][data-shown="done"] .sd-b.done { pointer-events: auto; }
 .sd[data-held] .sd-in { transition: background .3s, border-radius .3s; }
-.sd[data-held] .sd-del { transition: scale .3s cubic-bezier(.2, .85, .25, 1), opacity .2s; }
-/* Stretched over the row: the bin goes along with the right end (the row's
-   left-to-right direction here is the screen's, not the text's). */
-.sd-del { direction: ltr; }
-.sd:is([data-phase="ask"], [data-phase="gone"]) .sd-del { justify-content: flex-end; }
+.sd[data-held] .sd-b { transition: scale .3s cubic-bezier(.2, .85, .25, 1), opacity .2s; }
+/* Stretched over the row: the sign goes along with the row's edge (the
+   direction here is the screen's, not the text's). */
+.sd-b { direction: ltr; }
+.sd:is([data-phase="ask"], [data-phase="gone"]) .sd-b.delete { justify-content: flex-end; }
+.sd[data-phase="gone"] .sd-b.done { justify-content: flex-start; }
 /* Grey while the question is open. */
-.sd[data-phase="ask"] .sd-del { background: light-dark(#eaeaec, #2b3446); color: light-dark(#c2c2c5, #66728a); }
-/* Deleted: the row closes, and the rows under it come up. */
+.sd[data-phase="ask"] .sd-b { background: light-dark(#eaeaec, #2b3446); color: light-dark(#c2c2c5, #66728a); }
+/* Deleted or done: the row closes, and the rows under it come up. */
 .sd[data-phase="gone"] { grid-template-rows: 0fr; transition: grid-template-rows .35s .3s ease-in-out; }
 .sd[data-phase="gone"] .sd-in { overflow: hidden; }
-.sd[data-phase="gone"] .sd-del { opacity: 0; transition: width var(--sd-t), background .25s, color .25s, opacity .25s .35s; }
+.sd[data-phase="gone"] .sd-b.sd-b { opacity: 0; transition: width var(--sd-t), background .25s, color .25s, opacity .25s .35s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .sd, .sd-in, .sd-del { transition-duration: .01s !important; transition-delay: 0s !important; }
+  .sd, .sd-in, .sd-b { transition-duration: .01s !important; transition-delay: 0s !important; }
 }
 .ct-main {
   position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px;
@@ -874,8 +876,10 @@ dialog.dlg .jf-top h2 { margin: 0; }
   dialog.dlg[open]:not(.confirm) { animation: sheet-in .25s ease-out; }
   @keyframes sheet-in { from { translate: 0 100%; } }
 }
-.toast { position: fixed; bottom: max(20px, env(safe-area-inset-bottom)); inset-inline-start: 50%; translate: 50% 0; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; display: flex; gap: 12px; align-items: center; z-index: 50; }
-.toast .btn { min-height: 36px; background: transparent; color: inherit; border-color: currentColor; }
+.toast { position: fixed; bottom: max(20px, env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 32px); inset-inline-start: 50%; translate: 50% 0; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; display: flex; gap: 12px; align-items: center; z-index: 50; }
+.toast .btn { flex: none; min-height: 36px; background: transparent; color: inherit; border-color: currentColor; }
+/* On a phone, above the floating bar. */
+@media (max-width: 760px) { .toast { bottom: calc(var(--bar-h) + var(--bar-gap) + 12px); } }
 
 /* The assistant: a round button with her face, at the bottom corner (left,
    in Hebrew), and the chat it opens. The user's messages in light blue on the right,
