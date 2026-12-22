@@ -4,7 +4,7 @@ import type { ContactView } from "@/lib/types";
 // of the alphabetical one, and each contact's round picture.
 
 // The page has its own search only when the list is long enough to scroll
-// (Neta, 22.12.2026): with a few contacts everyone is seen at a glance.
+//: with a few contacts everyone is seen at a glance.
 export const SEARCH_ABOVE = 8;
 
 export type ContactOrder = "name" | "recent";

@@ -116,7 +116,7 @@ export async function setJobStatus(jobId: string, status: JobStatus) {
   refreshPages();
 }
 
-// A suggestion from the assistant that Neta approved: the new status (if it
+// A suggestion from the assistant that the user approved: the new status (if it
 // changes) and the line about the message, on the job's timeline.
 export async function acceptProposal(jobId: string, status: JobStatus, note: string) {
   const user = await requireUser();
@@ -565,7 +565,7 @@ export async function sendFeedback(input: unknown): Promise<{ ok: true } | { ok:
 // "מחיקת חשבון" (src/components/account-dialog.tsx, after a window that says
 // it can't be undone): the user and everything in it (jobs, timeline, files,
 // contacts, answers, CVs, sessions: all onDelete: Cascade), at once and for
-// good. An admin's account can't be deleted here, so Neta's own data can't go
+// good. An admin's account can't be deleted here, so the owner's data can't go
 // by mistake.
 export async function deleteAccount(): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await requireUser();
@@ -577,7 +577,7 @@ export async function deleteAccount(): Promise<{ ok: true } | { ok: false; error
   return { ok: true };
 }
 
-// ---------- /admin (Neta only) ----------
+// ---------- /admin (admins only) ----------
 
 type AdminResult = { ok: true } | { ok: false; error: string };
 

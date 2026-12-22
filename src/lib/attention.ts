@@ -14,7 +14,7 @@ import type { JobView } from "@/lib/types";
 // Sorted by urgency: overdue first (the oldest on top), then upcoming (the
 // nearest on top), then follow-ups, wishes and lessons.
 //
-// ✓ and ✕ on each item (Neta, 21.12.2026: the system suggests, it doesn't
+// ✓ and ✕ on each item (the system suggests, it doesn't
 // force). ✕ "לא רלוונטי" saves the item's `key` on the job (`dismissed`),
 // and the item is gone; the key holds the date it's about, so a new date or
 // status brings a new reminder. ✓ "בוצע" depends on the `kind`
@@ -22,8 +22,7 @@ import type { JobView } from "@/lib/types";
 // the timeline; a follow-up is written and the 10 days count again from it;
 // a wish becomes "הוגש"; a lesson opens the job to write it.
 //
-// Each item has a level, the color of its tag (like StudyPlan, Neta's choice
-// 21.12.2026): red "now" (today, late, or a follow-up that's due), yellow
+// Each item has a level, the color of its tag: red "now" (today, late, or a follow-up that's due), yellow
 // "soon", gray "later". A next step gets its level from its date (`urgency` in
 // dates.ts), the same rule as the color of the job's card.
 

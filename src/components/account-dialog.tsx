@@ -11,8 +11,8 @@ import type { AccountView } from "@/lib/types";
 // "החשבון שלי": the full name (the assistant uses the first word), the
 // username, and the password. An account that signed up with Google sets a
 // first password here, so it can also sign in with a username or email.
-// One form and one "שמירה" for everything: with a button per part, Neta
-// saved the password and the username she typed was lost (20.12.2026).
+// One form and one "שמירה" for everything: with a button per part,
+// saving the password lost a username that was typed but not saved.
 export function AccountDialog({ account, onClose }: { account: AccountView; onClose: () => void }) {
   const router = useRouter();
   const [name, setName] = useState(account.name);

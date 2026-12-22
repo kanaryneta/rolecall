@@ -1,5 +1,5 @@
 // The assistant's hello in a bubble by her button, once after every sign-in
-// (Neta's choice, 20.12.2026: not on every visit, which would cover the
+// (not on every visit, which would cover the
 // screen just as a recruiter calls). A new account hears who she is; someone
 // coming back hears "good to see you again".
 

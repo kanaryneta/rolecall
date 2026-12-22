@@ -1,8 +1,7 @@
 import type { JobEventKind, JobStatus } from "@/generated/prisma/enums";
 import { addDays, type Day } from "@/lib/dates";
 
-// What a guest finds in their account ("כניסה כאורח", Neta's choice,
-// 21.12.2026): a made-up job hunt, so a recruiter who opens the site from her
+// What a guest finds in their account ("כניסה כאורח"): a made-up job hunt, so a recruiter who opens the site from a
 // CV sees every page working at once. The companies, people and phone numbers
 // are invented (555 numbers). Dates count from today, so the "השבוע" page
 // always has something to show: an interview in two days, a call today, an

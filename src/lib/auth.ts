@@ -9,7 +9,7 @@ import { MIN_PASSWORD } from "@/lib/login";
 import { sendEmail } from "@/lib/mail";
 import { prisma } from "@/lib/prisma";
 
-// Signing in (Neta's choice, 20.12.2026): a username or an email and a
+// Signing in: a username or an email and a
 // password by default, like GitHub, and Google as a second option. Anyone can
 // sign up; the cost of Claude is held by a daily limit (src/lib/ai-limit.ts).
 export const auth = betterAuth({

@@ -13,7 +13,7 @@ import { getSession } from "@/lib/session";
 // object per line (ChatEvent in src/lib/assistant.ts): "seen" as soon as the
 // message arrives, then the answer's text as it is written, and a
 // "proposal" when she suggests changing a job's status. Nothing is changed
-// here: Neta approves a suggestion with a button (acceptProposal in
+// here: the user approves a suggestion with a button (acceptProposal in
 // src/app/actions.ts).
 
 export const maxDuration = 120;

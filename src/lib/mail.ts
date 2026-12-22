@@ -2,7 +2,7 @@ import nodemailer from "nodemailer";
 import type { Email } from "@/lib/auth-emails";
 
 // Sends the site's emails (verification, password reset) from a Gmail account
-// made for the site, with an app password (Neta's choice, 20.12.2026: no
+// made for the site, with an app password (no
 // domain needed, sends to anyone, up to 500 a day).
 // GMAIL_USER: the address. GMAIL_APP_PASSWORD: Google Account > Security >
 // 2-Step Verification > App passwords (16 letters).

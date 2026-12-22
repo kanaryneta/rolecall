@@ -1,7 +1,7 @@
-// How she likes each list to look: kept on the device (localStorage, one key
+// How each list looks: kept on the device (localStorage, one key
 // each), and copied to one cookie so the server draws the page that way from
 // the first frame. Without the cookie the page showed the default and then
-// jumped to her choice. localStorage stays the source: Safari deletes a cookie
+// jumped to the saved choice. localStorage stays the source: Safari deletes a cookie
 // written by the page after a week without a visit.
 
 export const CHOICES = {

@@ -9,7 +9,7 @@ import { loadAdminData } from "@/lib/data";
 import { addDays, relativeDay, shortDay, todayInIsrael } from "@/lib/dates";
 import { getSession } from "@/lib/session";
 
-// /admin, for Neta only (ADMIN_EMAILS, src/lib/admin.ts): who signed up, and
+// /admin, for admins only (ADMIN_EMAILS, src/lib/admin.ts): who signed up, and
 // how many people came each day and for how long, without who. Anyone else gets "not found", as
 // if the page didn't exist. Account details only, never anyone's jobs.
 export default function AdminPage() {

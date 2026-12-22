@@ -5,7 +5,7 @@ import { sendFeedback } from "@/app/actions";
 import { MAX_FEEDBACK } from "@/lib/feedback";
 import { Modal } from "@/components/ui";
 
-// "מצאתם תקלה או רוצים לתת משוב?": a box to write in, sent to Neta by email
+// "מצאתם תקלה או רוצים לתת משוב?": a box to write in, sent to the site's owner by email
 // (src/lib/feedback.ts). Opened from the footer on every page, and from ☰.
 export function FeedbackDialog({ onClose }: { onClose: () => void }) {
   const [text, setText] = useState("");

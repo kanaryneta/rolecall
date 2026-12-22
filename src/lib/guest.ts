@@ -3,10 +3,10 @@ import { DEMO_CV_FILES } from "@/lib/demo-cv-files";
 import { demoData, guestCutoff } from "@/lib/demo-data";
 import { prisma } from "@/lib/prisma";
 
-// "כניסה כאורח" (Neta's choice, 21.12.2026): recruiters who open the site
-// from her CV look around without signing up. Each guest is an anonymous user
+// "כניסה כאורח": recruiters who open the site
+// from a CV link look around without signing up. Each guest is an anonymous user
 // of their own (Better Auth's anonymous plugin, src/lib/auth.ts) with the demo
-// job hunt (src/lib/demo-data.ts), so no guest sees Neta's data or another
+// job hunt (src/lib/demo-data.ts), so no guest sees the owner's data or another
 // guest's. Claude works for a guest like for anyone not on ALLOWED_EMAILS
 // (DAILY_AI_LIMIT a day). A guest account and everything in it is deleted
 // GUEST_DAYS days after it was opened (src/lib/demo-data.ts).

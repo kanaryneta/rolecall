@@ -6,7 +6,7 @@ import Anthropic from "@anthropic-ai/sdk";
 
 export const MODEL = "claude-opus-5-5";
 // The assistant's chat: half the price of Opus, and good enough for a chat
-// (Neta's choice, 20.12.2026). The buttons on a job stay on MODEL.
+//. The buttons on a job stay on MODEL.
 export const ASSISTANT_MODEL = "claude-sonnet-5-5";
 
 // If Claude declines (a safety false positive), the API re-runs the request

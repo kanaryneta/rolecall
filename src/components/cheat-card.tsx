@@ -19,7 +19,7 @@ import type { useAiStream } from "@/components/use-ai-stream";
 // recruiter calls. Also where the job is updated (status, call summary,
 // lesson) and where the Claude buttons are.
 // The name, the status and the next step are always in sight; the rest is in
-// four tabs, one subject at a time (Neta, 21.12.2026: "too much information").
+// four tabs, one subject at a time ("too much information").
 
 type Tab = "info" | "prep" | "log" | "files";
 const TABS: { id: Tab; label: string }[] = [
@@ -51,7 +51,7 @@ export function CheatCard({ job, cv, today, ai, onEdit, onAddCv, onDelete, onClo
   const research = ai.textFor(job.id, "research");
   const mail = ai.textFor(job.id, "mail");
   const askLesson = (job.status === "REJECTED" || job.status === "WITHDRAWN") && !job.learned;
-  // Until she picks a tab: the one where Claude is writing something new.
+  // Until a tab is picked: the one where Claude is writing something new.
   const [picked, setPicked] = useState<Tab | null>(null);
   const tab: Tab = picked ?? (prep || research ? "prep" : mail ? "log" : "info");
   const tabId = useId();
@@ -172,7 +172,7 @@ export function CheatCard({ job, cv, today, ai, onEdit, onAddCv, onDelete, onClo
                   })
                 }
               />
-              {/* Editing: a pen by the name instead of a button at the bottom (Neta, 21.12.2026). */}
+              {/* Editing: a pen by the name instead of a button at the bottom. */}
               <button type="button" className="pin" onClick={onEdit} aria-label={`עריכה: ${job.company}`} title="עריכה">
                 <Icon name="pen" />
               </button>
@@ -403,8 +403,8 @@ function AiBlock({ title, text, fresh, children }: { title: string; text: string
 
 // On a phone, during a call: big buttons stuck to the bottom of the screen,
 // above the page bar, to call back, write on WhatsApp or email the recruiter
-// (Neta, 21.12.2026). Only the ones the job has a phone or an email for.
-// One strong button, the call, and light circles beside it (Neta, 22.12.2026).
+//. Only the ones the job has a phone or an email for.
+// One strong button, the call, and light circles beside it.
 function CallBar({ phone, email }: { phone: string; email: string }) {
   const whatsapp = whatsappLink(phone);
   if (!phone && !email) return null;

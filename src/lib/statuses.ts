@@ -3,7 +3,7 @@ import type { JobStatus } from "@/generated/prisma/enums";
 export type StatusIconName = "bookmark" | "send" | "phone" | "users" | "pen" | "star" | "x" | "minus";
 
 // The pipeline, in order, with the Hebrew label, the sign and its color.
-// Cool colors only (Neta's choice, 21.12.2026): red and yellow say how soon
+// Cool colors only: red and yellow say how soon
 // the next step is (`urgency` in dates.ts), so no status wears them.
 export const STATUSES: { value: JobStatus; label: string; icon: StatusIconName; color: string }[] = [
   { value: "WISH", label: "רוצה להגיש", icon: "bookmark", color: "light-dark(#64748b, #94a3b8)" },

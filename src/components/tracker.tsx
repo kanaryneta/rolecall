@@ -116,7 +116,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
     if (card) setScrollRequest((n) => n + 1);
     else window.scrollTo({ top: 0 });
   }
-  // From the search, the card changes as she types: no history entries.
+  // From the search, the card changes with the typing: no history entries.
   function setOpen(card: Open) {
     window.history.replaceState(null, "", viewUrl("jobs", card));
   }
@@ -321,7 +321,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
                 <JobList jobs={data.jobs} today={today} openJob={openJobById} addJob={() => setJobForm({ id: null })} />
               )}
               {/* For the middle of a call, so only with a job or a contact
-                  open, not under the list (Neta, 22.12.2026). */}
+                  open, not under the list. */}
               {(openJob || openContact) && (
                 <ReadyAnswers
                   answers={data.answers}
@@ -338,7 +338,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
         <main className="band">
           <div className="wrap grid2">
             <div className="stack">
-              {/* The calendar first, then what's waiting (Neta, 21.12.2026). */}
+              {/* The calendar first, then what's waiting. */}
               <section className="box"><WeekCalendar data={data} today={today} openJob={openJobById} /></section>
               <Attention data={data} today={today} openJob={openJobById} notify={(text, undo) => setToast({ text, undo })} />
             </div>
@@ -373,7 +373,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
           <p className="foot-links">
             <button className="link" onClick={() => setFeedbackOpen(true)}>מצאתם תקלה או רוצים לתת משוב? כתבו לי</button>
           </p>
-          {/* The usual line at the very bottom of a site (Neta, 21.12.2026). The year is Israel's today. */}
+          {/* The usual line at the very bottom of a site. The year is Israel's today. */}
           <p className="copy">© {today.slice(0, 4)} נטע כנרי. כל הזכויות שמורות.</p>
         </div>
       </footer>

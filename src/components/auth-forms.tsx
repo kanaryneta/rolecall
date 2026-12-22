@@ -7,7 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import { authErrorText, isValidUsername, isWrongLogin, loginKind, MIN_PASSWORD, USERNAME_HINT } from "@/lib/login";
 import { firstName } from "@/lib/names";
 
-// The signed-out pages (Neta's choice, 20.12.2026), built like Semel's sign-in
+// The signed-out pages, built like Semel's sign-in
 // with GitHub's order: the logo on top, a card with username or email and
 // password, Google below it, and "יצירת משתמש חדש" at the bottom. Under the
 // card, a short list of what the site does.
@@ -300,10 +300,10 @@ function SignInForm({ onForgot, onSignUp }: { onForgot: () => void; onSignUp: (l
   );
 }
 
-// "כניסה כאורח" (src/lib/guest.ts): for recruiters who come from Neta's CV,
-// above the sign-in card so they see it at once (Neta's choice, 21.12.2026).
+// "כניסה כאורח" (src/lib/guest.ts): for recruiters who come from a CV link,
+// above the sign-in card so they see it at once.
 // A private demo account, no sign-up. It is deleted after GUEST_DAYS days,
-// but the page doesn't say so: for a demo it doesn't matter (her choice).
+// but the page doesn't say so: for a demo it doesn't matter.
 function GuestBox() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

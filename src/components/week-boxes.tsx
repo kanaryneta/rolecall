@@ -74,7 +74,7 @@ export function Attention({ data, today, openJob, notify }: { data: TrackerData;
       notify(text, () => startTransition(() => undoTask(item.job.id, result.before, result.eventId)));
     });
   }
-  // On a phone, ⋯ instead of ○ and ✕ (Neta, 21.12.2026): one small menu,
+  // On a phone, ⋯ instead of ○ and ✕: one small menu,
   // under the button (or above it, low on the screen).
   const menu = useRef<HTMLDivElement>(null);
   const [menuFor, setMenuFor] = useState<AttentionItem | null>(null);
@@ -109,7 +109,7 @@ export function Attention({ data, today, openJob, notify }: { data: TrackerData;
       {items.length === 0 ? (
         <p className="warn">אין כרגע משהו שמחכה לך. כשיש תאריך לצעד הבא, או הגשה בלי תשובה 10 ימים, זה יופיע כאן.</p>
       ) : (
-        // A compact row per item, like StudyPlan's tasks (Neta, 21.12.2026):
+        // A compact row per item, like StudyPlan's tasks:
         // "company · task" with a colored tag of when (red now, yellow soon,
         // gray later), and the role under it. ○ "בוצע" before it, ✕ "לא
         // רלוונטי" after it: the system suggests, it doesn't force.

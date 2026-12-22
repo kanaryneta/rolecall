@@ -22,7 +22,7 @@ const DAY_NAMES = ["ראשון", "שני", "שלישי", "רביעי", "חמיש
 const DAY_LETTERS = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
 
 // On a phone: three whole days that scroll sideways, or the whole week in
-// seven narrow columns. Her choice is kept on the device
+// seven narrow columns. The choice is kept on the device
 // (src/components/choices.tsx).
 
 type Props = {
@@ -111,7 +111,7 @@ export function WeekCalendar({ data, today, openJob }: Pick<Props, "data" | "tod
         })}
       </div>
       {/* An empty week says so, and leads to the nearest event: three gray
-          columns looked like the events were lost (Neta, 22.12.2026). */}
+          columns looked like the events were lost. */}
       {!dated.length ? (
         <p className="cal-none">משרה עם תאריך ב&quot;הצעד הבא&quot; תופיע כאן ביומן.</p>
       ) : !dated.some((j) => days.includes(j.nextDate)) && (

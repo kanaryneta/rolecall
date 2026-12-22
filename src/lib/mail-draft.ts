@@ -6,8 +6,7 @@
 const SUBJECT = /^\s*נושא\s*:\s*(.*)$/;
 
 // The email from its subject line on. Claude is asked to write only the
-// email, but once it wrote a paragraph explaining itself before it (Neta's
-// iPhone, 21.12.2026), which then went into the email. With no subject line,
+// email, but once it wrote a paragraph explaining itself before it, which then went into the email. With no subject line,
 // the text as it is.
 export function draftOnly(text: string) {
   const lines = text.replace(/\r\n/g, "\n").split("\n");

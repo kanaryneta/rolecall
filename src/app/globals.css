@@ -54,7 +54,7 @@ dialog:focus { outline: none; }
 .warn { font-size: calc(14px * var(--fs)); color: var(--mut); }
 
 /* Controls */
-/* One size for every button on the site (Neta, 21.12.2026): --btn-h tall,
+/* One size for every button on the site: --btn-h tall,
    15px text, 12px corners. The exceptions are on purpose: the call bar
    (bigger, used mid-call), the sign-in page, and small icons. */
 :root { --btn-h: 40px; }
@@ -132,7 +132,7 @@ textarea.input { min-height: 90px; resize: vertical; }
   min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center;
   background: var(--urgent); color: var(--on-acc); font-size: calc(12px * var(--fs)); line-height: 1;
 }
-/* On a phone (like the iPhone's own apps, Neta's video 21.12.2026): a
+/* On a phone (like the iPhone's own apps): a
    floating glass capsule over the page, a lighter capsule behind the current
    page, and the assistant as a round glass button beside it (--bar-h, the
    height both share). */
@@ -170,7 +170,7 @@ textarea.input { min-height: 90px; resize: vertical; }
     display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px;
     border: 1px solid var(--line2); border-radius: 12px; background: var(--card); color: var(--acc); cursor: pointer;
   }
-  /* Neta's layout (21.12.2026): on the right ☰, then 🔔 and נגישות; on the
+  /* The layout: on the right ☰, then 🔔 and נגישות; on the
      left the logo, with "RoleCall" to its right. With large text the name
      drops under the buttons instead of covering them. */
   .top h1 {
@@ -523,7 +523,7 @@ textarea.input { min-height: 90px; resize: vertical; }
 .blk.sp { margin-top: 18px; }
 .card .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; align-items: center; }
 /* The card's tools: Claude's two side by side, the mail kind and its draft on
-   one row under them, then close and delete apart (Neta, 21.12.2026). */
+   one row under them, then close and delete apart. */
 .ai-acts { display: grid; gap: 8px; margin-top: 18px; max-width: 560px; }
 .ai-acts .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ai-acts .mailrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
@@ -836,7 +836,7 @@ dialog.dlg .jf-top h2 { margin: 0; }
 .toast .btn { min-height: 36px; background: transparent; color: inherit; border-color: currentColor; }
 
 /* The assistant: a round button with her face, at the bottom corner (left,
-   in Hebrew), and the chat it opens. Neta's messages in light blue on the right,
+   in Hebrew), and the chat it opens. The user's messages in light blue on the right,
    the assistant's in grey on the left, like a chat app. On a phone the chat
    fills the screen. */
 .asst-fab {
@@ -1005,7 +1005,7 @@ dialog.dlg .jf-top h2 { margin: 0; }
 .auth-or::before, .auth-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 .auth-google { width: 100%; min-height: 50px; gap: 10px; font-size: calc(16px * var(--fs)); }
 .auth-switch { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; text-align: center; }
-/* A dark blue frame, so recruiters see it at once (Neta's choice, 21.12.2026). */
+/* A dark blue frame, so recruiters see it at once. */
 .auth-guest { border: 2px solid var(--acc); border-radius: 14px; padding: 14px; display: grid; gap: 10px; text-align: center; color: var(--mut); }
 .auth-guest b { color: var(--ink); }
 .auth-guest .btn { background: var(--tint); border-color: transparent; color: var(--hi); font-weight: 700; }

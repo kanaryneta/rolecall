@@ -2,7 +2,7 @@ import { isClosed } from "@/lib/statuses";
 import type { JobView } from "@/lib/types";
 
 // The order of "כל ההגשות". Pinned jobs (📌, the `starred` column) are always
-// first. Then, by her choice (Neta, 22.12.2026):
+// first. Then, by the chosen order:
 // - "urgent": the nearest next step on top (a late one before it), then the
 //   open jobs with no date, then the closed ones.
 // - "recent": the most recently updated.

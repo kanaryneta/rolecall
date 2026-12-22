@@ -11,9 +11,9 @@ import { StatusPill } from "@/components/ui";
 
 // The personal assistant: a round button with her face at the bottom of every
 // page, which opens a chat. Her answers are written as they arrive; under
-// Neta's last message "נשלח" turns into "נקרא" when it reaches her, and three
+// the user's last message "נשלח" turns into "נקרא" when it reaches her, and three
 // dots show while she writes. When a pasted email changes where a job stands,
-// she suggests a new status and Neta approves it with a button.
+// she suggests a new status and the user approves it with a button.
 //
 // The conversation is kept in this browser (localStorage), not in the
 // database: on another device it starts over. "שיחה חדשה" clears it. Each

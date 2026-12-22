@@ -88,7 +88,7 @@ export function Modal({ onClose, small, confirm, sheet, mayClose = () => true, c
     const dialog = ref.current;
     if (!dialog || dialog.open) return;
     // showModal() puts the cursor in the first field, which opens a phone's
-    // keyboard. Never do that (Neta, 21.12.2026): the window itself gets the
+    // keyboard. Never do that: the window itself gets the
     // focus, and the keyboard waits for a tap on a field.
     dialog.inert = true;
     dialog.showModal();

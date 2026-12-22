@@ -7,7 +7,7 @@ import type { AnswerView } from "@/lib/types";
 import { Icon } from "@/components/ui";
 
 // "תשובות מוכנות" under an open job (or contact), for a call. Closed
-// until she opens it. A button per question (starred first); a tap shows the
+// until it's opened. A button per question (starred first); a tap shows the
 // answer and what can be done with it: star, edit, hide from here, delete
 // (with "ביטול"). Hidden answers wait under "מוסתרות" to be brought back.
 

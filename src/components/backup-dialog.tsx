@@ -8,7 +8,7 @@ import { Modal } from "@/components/ui";
 
 // "ייצוא לאקסל": copy the jobs as a table (paste into Excel or Google
 // Sheets). Tucked below: copy a full copy as JSON, or import one (also from
-// the first, artifact version of the app). Everything saves on its own; this
+// the first version of the app). Everything saves on its own; this
 // is never needed to keep the data.
 
 const COLUMNS: [keyof TrackerData["jobs"][number], string][] = [

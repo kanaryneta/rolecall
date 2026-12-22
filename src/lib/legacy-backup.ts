@@ -1,6 +1,6 @@
 import { STATUSES } from "@/lib/statuses";
 
-// The first version of this app was a single page (a Claude artifact) with
+// The first version of this app was a single page with
 // its own field names. A backup from it is translated here into the current
 // backup shape, which backupSchema then checks as usual. A current backup
 // passes through unchanged.

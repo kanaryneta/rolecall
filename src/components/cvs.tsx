@@ -9,7 +9,7 @@ import { fileKind, fileSize } from "@/lib/files";
 import { cvStats } from "@/lib/stats";
 import type { FileView, TrackerData } from "@/lib/types";
 
-// The CV page (Neta, 21.12.2026): each version is a card with its first page
+// The CV page: each version is a card with its first page
 // as a small sheet of paper. A tap on the sheet opens the file, or uploads
 // one when there is none.
 

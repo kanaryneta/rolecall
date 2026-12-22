@@ -10,7 +10,7 @@ import type { ItemKind } from "@/components/item-form";
 import { useChoices } from "@/components/choices";
 import { Icon, WhatsAppIcon } from "@/components/ui";
 
-// The contacts page, like a phone's contacts (Neta, 21.12.2026): by letter or
+// The contacts page, like a phone's contacts: by letter or
 // by last edited, a call button on each row, and a tap on the row opens its
 // details under it. Only an open row has the pen (by the name) and WhatsApp
 // (by the call button), so the list itself stays calm.

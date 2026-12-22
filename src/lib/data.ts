@@ -117,7 +117,7 @@ export async function loadJob(userId: string, jobId: string) {
   return row ? toJobView(row) : null;
 }
 
-// ---------- /admin (Neta only, src/app/admin/page.tsx) ----------
+// ---------- /admin (admins only, src/app/admin/page.tsx) ----------
 
 // The users table, and the visits of the last 12 months summed up per day.
 // Account details only: never anyone's jobs, contacts or notes, and nothing

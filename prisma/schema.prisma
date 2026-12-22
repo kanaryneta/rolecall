@@ -138,7 +138,7 @@ model AiUsage {
 }
 
 // One person's time on the site on one day (Israel time), for the calendar on
-// Neta's /admin page. Without who it was (her choice, 21.12.2026): the id is
+// The /admin page. Without who it was: the id is
 // random and there is no userId. Admins are not counted.
 model DailyVisit {
   id      String   @id @default(uuid())

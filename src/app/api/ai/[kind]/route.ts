@@ -88,7 +88,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/ai/[kind]">
       });
     }
     if (kind === "mail") {
-      // Signed with her full name; a guest gets a placeholder instead of "אורח".
+      // Signed with the user's full name; a guest gets a placeholder instead of "אורח".
       const sender = session.user.isAnonymous ? "" : session.user.name;
       return streamText(mailPrompt(job, body.data.mailType ?? "follow", sender), false);
     }

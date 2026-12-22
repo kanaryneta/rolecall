@@ -121,7 +121,7 @@ export function JobList({ jobs: saved, today, openJob, addJob }: { jobs: JobView
 
   return (
     <section aria-labelledby="list-title">
-      {/* Neta's layout (21.12.2026): the title with the filter and the
+      {/* The layout: the title with the filter and the
           grid/list switch on its row, and "משרה חדשה" under the title. On a
           phone the three don't fit in one row, so the filter goes down beside
           the button. */}
@@ -178,7 +178,7 @@ export function JobList({ jobs: saved, today, openJob, addJob }: { jobs: JobView
   );
 }
 
-// What a card says (Neta, 21.12.2026, after a few rounds of sketches): the
+// What a card says: the
 // company, the role, the status, and the next step as in a calendar: a box with
 // a strip on its side. Color says how soon it is; the sign says which status.
 function CardBody({ job: j, today }: { job: JobView; today: Day }) {

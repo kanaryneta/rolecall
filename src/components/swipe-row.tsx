@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/ui";
 
-// A row that a finger can swipe, like in the iPhone's Mail (Neta, 21.12.2026).
+// A row that a finger can swipe, like in the iPhone's Mail.
 // In "מה דורש טיפול": right = ✓ "בוצע", left = ✕ "לא רלוונטי". In the 🔔
 // panel: only left, "מחיקה" (no onDone: the row doesn't move right). It counts
 // past SWIPE_AT pixels; the color behind the row says what will happen. Only touch: a
