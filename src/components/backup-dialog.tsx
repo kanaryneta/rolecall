@@ -82,7 +82,7 @@ export function BackupDialog({ data, onClose }: { data: TrackerData; onClose: ()
           <button className="btn" onClick={onClose}>סגירה</button>
         </div>
 
-        <details className="more">
+        <details className="fold">
           <summary>העברה מהגרסה הקודמת, או עותק ביטחון</summary>
           <p className="warn">
             &quot;העתקת עותק מלא&quot; מעתיקה הכול (גם ציר הזמן, תשובות ואנשי קשר) כטקסט שאפשר לשמור לעצמך. כדי להעביר נתונים מהגרסה

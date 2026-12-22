@@ -1200,10 +1200,10 @@ kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-si
 }
 
 /* "More" sections folded away inside dialogs */
-details.more { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 12px; }
-details.more summary { cursor: pointer; font-weight: 500; color: var(--mut); min-height: 44px; display: flex; align-items: center; }
-details.more summary::before { content: "+"; width: 1.2em; font-weight: 700; }
-details.more[open] summary::before { content: "−"; }
+details.fold { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 12px; }
+details.fold summary { cursor: pointer; font-weight: 500; color: var(--mut); min-height: 44px; display: flex; align-items: center; }
+details.fold summary::before { content: "+"; width: 1.2em; font-weight: 700; }
+details.fold[open] summary::before { content: "−"; }
 
 /* The phone's menu (src/components/app-menu.tsx): a panel from the right. */
 dialog.drawer {
