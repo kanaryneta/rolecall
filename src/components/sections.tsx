@@ -9,6 +9,7 @@ import { sortJobs } from "@/lib/sort";
 import { sentOn } from "@/lib/stats";
 import { isClosed } from "@/lib/statuses";
 import type { TrackerData } from "@/lib/types";
+import { useChoices } from "@/components/choices";
 import { Icon, StatusPill } from "@/components/ui";
 import { Slide } from "@/components/slide";
 import type { ItemKind } from "@/components/item-form";
@@ -21,9 +22,8 @@ const DAY_NAMES = ["ראשון", "שני", "שלישי", "רביעי", "חמיש
 const DAY_LETTERS = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
 
 // On a phone: three whole days that scroll sideways, or the whole week in
-// seven narrow columns. Her choice is kept on the device.
-type Span = "3" | "7";
-const SPAN_KEY = "week-days";
+// seven narrow columns. Her choice is kept on the device
+// (src/components/choices.tsx).
 
 type Props = {
   data: TrackerData;
@@ -38,20 +38,8 @@ export function WeekCalendar({ data, today, openJob }: Pick<Props, "data" | "tod
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const label = { 0: "השבוע", 1: "שבוע הבא", [-1]: "שבוע שעבר" }[offset];
   const cal = useRef<HTMLDivElement>(null);
-  const [span, setSpan] = useState<Span>("3");
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(SPAN_KEY);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the browser's storage once
-      if (saved === "3" || saved === "7") setSpan(saved);
-    } catch {}
-  }, []);
-  const chooseSpan = (next: Span) => {
-    setSpan(next);
-    try {
-      localStorage.setItem(SPAN_KEY, next);
-    } catch {}
-  };
+  const { choices, choose } = useChoices();
+  const span = choices["week-days"] ?? "3";
 
   // On a phone the week shows three whole days and scrolls sideways: start at
   // today (this week) or at Sunday (another week). Only the calendar scrolls,
@@ -91,8 +79,8 @@ export function WeekCalendar({ data, today, openJob }: Pick<Props, "data" | "tod
           <button className="next" aria-label="השבוע הבא" title="השבוע הבא" onClick={() => setOffset((o) => o + 1)}><Icon name="chevron" /></button>
           {offset !== 0 && <button className="btn" onClick={() => setOffset(0)}>היום</button>}
           <Slide as="span" className="seg span-pick" role="group" aria-label="כמה ימים לראות">
-            <button aria-pressed={span === "3"} onClick={() => chooseSpan("3")}>3 ימים</button>
-            <button aria-pressed={span === "7"} onClick={() => chooseSpan("7")}>שבוע</button>
+            <button aria-pressed={span === "3"} onClick={() => choose("week-days", "3")}>3 ימים</button>
+            <button aria-pressed={span === "7"} onClick={() => choose("week-days", "7")}>שבוע</button>
           </Slide>
         </div>
       </div>

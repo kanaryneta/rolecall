@@ -1,21 +1,19 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { contactHue, groupByLetter, initials, SEARCH_ABOVE, sortContacts, type ContactOrder } from "@/lib/contacts";
 import { relativeDay, todayInIsrael, type Day } from "@/lib/dates";
 import { telLink, whatsappLink } from "@/lib/phone";
 import { contactMatches, jobsOfContact } from "@/lib/search";
 import type { ContactView, JobView, TrackerData } from "@/lib/types";
 import type { ItemKind } from "@/components/item-form";
+import { useChoices } from "@/components/choices";
 import { Icon, WhatsAppIcon } from "@/components/ui";
 
 // The contacts page, like a phone's contacts (Neta, 21.12.2026): by letter or
 // by last edited, a call button on each row, and a tap on the row opens its
 // details under it. Only an open row has the pen (by the name) and WhatsApp
 // (by the call button), so the list itself stays calm.
-
-// The order she chose, kept on the device.
-const ORDER_KEY = "contacts-order";
 
 type Props = {
   data: TrackerData;
@@ -25,21 +23,10 @@ type Props = {
 };
 
 export function Contacts({ data, today, openJob, editItem }: Props) {
-  const [order, setOrder] = useState<ContactOrder>("name");
+  const { choices, choose } = useChoices();
+  const order = choices["contacts-order"] ?? "name";
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
-  useEffect(() => {
-    try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the browser's storage once
-      if (localStorage.getItem(ORDER_KEY) === "recent") setOrder("recent");
-    } catch {}
-  }, []);
-  function choose(next: ContactOrder) {
-    setOrder(next);
-    try {
-      localStorage.setItem(ORDER_KEY, next);
-    } catch {}
-  }
 
   const searchable = data.contacts.length > SEARCH_ABOVE;
   const shown = searchable && query.trim() ? data.contacts.filter((c) => contactMatches(c, query)) : data.contacts;
@@ -77,7 +64,7 @@ export function Contacts({ data, today, openJob, editItem }: Props) {
         </div>
       )}
       {data.contacts.length > 1 && (
-        <button className="sort-b" aria-label={`הסדר: ${orderLabel(order)}. להחליף: ${orderLabel(other)}`} title={`להחליף: ${orderLabel(other)}`} onClick={() => choose(other)}>
+        <button className="sort-b" aria-label={`הסדר: ${orderLabel(order)}. להחליף: ${orderLabel(other)}`} title={`להחליף: ${orderLabel(other)}`} onClick={() => choose("contacts-order", other)}>
           <Icon name="sort" /> {orderLabel(order)}
         </button>
       )}
