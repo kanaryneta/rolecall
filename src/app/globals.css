@@ -157,7 +157,9 @@ textarea.input { min-height: 90px; resize: vertical; }
   .nav .long { display: none; }
   .nav .short { display: inline; }
   .nav .count { position: absolute; top: 3px; inset-inline-start: calc(50% + 4px); }
-  body { padding-bottom: calc(var(--bar-h) + var(--bar-gap) + 16px); }
+  /* Room for the bar, only where there is one (not on the sign-in page). */
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  body:has(.nav) { padding-bottom: calc(var(--bar-h) + var(--bar-gap) + 16px); }
   .toast { bottom: calc(var(--bar-h) + var(--bar-gap) + 12px); }
 }
 .wide-only { display: contents; }
