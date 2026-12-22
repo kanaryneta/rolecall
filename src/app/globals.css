@@ -1098,6 +1098,7 @@ footer.band .copy { font-size: calc(12px * var(--fs)); color: var(--mut); }
   width: 48px; height: 48px; border-radius: 999px; border: 5px solid var(--line2); border-top-color: var(--hi);
   animation: ptr-spin .8s linear infinite;
 }
+.loading-fill { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; user-select: none; }
 @media (prefers-reduced-motion: reduce) { .loading-ring { animation-duration: 2s; } }
 
 /* 🔔 (src/components/bell.tsx): a count on the button, the messages in a
