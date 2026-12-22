@@ -12,6 +12,7 @@ import type { CvView, JobView } from "@/lib/types";
 import { JobFiles } from "@/components/job-files";
 import { PinButton } from "@/components/job-list";
 import { Icon, isWebLink, WhatsAppIcon } from "@/components/ui";
+import { Slide } from "@/components/slide";
 import type { useAiStream } from "@/components/use-ai-stream";
 
 // "דף השליפה": everything about one job on one screen, for the moment a
@@ -56,7 +57,7 @@ export function CheatCard({ job, cv, today, ai, onEdit, onAddCv, onDelete, onClo
   const tabId = useId();
 
   // Arrow keys move between tabs; in Hebrew the next one is on the left.
-  function moveTab(e: KeyboardEvent<HTMLDivElement>) {
+  function moveTab(e: KeyboardEvent<HTMLElement>) {
     const step = e.key === "ArrowLeft" ? 1 : e.key === "ArrowRight" ? -1 : 0;
     if (!step) return;
     e.preventDefault();
@@ -219,7 +220,7 @@ export function CheatCard({ job, cv, today, ai, onEdit, onAddCv, onDelete, onClo
         </div>
       ) : null}
 
-      <div className="jt" role="tablist" aria-label="חלקי המשרה" onKeyDown={moveTab}>
+      <Slide className="jt" role="tablist" aria-label="חלקי המשרה" onKeyDown={moveTab}>
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -235,7 +236,7 @@ export function CheatCard({ job, cv, today, ai, onEdit, onAddCv, onDelete, onClo
             {t.id === "files" && job.files.length > 0 && <small>{job.files.length}</small>}
           </button>
         ))}
-      </div>
+      </Slide>
 
       <div {...panel("info")}>
         <dl className="facts">

@@ -10,6 +10,7 @@ import { sentOn } from "@/lib/stats";
 import { isClosed } from "@/lib/statuses";
 import type { TrackerData } from "@/lib/types";
 import { Icon, StatusPill } from "@/components/ui";
+import { Slide } from "@/components/slide";
 import type { ItemKind } from "@/components/item-form";
 
 // The sections of the other pages (once "ארגז הכלים"): the week's calendar
@@ -89,10 +90,10 @@ export function WeekCalendar({ data, today, openJob }: Pick<Props, "data" | "tod
           <button className="prev" aria-label="השבוע הקודם" title="השבוע הקודם" onClick={() => setOffset((o) => o - 1)}><Icon name="chevron" /></button>
           <button className="next" aria-label="השבוע הבא" title="השבוע הבא" onClick={() => setOffset((o) => o + 1)}><Icon name="chevron" /></button>
           {offset !== 0 && <button className="btn" onClick={() => setOffset(0)}>היום</button>}
-          <span className="seg span-pick" role="group" aria-label="כמה ימים לראות">
+          <Slide as="span" className="seg span-pick" role="group" aria-label="כמה ימים לראות">
             <button aria-pressed={span === "3"} onClick={() => chooseSpan("3")}>3 ימים</button>
             <button aria-pressed={span === "7"} onClick={() => chooseSpan("7")}>שבוע</button>
-          </span>
+          </Slide>
         </div>
       </div>
       <div className={`cal w${span}`} ref={cal}>

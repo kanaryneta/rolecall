@@ -8,6 +8,7 @@ import { sortJobs, type JobOrder } from "@/lib/sort";
 import { isClosed, STATUSES, type StatusIconName } from "@/lib/statuses";
 import type { JobView } from "@/lib/types";
 import { Icon, StatusPill } from "@/components/ui";
+import { Slide } from "@/components/slide";
 
 // "כל ההגשות": the filter menu and the jobs as cards (grid or list).
 
@@ -154,14 +155,14 @@ export function JobList({ jobs: saved, today, openJob, addJob }: { jobs: JobView
           filter={filter}
           setFilter={setFilter}
         />
-        <div className={`view ${view}`} role="group" aria-label="תצוגה">
+        <Slide className={`view ${view}`} role="group" aria-label="תצוגה">
           <button type="button" className="g" aria-pressed={chosen ? chosen === "grid" : undefined} onClick={() => choose("grid")} title="קוביות" aria-label="קוביות">
             <Icon name="grid" />
           </button>
           <button type="button" className="l" aria-pressed={chosen ? chosen === "list" : undefined} onClick={() => choose("list")} title="רשימה" aria-label="רשימה">
             <Icon name="rows" />
           </button>
-        </div>
+        </Slide>
       </div>
 
       {visible.length > 1 && (

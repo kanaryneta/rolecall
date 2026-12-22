@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { BAR_COLOR, DISPLAY_KEY, parseDisplay, TEXT_SIZES, THEMES, type Display } from "@/lib/display";
 import type { AccountView } from "@/lib/types";
 import { SignOutButton } from "@/components/auth-buttons";
+import { Slide } from "@/components/slide";
 
 // The phone's menu (like semel-web): ☰ at the top opens a panel from the side
 // with the account's buttons, feedback, deleting the account and signing
@@ -55,23 +56,23 @@ export function A11yControls() {
     <>
       <div className="a11y-row">
         <span id="fs-label">גודל הטקסט</span>
-        <span className="seg" role="group" aria-labelledby="fs-label">
+        <Slide as="span" className="seg" role="group" aria-labelledby="fs-label">
           {TEXT_SIZES.map((t) => (
             <button key={t.fs} aria-pressed={display.fs === t.fs} aria-label={t.name} onClick={() => change({ fs: t.fs })}>
               {t.label}
             </button>
           ))}
-        </span>
+        </Slide>
       </div>
       <div className="a11y-row">
         <span id="theme-label">תצוגה</span>
-        <span className="seg" role="group" aria-labelledby="theme-label">
+        <Slide as="span" className="seg" role="group" aria-labelledby="theme-label">
           {THEMES.map((t) => (
             <button key={t.theme} aria-pressed={display.theme === t.theme} onClick={() => change({ theme: t.theme })}>
               {t.label}
             </button>
           ))}
-        </span>
+        </Slide>
       </div>
     </>
   );

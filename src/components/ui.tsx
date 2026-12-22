@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import type { JobStatus } from "@/generated/prisma/enums";
+import { sheetSwipe } from "@/lib/sheet-swipe";
 import { statusInfo } from "@/lib/statuses";
 
 // Small building blocks shared by the screens.
@@ -69,10 +70,11 @@ export function StatusPill({ status }: { status: JobStatus }) {
 // A modal <dialog>: open while it is rendered, Esc or the backdrop's close
 // event calls onClose.
 // small: narrower. confirm: a short question, a card in the middle of the
-// screen also on a phone (other dialogs fill a phone's screen).
-// sheet: on a phone it comes up from the bottom, with the page showing behind
-// it, and a tap outside closes it (on a computer too).
-// mayClose: asked before Esc or a tap outside closes (unsaved changes).
+// screen also on a phone. Other dialogs come up from the bottom there, almost
+// as high as the screen, and a swipe down closes them.
+// sheet: on a phone only as high as its content, and a tap outside closes it
+// (on a computer too).
+// mayClose: asked before Esc, a swipe or a tap outside closes (unsaved changes).
 export function Modal({ onClose, small, confirm, sheet, mayClose = () => true, children }: {
   onClose: () => void;
   small?: boolean;
@@ -93,6 +95,11 @@ export function Modal({ onClose, small, confirm, sheet, mayClose = () => true, c
     dialog.inert = false;
     dialog.focus();
   }, []);
+  const askToClose = useEffectEvent(() => mayClose());
+  useEffect(() => {
+    if (confirm || !ref.current) return;
+    return sheetSwipe(ref.current, () => askToClose());
+  }, [confirm]);
   // An iPhone's keyboard covers the page without making it shorter: tell the
   // sheet how much is covered (--kb) and how much is left (--vvh).
   useEffect(() => {
@@ -133,6 +140,7 @@ export function Modal({ onClose, small, confirm, sheet, mayClose = () => true, c
         if (sheet && pressedOutside.current && isOutside(e) && mayClose()) ref.current?.close();
       }}
     >
+      {!confirm && <span className="grabber" aria-hidden="true" />}
       {children}
     </dialog>
   );
