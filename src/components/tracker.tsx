@@ -217,7 +217,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
         <>
           <section className="band call" aria-labelledby="call-title">
             <div className="wrap">
-              <h2 id="call-title">מי על הקו? <span className="hl">מוצאים ברגע</span></h2>
+              <h2 id="call-title">כל המשרות שלי. <span className="hl">מוצאים ברגע</span></h2>
               <p className="s">חיפוש לפי חברה, שם או כמה ספרות מהמספר.<span className="kbd-hint"> קיצור: <kbd>/</kbd></span></p>
               <div className="sbox">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>

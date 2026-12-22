@@ -10,7 +10,7 @@ const heebo = Heebo({ variable: "--font-heebo", subsets: ["hebrew", "latin"], we
 
 export const metadata: Metadata = {
   title: "RoleCall",
-  description: "מעקב אחרי משרות שהגשתי: סטטוס, מגייסים, ודף שליפה כשמתקשרים",
+  description: "מעקב אחרי משרות שהגשתי: סטטוס, אנשי קשר, ומה הצעד הבא",
   // Opens without Safari's address bar when added to the iPhone Home Screen.
   appleWebApp: { capable: true, title: "RoleCall", statusBarStyle: "default", startupImage: launchImages },
   // Next.js writes only the newer name of this tag; iPhone needs this one for the launch pictures.
