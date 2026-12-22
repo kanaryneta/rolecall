@@ -138,7 +138,7 @@ export function Answers({ data, editItem, notify }: Pick<Props, "data" | "editIt
       </div>
       {data.answers.length === 0 ? (
         <>
-          <p className="warn">כותבים פעם אחת תשובה טובה, והיא מחכה בכל משרה פתוחה, תחת &quot;תשובות מוכנות&quot;, כדי לשלוף אותה באמצע שיחה.</p>
+          <p className="warn">כותבים פעם אחת תשובה טובה, והיא מחכה בכל משרה פתוחה, תחת &quot;שאלות נפוצות בראיון&quot;, כדי להתכונן לשיחה.</p>
           <button className="btn sl" style={{ marginTop: 12 }} disabled={pending} onClick={() => startTransition(() => addCommonQuestions())}>
             להוסיף 9 שאלות נפוצות
           </button>

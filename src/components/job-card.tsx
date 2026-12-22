@@ -15,7 +15,7 @@ import { Icon, isWebLink, WhatsAppIcon } from "@/components/ui";
 import { Slide } from "@/components/slide";
 import type { useAiStream } from "@/components/use-ai-stream";
 
-// "דף השליפה": everything about one job on one screen, for the moment a
+// The job card: everything about one job on one screen, for the moment a
 // recruiter calls. Also where the job is updated (status, call summary,
 // lesson) and where the Claude buttons are.
 // The name, the status and the next step are always in sight; the rest is in
@@ -40,7 +40,7 @@ type Props = {
   onClose: () => void;
 };
 
-export function CheatCard({ job, cv, today, ai, onEdit, onAddCv, onDelete, onClose }: Props) {
+export function JobCard({ job, cv, today, ai, onEdit, onAddCv, onDelete, onClose }: Props) {
   const [pending, startTransition] = useTransition();
   const [note, setNote] = useState("");
   const [lesson, setLesson] = useState("");

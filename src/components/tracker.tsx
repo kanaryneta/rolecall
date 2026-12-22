@@ -18,7 +18,7 @@ import { Bell } from "@/components/bell";
 import { A11yButton, AppMenu } from "@/components/app-menu";
 import { SignOutButton } from "@/components/auth-buttons";
 import { BackupDialog } from "@/components/backup-dialog";
-import { CheatCard } from "@/components/cheat-card";
+import { JobCard } from "@/components/job-card";
 import { FeedbackDialog } from "@/components/feedback-dialog";
 import { ItemForm, type ItemKind } from "@/components/item-form";
 import { JobForm } from "@/components/job-form";
@@ -217,7 +217,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
         <>
           <section className="band call" aria-labelledby="call-title">
             <div className="wrap">
-              <h2 id="call-title">מי על הקו? <span className="hl">מוצאים ברגע</span></h2>
+              <h2 id="call-title">כל המשרות שלי. <span className="hl">מוצאים ברגע</span></h2>
               <p className="s">חיפוש לפי חברה, שם או כמה ספרות מהמספר.<span className="kbd-hint"> קיצור: <kbd>/</kbd></span></p>
               <div className="sbox">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
@@ -262,7 +262,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
                 <button className="btn gh back" onClick={back}>→ {query ? "לנקות את החיפוש" : "חזרה"}</button>
               )}
               {openJob ? (
-                <CheatCard
+                <JobCard
                   key={openJob.id}
                   job={openJob}
                   cv={data.cvs.find((c) => c.name === openJob.cvName)}

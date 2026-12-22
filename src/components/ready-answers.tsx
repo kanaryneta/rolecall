@@ -6,7 +6,7 @@ import { orderAnswers } from "@/lib/answers";
 import type { AnswerView } from "@/lib/types";
 import { Icon } from "@/components/ui";
 
-// "תשובות מוכנות" under an open job (or contact), for a call. Closed
+// "שאלות נפוצות בראיון" under an open job (or contact), for a call. Closed
 // until it's opened. A button per question (starred first); a tap shows the
 // answer and what can be done with it: star, edit, hide from here, delete
 // (with "ביטול"). Hidden answers wait under "מוסתרות" to be brought back.
@@ -32,16 +32,16 @@ export function ReadyAnswers({
   return (
     <section className="box ready" aria-labelledby="ready-title">
       <div className="ph">
-        <h3 id="ready-title">תשובות מוכנות</h3>
+        <h3 id="ready-title">שאלות נפוצות בראיון</h3>
         <button className="btn" aria-expanded={open} aria-controls="ready-body" onClick={() => setOpen(!open)}>
-          {open ? "להסתיר את התשובות" : `הצג תשובות מוכנות${shown.length ? ` (${shown.length})` : ""}`}
+          {open ? "להסתיר את השאלות" : `הצג שאלות${shown.length ? ` (${shown.length})` : ""}`}
         </button>
       </div>
 
       {open && (
         <div id="ready-body">
           {answers.length === 0 ? (
-            <p className="warn">עוד אין תשובות. כותבים פעם אחת תשובה טובה, והיא מחכה כאן לאמצע שיחה.</p>
+            <p className="warn">עוד אין תשובות. כותבים פעם אחת תשובה טובה, והיא מחכה כאן כדי להתכונן לשיחה.</p>
           ) : shown.length === 0 ? (
             <p className="warn">כל התשובות מוסתרות.</p>
           ) : (

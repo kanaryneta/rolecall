@@ -321,7 +321,7 @@ async function createFromBackup(userId: string, job: z.infer<typeof backupJob>) 
 type UploadResult = { ok: true } | { ok: false; error: string };
 
 // A file from "העלאת קובץ": with a jobId, one more file of that job (the
-// cheat card); with a cvId, the CV version's file, replacing the one before;
+// job card); with a cvId, the CV version's file, replacing the one before;
 // with newCv, a new CV version named after the file (the toolbox). The form
 // is limited to 4.5 MB in next.config.ts (experimental.serverActions.bodySizeLimit).
 export async function uploadFile(form: FormData): Promise<UploadResult> {
