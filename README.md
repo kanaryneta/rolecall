@@ -43,12 +43,6 @@ src/lib          the logic, as pure functions with tests next to them
 prisma           database schema and migrations
 ```
 
-A few decisions worth a look:
-
-- **Every query is scoped to the signed-in user.** Server Actions check the session, validate the input with zod, and filter every `where` by `userId`.
-- **The page loads all its data once** and searches it in the browser, so results appear while typing, in the middle of a call.
-- **Days are plain `YYYY-MM-DD` strings in Israel time**, and "today" always comes from the server, so the server and the browser never disagree about the date.
-
 ## Running it locally
 
 You need Node.js 22 or later and a PostgreSQL database.
