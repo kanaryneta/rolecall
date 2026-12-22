@@ -459,7 +459,7 @@ textarea.input { min-height: 90px; resize: vertical; }
 .bar div { height: 100%; background: var(--hi); border-radius: 999px; transition: width .4s; }
 .bar.done div { background: var(--ok); }
 
-/* The cheat card */
+/* The job card */
 .card { background: var(--card); border: 1px solid var(--line2); border-radius: 16px; padding: clamp(16px, 3vw, 28px); margin-top: 16px; }
 .card .head { display: flex; flex-wrap: wrap; gap: 10px; align-items: start; justify-content: space-between; }
 .card h2 { font-size: calc(clamp(26px, 4vw, 38px) * var(--fs)); }
@@ -1072,7 +1072,7 @@ footer.band .wrap { display: grid; gap: 10px; }
 .foot-links a, .foot-links .link { color: var(--hi); font-weight: 700; }
 footer.band .copy { font-size: calc(12px * var(--fs)); color: var(--mut); }
 
-/* The job card's call bar (src/components/cheat-card.tsx): phone only, stuck
+/* The job card's call bar (src/components/job-card.tsx): phone only, stuck
    to the bottom of the screen above the floating page bar. */
 .call-bar { display: none; }
 @media (max-width: 760px) {

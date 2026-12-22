@@ -18,7 +18,7 @@ import { Bell } from "@/components/bell";
 import { A11yButton, AppMenu } from "@/components/app-menu";
 import { SignOutButton } from "@/components/auth-buttons";
 import { BackupDialog } from "@/components/backup-dialog";
-import { CheatCard } from "@/components/cheat-card";
+import { JobCard } from "@/components/job-card";
 import { FeedbackDialog } from "@/components/feedback-dialog";
 import { ItemForm, type ItemKind } from "@/components/item-form";
 import { JobForm } from "@/components/job-form";
@@ -262,7 +262,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
                 <button className="btn gh back" onClick={back}>→ {query ? "לנקות את החיפוש" : "חזרה"}</button>
               )}
               {openJob ? (
-                <CheatCard
+                <JobCard
                   key={openJob.id}
                   job={openJob}
                   cv={data.cvs.find((c) => c.name === openJob.cvName)}

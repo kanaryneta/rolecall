@@ -6,7 +6,7 @@ import { fileSize, MAX_FILE_BYTES } from "@/lib/files";
 import { shortDateTime } from "@/lib/dates";
 import type { FileView } from "@/lib/types";
 
-// Uploaded files: "קבצים" in the cheat card (the CV that was sent, the
+// Uploaded files: "קבצים" in the job card (the CV that was sent, the
 // posting, a home task). The file of a CV version: src/components/cvs.tsx.
 // A click opens the file in a new tab (PDFs and images) or downloads it.
 
