@@ -16,7 +16,7 @@ The interface is in Hebrew, right to left.
 
 ## What it does
 
-- **Search during a call** by company, name or a few digits of the phone number, and open the job's card: the role, the timeline, prepared answers, and one-tap call, WhatsApp and email.
+- **Search during a call** by company, name or a few digits of the phone number, and open the job's card: the role, the timeline, preparation notes, and one-tap call, WhatsApp and email.
 - **What needs attention**: interviews, follow-ups and applications with no answer, sorted by urgency, with a weekly calendar and a morning push notification.
 - **AI tools** (Claude API): fill in a job from a pasted posting, research the company, prepare for the call, draft an email, and a chat assistant that can suggest a status change. A suggestion only takes effect when the user approves it.
 - **CV versions**: which version went to which job, and how far each one got.
