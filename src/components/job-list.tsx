@@ -7,19 +7,17 @@ import { relativeDay, shortWeekday, urgency, type Day } from "@/lib/dates";
 import { sortJobs, type JobOrder } from "@/lib/sort";
 import { isClosed, STATUSES, type StatusIconName } from "@/lib/statuses";
 import type { JobView } from "@/lib/types";
+import { useChoices } from "@/components/choices";
 import { Icon, StatusPill } from "@/components/ui";
 import { Slide } from "@/components/slide";
 
 // "כל ההגשות": the filter menu and the jobs as cards (grid or list).
 
 type Filter = "active" | "all" | JobStatus;
-type View = "grid" | "list";
 
 // Cards side by side (grid) or one under the other (list). The choice is kept on
-// this device. Until there is one ("auto"), CSS decides: a list on a phone and
+// this device (src/components/choices.tsx). Until there is one ("auto"), CSS decides: a list on a phone and
 // a grid on a computer, right from the first paint.
-const VIEW_KEY = "jobs-view";
-const ORDER_KEY = "jobs-order"; // also kept on this device
 const ORDER_LABEL: Record<JobOrder, string> = { urgent: "לפי דחיפות", recent: "עודכן לאחרונה" };
 
 // A pushpin: outlined, or filled when the job is pinned (like semel-web).
@@ -104,31 +102,11 @@ export function JobList({ jobs: saved, today, openJob, addJob }: { jobs: JobView
       await setPinned(id, on);
     });
   const [filter, setFilter] = useState<Filter>("active");
-  const [chosen, setChosen] = useState<View | null>(null);
-  const [order, setOrder] = useState<JobOrder>("urgent");
+  const { choices, choose } = useChoices();
+  const chosen = choices["jobs-view"];
+  const order = choices["jobs-order"] ?? "urgent";
   const other: JobOrder = order === "urgent" ? "recent" : "urgent";
   const view = chosen ?? "auto";
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(VIEW_KEY);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the browser's storage once
-      if (saved === "grid" || saved === "list") setChosen(saved);
-      if (localStorage.getItem(ORDER_KEY) === "recent") setOrder("recent");
-    } catch {}
-  }, []);
-  const choose = (v: View) => {
-    setChosen(v);
-    try {
-      localStorage.setItem(VIEW_KEY, v);
-    } catch {}
-  };
-
-  const chooseOrder = (o: JobOrder) => {
-    setOrder(o);
-    try {
-      localStorage.setItem(ORDER_KEY, o);
-    } catch {}
-  };
 
   const count = (s: JobStatus) => jobs.filter((j) => j.status === s).length;
   const chips: Choice[] = [
@@ -156,17 +134,17 @@ export function JobList({ jobs: saved, today, openJob, addJob }: { jobs: JobView
           setFilter={setFilter}
         />
         <Slide className={`view ${view}`} role="group" aria-label="תצוגה">
-          <button type="button" className="g" aria-pressed={chosen ? chosen === "grid" : undefined} onClick={() => choose("grid")} title="קוביות" aria-label="קוביות">
+          <button type="button" className="g" aria-pressed={chosen ? chosen === "grid" : undefined} onClick={() => choose("jobs-view", "grid")} title="קוביות" aria-label="קוביות">
             <Icon name="grid" />
           </button>
-          <button type="button" className="l" aria-pressed={chosen ? chosen === "list" : undefined} onClick={() => choose("list")} title="רשימה" aria-label="רשימה">
+          <button type="button" className="l" aria-pressed={chosen ? chosen === "list" : undefined} onClick={() => choose("jobs-view", "list")} title="רשימה" aria-label="רשימה">
             <Icon name="rows" />
           </button>
         </Slide>
       </div>
 
       {visible.length > 1 && (
-        <button type="button" className="sort-b" aria-label={`הסדר: ${ORDER_LABEL[order]}. להחליף: ${ORDER_LABEL[other]}`} title={`להחליף: ${ORDER_LABEL[other]}`} onClick={() => chooseOrder(other)}>
+        <button type="button" className="sort-b" aria-label={`הסדר: ${ORDER_LABEL[order]}. להחליף: ${ORDER_LABEL[other]}`} title={`להחליף: ${ORDER_LABEL[other]}`} onClick={() => choose("jobs-order", other)}>
           <Icon name="sort" /> {ORDER_LABEL[order]}
         </button>
       )}

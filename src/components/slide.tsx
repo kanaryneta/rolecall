@@ -42,7 +42,8 @@ export function Slide({ as: Tag = "div", className = "", children, ...rest }: { 
     // Already there, or on its way: another render must not cut the slide short.
     if (last.current?.button === button && last.current.place === now) return;
     // Only a move from button to button slides. The first place and a change of size are immediate.
-    const moved = !!last.current && last.current.button !== button;
+    // So is anything before she touched the page (a saved choice being restored).
+    const moved = !!last.current && last.current.button !== button && navigator.userActivation?.hasBeenActive !== false;
     p.style.transition = moved ? "" : "none";
     p.style.opacity = "1";
     p.style.translate = `${x}px ${y}px`;
