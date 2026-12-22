@@ -111,7 +111,7 @@ export function Bell({ userId, items: all, openJob }: { userId: string; items: A
             {items.map((item) => {
               const key = reminderKey(item);
               return (
-                <SwipeRow key={key} onDismiss={() => clear([key])} dismissIcon="trash" dismissLabel="מחיקה">
+                <SwipeRow key={key} onDismiss={() => clear([key])}>
                   <button
                     className={`bell-item lvl-${item.level}${fresh.has(key) ? " new" : ""}`}
                     onClick={() => {

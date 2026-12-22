@@ -1,33 +1,47 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Modal } from "@/components/ui";
-import { OPEN_AT, rowOffset, SHOW_AT, staysOpen } from "@/lib/swipe-delete";
+import { Icon, Modal } from "@/components/ui";
+import { OPEN_AT, rowOffset, SHOW_AT, sideAfter, type Side } from "@/lib/swipe-actions";
 
-// A row that is deleted like a contact on the iPhone: a finger moves it to the
-// right, a red circle with a bin appears on the left and waits. A tap on it
-// stretches it over the whole row and asks, in the site's own window; only the
-// answer deletes. A tap
-// anywhere else, or a swipe back, closes it. Only touch: on a computer the
-// delete button is in the edit form. Up and down stays the page's scroll.
+// A row with buttons under it, like a contact on the iPhone: a finger moves it
+// to the right and a red circle with a bin appears on the left, or (onDone)
+// to the left and a green circle with ✓ appears on the right. The circle waits
+// for a tap, which stretches it over the whole row. With a question the site's
+// own window asks first; without one it happens at once (the message at the
+// bottom has "ביטול"). A tap anywhere else, or a swipe back, closes the row.
+// Only touch: on a computer there are other buttons. Up and down stays the
+// page's scroll.
 //
 // phase: rest; open (the circle waits); ask (the question is on the screen);
-// gone (deleted, the row closes until the page's new data arrives without it).
+// gone (it happened: the row closes until the new data arrives without it).
 type Phase = "rest" | "open" | "ask" | "gone";
 
+// The row closes before the server is asked, or a fast answer would cut the
+// movement in the middle.
+const CLOSING = 350;
+// Still here so long after the answer: the row has something new to show.
+const STILL_HERE = 1500;
+
 type Props = {
-  label: string;
-  question: string;
+  className?: string;
+  deleteLabel: string;
+  question?: string;
+  // A rejected promise brings the row back.
   onDelete: () => Promise<void>;
+  doneLabel?: string;
+  onDone?: () => Promise<void>;
   children: ReactNode;
 };
 
-export function SwipeDelete({ label, question, onDelete, children }: Props) {
+export function SwipeActions({ className = "", deleteLabel, question, onDelete, doneLabel, onDone, children }: Props) {
   const [phase, setPhase] = useState<Phase>("rest");
+  // The button that is open, or was last.
+  const [side, setSide] = useState<Side>("delete");
   // The row's place while a finger holds it.
   const [held, setHeld] = useState<number | null>(null);
   const row = useRef<HTMLLIElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
+  const buttons = useRef<Partial<Record<Side, HTMLButtonElement | null>>>({});
   const drag = useRef<{ x: number; y: number; sideways: boolean | null } | null>(null);
   const swiped = useRef(false);
 
@@ -41,34 +55,70 @@ export function SwipeDelete({ label, question, onDelete, children }: Props) {
     return () => document.removeEventListener("pointerdown", close);
   }, [phase]);
 
-  const x = held ?? (phase === "open" ? OPEN_AT : 0);
+  const sign = side === "delete" ? 1 : -1;
+  const x = held ?? (phase === "open" ? OPEN_AT * sign : 0);
   const full = held === null && (phase === "ask" || phase === "gone");
+  // The side the row has moved to now.
+  const now: Side = full || !x ? side : x > 0 ? "delete" : "done";
 
   function letGo() {
     drag.current = null;
     if (held === null) return;
-    setPhase(staysOpen(held) ? "open" : "rest");
+    const opened = sideAfter(held);
+    if (opened) setSide(opened);
+    else if (held) setSide(now);
+    setPhase(opened ? "open" : "rest");
     setHeld(null);
   }
 
-  async function confirm() {
+  async function run(action: () => Promise<void>) {
     setPhase("gone");
     try {
-      await onDelete();
+      await new Promise((resolve) => setTimeout(resolve, CLOSING));
+      await action();
+      setTimeout(() => setPhase("rest"), STILL_HERE);
     } catch {
       setPhase("rest");
     }
   }
 
+  function tapped(which: Side) {
+    if (phase !== "open" || side !== which) return;
+    if (which === "delete") {
+      if (question) setPhase("ask");
+      else void run(onDelete);
+      return;
+    }
+    if (onDone) void run(onDone);
+  }
+
+  const button = (which: Side, label: string, icon: ReactNode) => {
+    const open = phase === "open" && side === which;
+    return (
+      <button
+        ref={(el) => { buttons.current[which] = el; }}
+        type="button"
+        className={`sd-b ${which}`}
+        aria-label={label}
+        // Reachable only while it shows; everyone else has the other buttons.
+        tabIndex={open ? undefined : -1}
+        aria-hidden={open ? undefined : true}
+        onClick={() => tapped(which)}
+      >
+        {icon}
+      </button>
+    );
+  };
+
   return (
     <li
       ref={row}
-      className="sd"
+      className={`sd ${className}`}
       data-phase={phase}
-      data-moved={full || x > 0 || undefined}
+      data-moved={full || x ? now : undefined}
       data-held={held !== null || undefined}
-      data-shown={full || x >= SHOW_AT || undefined}
-      style={{ "--x": full ? "100%" : `${x}px` } as CSSProperties}
+      data-shown={full || Math.abs(x) >= SHOW_AT ? now : undefined}
+      style={{ "--x": full ? `${100 * sign}%` : `${x}px`, "--w": full ? "100%" : `${Math.abs(x)}px` } as CSSProperties}
       onPointerDown={(e) => {
         swiped.current = false;
         if (e.pointerType !== "touch" || !e.isPrimary || (phase !== "rest" && phase !== "open")) return;
@@ -88,14 +138,14 @@ export function SwipeDelete({ label, question, onDelete, children }: Props) {
             d.x = e.clientX;
           }
         }
-        if (d.sideways) setHeld(rowOffset(e.clientX - d.x, phase === "open"));
+        if (d.sideways) setHeld(rowOffset(e.clientX - d.x, phase === "open" ? side : null, !!onDone));
       }}
       onPointerUp={letGo}
       onPointerCancel={letGo}
       onClickCapture={(e) => {
         // A swipe is not a tap, and a tap on an open row only closes it. (The
         // question's buttons are inside the row too, and must get their taps.)
-        const closes = phase === "open" && !button.current?.contains(e.target as Node);
+        const closes = phase === "open" && !buttons.current[side]?.contains(e.target as Node);
         if (!swiped.current && !closes) return;
         if (!swiped.current) setPhase("rest");
         swiped.current = false;
@@ -103,20 +153,8 @@ export function SwipeDelete({ label, question, onDelete, children }: Props) {
         e.stopPropagation();
       }}
     >
-      <button
-        ref={button}
-        type="button"
-        className="sd-del"
-        aria-label={label}
-        // Reachable only while it shows; the edit form has a delete button for everyone.
-        tabIndex={phase === "open" ? undefined : -1}
-        aria-hidden={phase === "open" ? undefined : true}
-        onClick={() => {
-          if (phase === "open") setPhase("ask");
-        }}
-      >
-        <TrashFill />
-      </button>
+      {button("delete", deleteLabel, <TrashFill />)}
+      {onDone && button("done", doneLabel ?? "בוצע", <Icon name="check" />)}
       <div className="sd-in">{children}</div>
       {phase === "ask" && (
         <Modal onClose={() => setPhase("rest")} small confirm>
@@ -125,7 +163,7 @@ export function SwipeDelete({ label, question, onDelete, children }: Props) {
             <p className="del-warn" role="alert"><b>המחיקה לא ניתנת לשחזור.</b></p>
             <div className="foot">
               <button type="button" className="btn" onClick={() => setPhase("rest")}>ביטול</button>
-              <button type="button" className="btn del-yes" onClick={confirm}>מחיקה</button>
+              <button type="button" className="btn del-yes" onClick={() => void run(onDelete)}>מחיקה</button>
             </div>
           </div>
         </Modal>

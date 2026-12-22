@@ -67,9 +67,10 @@ type Props = {
   // Only the text fields are edited here (a CV version's file is uploaded in the toolbox).
   item: ({ id: string } & Record<string, unknown>) | null;
   onClose: () => void;
+  onDeleted: (kind: ItemKind, name: string) => void;
 };
 
-export function ItemForm({ kind, item, onClose }: Props) {
+export function ItemForm({ kind, item, onClose, onDeleted }: Props) {
   const spec = ITEM_KINDS[kind];
   const [initial] = useState<Record<string, string>>(() =>
     Object.fromEntries(spec.fields.map((f) => {
@@ -99,6 +100,7 @@ export function ItemForm({ kind, item, onClose }: Props) {
     startTransition(async () => {
       await spec.remove(item.id);
       onClose();
+      onDeleted(kind, initial.name ?? "");
     });
   }
 

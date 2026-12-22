@@ -9,23 +9,24 @@ import { contactMatches, jobsOfContact } from "@/lib/search";
 import type { ContactView, JobView, TrackerData } from "@/lib/types";
 import type { ItemKind } from "@/components/item-form";
 import { useChoices } from "@/components/choices";
-import { SwipeDelete } from "@/components/swipe-delete";
+import { SwipeActions } from "@/components/swipe-actions";
 import { Icon, WhatsAppIcon } from "@/components/ui";
 
 // The contacts page, like a phone's contacts: by letter or
 // by last edited, a call button on each row, and a tap on the row opens its
 // details under it. Only an open row has the pen (by the name) and WhatsApp
 // (by the call button), so the list itself stays calm. On a phone a row also
-// swipes to the right to delete it (SwipeDelete).
+// swipes to the right to delete it (SwipeActions).
 
 type Props = {
   data: TrackerData;
   today: Day;
   openJob: (id: string) => void;
   editItem: (kind: ItemKind, id: string | null) => void;
+  onDeleted: (name: string) => void;
 };
 
-export function Contacts({ data, today, openJob, editItem }: Props) {
+export function Contacts({ data, today, openJob, editItem, onDeleted }: Props) {
   const { choices, choose } = useChoices();
   const order = choices["contacts-order"] ?? "name";
   const [query, setQuery] = useState("");
@@ -36,6 +37,7 @@ export function Contacts({ data, today, openJob, editItem }: Props) {
     setFailed("");
     try {
       await deleteContact(contact.id);
+      onDeleted(contact.name);
     } catch (error) {
       setFailed(`${contact.name} לא נמחק/ה. כדאי לבדוק את החיבור ולנסות שוב.`);
       throw error; // The row comes back.
@@ -118,8 +120,8 @@ function ContactRow({ contact: c, jobs, when, open, onToggle, openJob, onEdit, o
   const whatsapp = whatsappLink(c.phone);
   const about = [c.org, c.kind].filter(Boolean).join(" · ");
   return (
-    <SwipeDelete
-      label={`מחיקת ${c.name}`}
+    <SwipeActions
+      deleteLabel={`מחיקת ${c.name}`}
       question={`למחוק את ${c.name.trim()}?`}
       onDelete={onDelete}
     >
@@ -175,6 +177,6 @@ function ContactRow({ contact: c, jobs, when, open, onToggle, openJob, onEdit, o
           </dl>
         </div>
       )}
-    </SwipeDelete>
+    </SwipeActions>
   );
 }

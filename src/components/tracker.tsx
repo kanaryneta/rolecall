@@ -156,6 +156,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
   const urgent = attention.filter((i) => i.urgent).length;
   const openJobById = (id: string) => go("jobs", { type: "job", id });
   const editItem = (kind: ItemKind, id: string | null) => setItemForm({ kind, id });
+  const contactDeleted = (name: string) => setToast({ text: `איש הקשר ”${name.trim()}” נמחק בהצלחה` });
   const itemData =
     itemForm?.id == null
       ? null
@@ -364,7 +365,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
       )}
 
       {page === "contacts" && (
-        <main className="band"><div className="wrap"><Contacts data={data} today={today} openJob={openJobById} editItem={editItem} /></div></main>
+        <main className="band"><div className="wrap"><Contacts data={data} today={today} openJob={openJobById} editItem={editItem} onDeleted={contactDeleted} /></div></main>
       )}
 
       <footer className="band">
@@ -392,7 +393,10 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
           }}
         />
       )}
-      {itemForm && <ItemForm kind={itemForm.kind} item={itemData} onClose={() => setItemForm(null)} />}
+      {itemForm && (
+        <ItemForm kind={itemForm.kind} item={itemData} onClose={() => setItemForm(null)}
+          onDeleted={(kind, name) => { if (kind === "contact") contactDeleted(name); }} />
+      )}
       {backupOpen && <BackupDialog data={data} onClose={() => setBackupOpen(false)} />}
       {accountOpen && <AccountDialog account={account} onClose={() => setAccountOpen(false)} />}
       {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}
