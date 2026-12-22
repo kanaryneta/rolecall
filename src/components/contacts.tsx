@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
+import { deleteContact } from "@/app/actions";
 import { contactHue, groupByLetter, initials, SEARCH_ABOVE, sortContacts, type ContactOrder } from "@/lib/contacts";
 import { relativeDay, todayInIsrael, type Day } from "@/lib/dates";
 import { telLink, whatsappLink } from "@/lib/phone";
@@ -8,12 +9,14 @@ import { contactMatches, jobsOfContact } from "@/lib/search";
 import type { ContactView, JobView, TrackerData } from "@/lib/types";
 import type { ItemKind } from "@/components/item-form";
 import { useChoices } from "@/components/choices";
+import { SwipeDelete } from "@/components/swipe-delete";
 import { Icon, WhatsAppIcon } from "@/components/ui";
 
 // The contacts page, like a phone's contacts: by letter or
 // by last edited, a call button on each row, and a tap on the row opens its
 // details under it. Only an open row has the pen (by the name) and WhatsApp
-// (by the call button), so the list itself stays calm.
+// (by the call button), so the list itself stays calm. On a phone a row also
+// swipes to the right to delete it (SwipeDelete).
 
 type Props = {
   data: TrackerData;
@@ -27,6 +30,17 @@ export function Contacts({ data, today, openJob, editItem }: Props) {
   const order = choices["contacts-order"] ?? "name";
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [failed, setFailed] = useState("");
+
+  async function remove(contact: ContactView) {
+    setFailed("");
+    try {
+      await deleteContact(contact.id);
+    } catch (error) {
+      setFailed(`${contact.name} לא נמחק/ה. כדאי לבדוק את החיבור ולנסות שוב.`);
+      throw error; // The row comes back.
+    }
+  }
 
   const searchable = data.contacts.length > SEARCH_ABOVE;
   const shown = searchable && query.trim() ? data.contacts.filter((c) => contactMatches(c, query)) : data.contacts;
@@ -45,6 +59,7 @@ export function Contacts({ data, today, openJob, editItem }: Props) {
           onToggle={() => setOpenId(openId === c.id ? null : c.id)}
           openJob={openJob}
           onEdit={() => editItem("contact", c.id)}
+          onDelete={() => remove(c)}
         />
       ))}
     </ul>
@@ -68,6 +83,7 @@ export function Contacts({ data, today, openJob, editItem }: Props) {
           <Icon name="sort" /> {orderLabel(order)}
         </button>
       )}
+      {failed && <p className="err" role="alert">{failed}</p>}
       {data.contacts.length === 0 ? (
         <p className="warn">
           כאן יהיו המגייסים, חברות ההשמה והמפנים. משרה מקושרת לאיש קשר כשהשם או הטלפון שלו מופיעים בשדה &quot;מגייס/ת&quot; של המשרה.
@@ -89,7 +105,7 @@ export function Contacts({ data, today, openJob, editItem }: Props) {
   );
 }
 
-function ContactRow({ contact: c, jobs, when, open, onToggle, openJob, onEdit }: {
+function ContactRow({ contact: c, jobs, when, open, onToggle, openJob, onEdit, onDelete }: {
   contact: ContactView;
   jobs: JobView[];
   when: string;
@@ -97,11 +113,16 @@ function ContactRow({ contact: c, jobs, when, open, onToggle, openJob, onEdit }:
   onToggle: () => void;
   openJob: (id: string) => void;
   onEdit: () => void;
+  onDelete: () => Promise<void>;
 }) {
   const whatsapp = whatsappLink(c.phone);
   const about = [c.org, c.kind].filter(Boolean).join(" · ");
   return (
-    <li>
+    <SwipeDelete
+      label={`מחיקת ${c.name}`}
+      question={`למחוק את ${c.name.trim()}?`}
+      onDelete={onDelete}
+    >
       <div className="ct-row">
         {/* The name's button covers all of ct-main (::after), and the pen lies
             on top of it: a button can't be inside another one. */}
@@ -154,6 +175,6 @@ function ContactRow({ contact: c, jobs, when, open, onToggle, openJob, onEdit }:
           </dl>
         </div>
       )}
-    </li>
+    </SwipeDelete>
   );
 }

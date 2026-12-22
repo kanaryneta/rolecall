@@ -662,6 +662,7 @@ textarea.input { min-height: 90px; resize: vertical; }
    its people under it, a round picture with initials, and a call button. */
 .contacts { max-width: 760px; margin-inline: auto; }
 .contacts .ph { margin-bottom: 4px; }
+.contacts > .err { color: var(--err); font-size: calc(15px * var(--fs)); }
 .ct-find { position: relative; margin-top: 6px; }
 .ct-find .icon { position: absolute; inset-inline-start: 13px; top: 50%; translate: 0 -50%; color: var(--mut); pointer-events: none; }
 .ct-find .input { padding-inline-start: 42px; background: var(--pan); border-color: var(--line); }
@@ -671,7 +672,48 @@ textarea.input { min-height: 90px; resize: vertical; }
   color: var(--mut); font-size: calc(14px * var(--fs)); font-weight: 800;
 }
 .ct-row { display: flex; align-items: center; gap: 4px; border-radius: 12px; }
-.ct li + li { border-top: 1px solid var(--line); }
+/* Each row reaches the card's edges, so a swiped row leaves through them. */
+.ct { margin-inline: -16px; }
+.ct .sd-in { padding-inline: 16px; }
+.ct .sd + .sd::before { content: ""; position: absolute; top: 0; inset-inline: 16px; height: 1px; background: var(--line); transition: opacity .2s; }
+/* No lines above and under a row that moved. */
+.ct .sd[data-moved]::before, .ct .sd[data-moved] + .sd::before { opacity: 0; }
+/* Swiping a contact away (src/components/swipe-delete.tsx), as on the iPhone:
+   sizes, colors and timing were measured on a recording of its Contacts.
+   --x: how far right the row is; the button fills the room it left, 10px
+   from each side. */
+.sd { position: relative; display: grid; grid-template-rows: 1fr; overflow: clip; touch-action: pan-y; --sd-t: .4s cubic-bezier(.2, .85, .25, 1); }
+.sd-in {
+  min-height: 0; translate: var(--x) 0; border-radius: 0;
+  transition: translate var(--sd-t), background .3s, border-radius .3s;
+}
+.sd[data-moved] .sd-in { background: light-dark(#e3e2e9, #2a3650); border-radius: 26px 0 0 26px; }
+.sd[data-moved] .ct-main, .sd[data-moved] .ct-call { background: none; }
+.sd-del {
+  position: absolute; left: 10px; top: 50%; width: calc(var(--x) - 20px); height: 50px; padding: 0 16.5px; border: 0; border-radius: 25px;
+  display: flex; align-items: center; justify-content: center; overflow: hidden; background: #ff383c; color: #fff; cursor: pointer;
+  translate: 0 -50%; scale: .2; opacity: 0; pointer-events: none;
+  transition: width var(--sd-t), scale .3s cubic-bezier(.2, .85, .25, 1), opacity .2s, background .25s, color .25s;
+}
+.sd-del svg { flex: none; }
+.sd[data-shown] .sd-del { scale: 1; opacity: 1; }
+.sd[data-phase="open"] .sd-del { pointer-events: auto; }
+.sd[data-held] .sd-in { transition: background .3s, border-radius .3s; }
+.sd[data-held] .sd-del { transition: scale .3s cubic-bezier(.2, .85, .25, 1), opacity .2s; }
+/* Stretched over the row: the bin goes along with the right end (the row's
+   left-to-right direction here is the screen's, not the text's). */
+.sd-del { direction: ltr; }
+.sd:is([data-phase="ask"], [data-phase="gone"]) .sd-del { justify-content: flex-end; }
+/* Grey while the question is open. */
+.sd[data-phase="ask"] .sd-del { background: light-dark(#eaeaec, #2b3446); color: light-dark(#c2c2c5, #66728a); }
+/* Deleted: the row closes, and the rows under it come up. */
+.sd[data-phase="gone"] { grid-template-rows: 0fr; transition: grid-template-rows .35s .3s ease-in-out; }
+.sd[data-phase="gone"] .sd-in { overflow: hidden; }
+.sd[data-phase="gone"] .sd-del { opacity: 0; transition: width var(--sd-t), background .25s, color .25s, opacity .25s .35s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sd, .sd-in, .sd-del { transition-duration: .01s !important; transition-delay: 0s !important; }
+}
 .ct-main {
   position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px;
   border-radius: 12px;
