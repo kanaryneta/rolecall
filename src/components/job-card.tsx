@@ -110,7 +110,7 @@ export function JobCard({ job, cv, today, ai, onEdit, onAddCv, onDelete, onClose
         </>
       ),
     ],
-    ["שכר שאמרתי", job.salary],
+    ["שכר", job.salary],
     ["הגשתי", job.appliedOn && `${shortDay(job.appliedOn)} · ${relativeDay(job.appliedOn, today)}`],
     [
       "גרסת קו״ח",
