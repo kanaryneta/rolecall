@@ -15,8 +15,7 @@ import { Assistant } from "@/components/assistant";
 import { AccountDialog, DeleteAccountDialog } from "@/components/account-dialog";
 import { AppBadge } from "@/components/app-badge";
 import { Bell } from "@/components/bell";
-import { A11yButton, AppMenu } from "@/components/app-menu";
-import { SignOutButton } from "@/components/auth-buttons";
+import { A11yButton, AccountButton, AppMenu } from "@/components/app-menu";
 import { BackupDialog } from "@/components/backup-dialog";
 import { JobCard } from "@/components/job-card";
 import { FeedbackDialog } from "@/components/feedback-dialog";
@@ -193,15 +192,12 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
             ))}
           </Slide>
           <div className="acts">
-            <span className="wide-only">
-              <button className="btn" onClick={() => setBackupOpen(true)}>ייצוא לאקסל</button>
-              {!account.isGuest && <button className="btn gh" onClick={() => setAccountOpen(true)}>החשבון שלי</button>}
-              {account.isAdmin && <a className="btn gh" href="/admin">ניהול</a>}
-              <SignOutButton />
-            </span>
             <Bell userId={account.id} items={attention} openJob={openJobById} />
             <AppBadge count={urgent} />
             <A11yButton />
+            <span className="wide-only">
+              <AccountButton account={account} onBackup={() => setBackupOpen(true)} onAccount={() => setAccountOpen(true)} />
+            </span>
             <AppMenu
               account={account}
               onBackup={() => setBackupOpen(true)}

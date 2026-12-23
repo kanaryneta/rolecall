@@ -5,10 +5,12 @@ import { BAR_COLOR, DISPLAY_KEY, parseDisplay, TEXT_SIZES, THEMES, type Display 
 import type { AccountView } from "@/lib/types";
 import { SignOutButton } from "@/components/auth-buttons";
 import { Slide } from "@/components/slide";
+import { Icon } from "@/components/ui";
 
 // The phone's menu (like semel-web): ☰ at the top opens a panel from the side
 // with the account's buttons, feedback, deleting the account and signing
-// out. On a computer those buttons stay in the header and ☰ is hidden.
+// out. On a computer ☰ is hidden and a round button at the end of the header
+// opens the account's buttons (AccountButton).
 // Accessibility is its own round button in the header (A11yButton), on both.
 
 function apply(d: Display) {
@@ -84,6 +86,14 @@ const Burger = () => (
   </svg>
 );
 
+function accountLabel(account: AccountView) {
+  if (account.isGuest) return { who: "אורח/ת", sub: "חשבון דמו" };
+  return {
+    who: account.name || account.username || account.email,
+    sub: account.name ? account.email || account.username : "",
+  };
+}
+
 export function AppMenu({
   account,
   onBackup,
@@ -114,8 +124,7 @@ export function AppMenu({
     close();
     action();
   }
-  const who = account.isGuest ? "אורח/ת" : account.name || account.username || account.email;
-  const sub = account.isGuest ? "חשבון דמו" : account.name ? account.email || account.username : "";
+  const { who, sub } = accountLabel(account);
 
   return (
     <>
@@ -162,6 +171,55 @@ export function AppMenu({
   );
 }
 
+// A panel right under its round button, their left edges lined up, and inside
+// the screen on a narrow phone too.
+function placeUnder(button: HTMLElement | null, panel: HTMLElement, panelWidth: number) {
+  const rect = button?.getBoundingClientRect();
+  if (!rect) return;
+  const width = Math.min(panelWidth, window.innerWidth - 16);
+  panel.style.top = `${rect.bottom + 8}px`;
+  panel.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))}px`;
+}
+
+// On a computer: the account's buttons, under a round button with the first
+// letter of the name (a figure for a guest).
+export function AccountButton({ account, onBackup, onAccount }: { account: AccountView; onBackup: () => void; onAccount: () => void }) {
+  const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const { who, sub } = accountLabel(account);
+  function pick(action: () => void) {
+    panel.current?.hidePopover();
+    action();
+  }
+  return (
+    <>
+      <button ref={button} className="a11y-btn acct-btn" popoverTarget="acct-pop" aria-label="תפריט החשבון" title="תפריט החשבון">
+        {account.isGuest ? <Icon name="user" /> : <span aria-hidden="true">{[...who][0]?.toUpperCase()}</span>}
+      </button>
+      <div
+        ref={panel}
+        id="acct-pop"
+        className="a11y-pop acct-pop"
+        popover="auto"
+        role="group"
+        aria-label="תפריט החשבון"
+        onBeforeToggle={(e) => {
+          if (e.newState === "open") placeUnder(button.current, e.currentTarget, 260);
+        }}
+      >
+        <div className="who">
+          <b>{who}</b>
+          {sub && <span dir="auto">{sub}</span>}
+        </div>
+        {!account.isGuest && <button className="btn gh" onClick={() => pick(onAccount)}><Icon name="user" />החשבון שלי</button>}
+        <button className="btn gh" onClick={() => pick(onBackup)}><Icon name="download" />ייצוא לאקסל</button>
+        {account.isAdmin && <a className="btn gh" href="/admin"><Icon name="sliders" />ניהול</a>}
+        <div className="acct-out"><SignOutButton icon /></div>
+      </div>
+    </>
+  );
+}
+
 // The universal accessibility figure.
 const A11yIcon = () => (
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor">
@@ -186,14 +244,8 @@ export function A11yButton() {
         popover="auto"
         role="group"
         aria-label="נגישות"
-        // Right under the button, its left edges lined up.
         onBeforeToggle={(e) => {
-          const rect = button.current?.getBoundingClientRect();
-          if (e.newState !== "open" || !rect) return;
-          // Inside the screen on a narrow phone too.
-          const width = Math.min(300, window.innerWidth - 16);
-          e.currentTarget.style.top = `${rect.bottom + 8}px`;
-          e.currentTarget.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))}px`;
+          if (e.newState === "open") placeUnder(button.current, e.currentTarget, 300);
         }}
       >
         <h2>נגישות</h2>
