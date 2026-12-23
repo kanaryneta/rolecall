@@ -158,7 +158,7 @@ export function AccountDialog({ account, onClose }: { account: AccountView; onCl
   );
 }
 
-// "מחיקת חשבון" (from ☰ on a phone, and from "החשבון שלי"): a window that
+// "מחיקת חשבון" (from the account menu on a phone, and from "החשבון שלי"): a window that
 // says plainly the deletion can't be undone, and asks once more. "ביטול" has
 // the focus (first in the page, so the dialog gives it the focus when it
 // opens), so Enter doesn't delete. An admin's account isn't deleted here

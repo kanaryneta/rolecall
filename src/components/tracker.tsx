@@ -34,7 +34,7 @@ import { useAiStream } from "@/components/use-ai-stream";
 
 // The signed-in site: five pages (משרות, השבוע, קו״ח, הכנה לראיון, אנשי
 // קשר) under one menu, at the top on a computer and at the bottom on a phone.
-// On a phone the account's buttons live behind ☰ (src/components/app-menu.tsx).
+// On a phone the account's buttons live behind a round button (src/components/app-menu.tsx).
 // The data comes from the server once (src/lib/data.ts), so moving between
 // pages is instant: the page and the open card are kept in the address
 // (src/lib/view.ts). Every change goes through a Server Action
