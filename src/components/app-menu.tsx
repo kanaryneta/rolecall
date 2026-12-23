@@ -7,10 +7,10 @@ import { SignOutButton } from "@/components/auth-buttons";
 import { Slide } from "@/components/slide";
 import { Icon } from "@/components/ui";
 
-// The phone's menu (like semel-web): ☰ at the top opens a panel from the side
+// The phone's menu: the account's round button at the top opens a panel from the side
 // with the account's buttons, feedback, deleting the account and signing
-// out. On a computer ☰ is hidden and a round button at the end of the header
-// opens the account's buttons (AccountButton).
+// out. On a computer the same round button, at the end of the header,
+// opens a small panel with the account's buttons (AccountButton).
 // Accessibility is its own round button in the header (A11yButton), on both.
 
 function apply(d: Display) {
@@ -80,18 +80,18 @@ export function A11yControls() {
   );
 }
 
-const Burger = () => (
-  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-    <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-  </svg>
-);
-
 function accountLabel(account: AccountView) {
   if (account.isGuest) return { who: "אורח/ת", sub: "חשבון דמו" };
   return {
     who: account.name || account.username || account.email,
     sub: account.name ? account.email || account.username : "",
   };
+}
+
+// The first letter of the name, or a figure for a guest or without a name.
+function Avatar({ account }: { account: AccountView }) {
+  const letter = account.isGuest ? "" : [...accountLabel(account).who][0]?.toUpperCase();
+  return letter ? <span aria-hidden="true">{letter}</span> : <Icon name="user" />;
 }
 
 export function AppMenu({
@@ -128,14 +128,14 @@ export function AppMenu({
 
   return (
     <>
-      <button className="menu-btn" aria-haspopup="dialog" aria-expanded={open} aria-label="תפריט" onClick={() => setOpen(true)}>
-        <Burger />
+      <button className="a11y-btn acct-btn menu-btn" aria-haspopup="dialog" aria-expanded={open} aria-label="תפריט החשבון" onClick={() => setOpen(true)}>
+        <Avatar account={account} />
       </button>
       {open && (
         <dialog
           ref={ref}
           className="drawer"
-          aria-label="תפריט"
+          aria-label="תפריט החשבון"
           onClose={() => setOpen(false)}
           onClick={(e) => {
             if (e.target === ref.current) close();
@@ -143,6 +143,7 @@ export function AppMenu({
         >
           <div className="drawer-in">
             <div className="drawer-head">
+              <span className="a11y-btn acct-btn" aria-hidden="true"><Avatar account={account} /></span>
               <div className="who">
                 <b>{who}</b>
                 {sub && <span dir="auto">{sub}</span>}
@@ -150,19 +151,19 @@ export function AppMenu({
               <button className="btn sm gh" onClick={close} aria-label="סגירה">✕</button>
             </div>
             <div className="menu-sec">
-              <button className="btn" onClick={() => pick(onBackup)}>ייצוא לאקסל</button>
-              {!account.isGuest && <button className="btn" onClick={() => pick(onAccount)}>החשבון שלי</button>}
-              {account.isAdmin && <a className="btn" href="/admin">ניהול</a>}
+              <button className="btn" onClick={() => pick(onBackup)}><Icon name="download" />ייצוא לאקסל</button>
+              {!account.isGuest && <button className="btn" onClick={() => pick(onAccount)}><Icon name="user" />החשבון שלי</button>}
+              {account.isAdmin && <a className="btn" href="/admin"><Icon name="sliders" />ניהול</a>}
             </div>
             <div className="menu-sec">
-              <button className="btn" onClick={() => pick(onFeedback)}>מצאתם תקלה? כתבו לי</button>
+              <button className="btn" onClick={() => pick(onFeedback)}><Icon name="mail" />מצאתם תקלה? כתבו לי</button>
               {/* Not for a guest: a guest account is deleted on its own. */}
               {!account.isGuest && (
-                <button className="btn danger" onClick={() => pick(onDelete)}>מחיקת חשבון</button>
+                <button className="btn danger" onClick={() => pick(onDelete)}><Icon name="trash" />מחיקת חשבון</button>
               )}
             </div>
             <div className="menu-out">
-              <SignOutButton />
+              <SignOutButton icon />
             </div>
           </div>
         </dialog>
@@ -181,8 +182,7 @@ function placeUnder(button: HTMLElement | null, panel: HTMLElement, panelWidth: 
   panel.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))}px`;
 }
 
-// On a computer: the account's buttons, under a round button with the first
-// letter of the name (a figure for a guest).
+// On a computer: the account's buttons, under the round button.
 export function AccountButton({ account, onBackup, onAccount }: { account: AccountView; onBackup: () => void; onAccount: () => void }) {
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -194,7 +194,7 @@ export function AccountButton({ account, onBackup, onAccount }: { account: Accou
   return (
     <>
       <button ref={button} className="a11y-btn acct-btn" popoverTarget="acct-pop" aria-label="תפריט החשבון" title="תפריט החשבון">
-        {account.isGuest ? <Icon name="user" /> : <span aria-hidden="true">{[...who][0]?.toUpperCase()}</span>}
+        <Avatar account={account} />
       </button>
       <div
         ref={panel}

@@ -170,14 +170,10 @@ textarea.input { min-height: 90px; resize: vertical; }
   body:has(.nav) { padding-bottom: calc(var(--bar-h) + var(--bar-gap) + 16px); }
 }
 .wide-only { display: contents; }
-.menu-btn { display: none; }
+.top .acts .menu-btn { display: none; }
 @media (max-width: 760px) {
   .wide-only { display: none; }
-  .menu-btn {
-    display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px;
-    border: 1px solid var(--line2); border-radius: 12px; background: var(--card); color: var(--acc); cursor: pointer;
-  }
-  /* The layout: on the right ☰, then 🔔 and נגישות; on the
+  /* The layout: on the right the account, then 🔔 and נגישות; on the
      left the logo, with "RoleCall" to its right. With large text the name
      drops under the buttons instead of covering them. */
   .top h1 {
@@ -185,7 +181,7 @@ textarea.input { min-height: 90px; resize: vertical; }
     flex-direction: row-reverse; justify-content: flex-start;
   }
   .top .acts { order: 1; flex-wrap: nowrap; }
-  .top .acts .menu-btn { order: -1; }
+  .top .acts .menu-btn { display: inline-grid; order: -1; }
   .top .acts .btn { padding: 0 12px; }
 }
 .stack { display: grid; gap: 14px; align-content: start; }
@@ -1136,7 +1132,7 @@ footer.band .copy { font-size: calc(12px * var(--fs)); color: var(--mut); }
 .acct-btn { background: var(--tint); border-color: transparent; font-size: calc(17px * var(--fs)); font-weight: 700; }
 .a11y-pop.acct-pop:popover-open { gap: 2px; width: min(260px, calc(100vw - 16px)); padding: 8px; }
 .acct-pop .who { display: grid; padding: 8px 12px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-.acct-pop .who span { color: var(--mut); font-size: calc(14px * var(--fs)); }
+.acct-pop .who span { justify-self: start; color: var(--mut); font-size: calc(14px * var(--fs)); }
 .acct-pop .btn { width: 100%; min-height: 44px; justify-content: flex-start; gap: 10px; padding: 0 12px; }
 .acct-pop .btn .icon { color: var(--mut); }
 .acct-out { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
@@ -1234,11 +1230,14 @@ dialog.drawer::backdrop { background: #0008; }
   padding: calc(14px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
 }
 .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-.drawer-head .who { display: grid; gap: 2px; }
+.drawer-head .who { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.drawer-head .acct-btn { flex: none; cursor: default; }
+.drawer-head .acct-btn:hover { background: var(--tint); }
 .drawer-head .who b { font-size: calc(18px * var(--fs)); color: var(--acc); }
-.drawer-head .who span { font-size: calc(14px * var(--fs)); color: var(--mut); overflow-wrap: anywhere; }
+.drawer-head .who span { justify-self: start; font-size: calc(14px * var(--fs)); color: var(--mut); overflow-wrap: anywhere; }
 .menu-sec { display: grid; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
-.menu-sec > .btn { justify-content: flex-start; }
+.menu-sec > .btn { justify-content: flex-start; gap: 10px; }
+.menu-sec > .btn:not(.danger) .icon { color: var(--mut); }
 .menu-sec h2 { font-size: calc(17px * var(--fs)); }
 .a11y-row { display: grid; gap: 6px; font-size: calc(14px * var(--fs)); color: var(--mut); }
 .seg { display: flex; border: 1px solid var(--line2); border-radius: 12px; overflow: hidden; background: var(--card); }
