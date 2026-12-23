@@ -115,9 +115,9 @@ textarea.input { min-height: 90px; resize: vertical; }
   .slide > :not(.slide-pill) { transition: color .25s; }
 }
 
-/* The menu of pages: its own row under the logo and buttons on a computer
-   (next to them it was cut off), a bar at the bottom of the screen on a
-   phone (like an app). */
+/* The menu of pages: beside the logo on a computer, its own row under it in
+   a narrower window, a bar at the bottom of the screen on a phone (like an
+   app). */
 .nav { display: flex; gap: 4px; order: 1; flex-basis: 100%; overflow-x: auto; scrollbar-width: none; }
 .nav a {
   position: relative; display: inline-flex; align-items: center; gap: 8px; flex: none;
@@ -128,6 +128,14 @@ textarea.input { min-height: 90px; resize: vertical; }
 .nav .slide-pill { border-radius: 10px; background: var(--tint); }
 .nav.slide[data-ready] a[aria-current="page"] { background: none; }
 .nav .short { display: none; }
+/* Wide enough for one row in the largest text size too. */
+@media (min-width: 1060px) {
+  .top .wrap:has(.nav) { flex-wrap: nowrap; }
+  .top:has(.nav) h1 { flex: none; }
+  .top .acts { flex: none; }
+  .nav { order: 0; flex: 1 1 0; min-width: 0; margin-inline-start: 16px; }
+  .nav a .icon { display: none; }
+}
 .nav .count {
   min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center;
   background: var(--urgent); color: var(--on-acc); font-size: calc(12px * var(--fs)); line-height: 1;
@@ -1123,6 +1131,15 @@ footer.band .copy { font-size: calc(12px * var(--fs)); color: var(--mut); }
   background: var(--card); color: var(--ink); box-shadow: 0 12px 40px #0003;
 }
 .a11y-pop h2 { font-size: calc(17px * var(--fs)); }
+
+/* The account's round button on a computer, and its panel. */
+.acct-btn { background: var(--tint); border-color: transparent; font-size: calc(17px * var(--fs)); font-weight: 700; }
+.a11y-pop.acct-pop:popover-open { gap: 2px; width: min(260px, calc(100vw - 16px)); padding: 8px; }
+.acct-pop .who { display: grid; padding: 8px 12px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.acct-pop .who span { color: var(--mut); font-size: calc(14px * var(--fs)); }
+.acct-pop .btn { width: 100%; min-height: 44px; justify-content: flex-start; gap: 10px; padding: 0 12px; }
+.acct-pop .btn .icon { color: var(--mut); }
+.acct-out { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
 
 /* Pull down to refresh (src/components/pull-refresh.tsx): a round button
    that comes down with the finger, the arrow turns when it's far enough,
