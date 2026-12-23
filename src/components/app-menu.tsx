@@ -88,10 +88,10 @@ function accountLabel(account: AccountView) {
   };
 }
 
-// The first letter of the name, or a figure for a guest.
+// The first letter of the name, or a figure for a guest or without a name.
 function Avatar({ account }: { account: AccountView }) {
-  if (account.isGuest) return <Icon name="user" />;
-  return <span aria-hidden="true">{[...accountLabel(account).who][0]?.toUpperCase()}</span>;
+  const letter = account.isGuest ? "" : [...accountLabel(account).who][0]?.toUpperCase();
+  return letter ? <span aria-hidden="true">{letter}</span> : <Icon name="user" />;
 }
 
 export function AppMenu({
@@ -151,19 +151,19 @@ export function AppMenu({
               <button className="btn sm gh" onClick={close} aria-label="סגירה">✕</button>
             </div>
             <div className="menu-sec">
-              <button className="btn" onClick={() => pick(onBackup)}>ייצוא לאקסל</button>
-              {!account.isGuest && <button className="btn" onClick={() => pick(onAccount)}>החשבון שלי</button>}
-              {account.isAdmin && <a className="btn" href="/admin">ניהול</a>}
+              <button className="btn" onClick={() => pick(onBackup)}><Icon name="download" />ייצוא לאקסל</button>
+              {!account.isGuest && <button className="btn" onClick={() => pick(onAccount)}><Icon name="user" />החשבון שלי</button>}
+              {account.isAdmin && <a className="btn" href="/admin"><Icon name="sliders" />ניהול</a>}
             </div>
             <div className="menu-sec">
-              <button className="btn" onClick={() => pick(onFeedback)}>מצאתם תקלה? כתבו לי</button>
+              <button className="btn" onClick={() => pick(onFeedback)}><Icon name="mail" />מצאתם תקלה? כתבו לי</button>
               {/* Not for a guest: a guest account is deleted on its own. */}
               {!account.isGuest && (
-                <button className="btn danger" onClick={() => pick(onDelete)}>מחיקת חשבון</button>
+                <button className="btn danger" onClick={() => pick(onDelete)}><Icon name="trash" />מחיקת חשבון</button>
               )}
             </div>
             <div className="menu-out">
-              <SignOutButton />
+              <SignOutButton icon />
             </div>
           </div>
         </dialog>
