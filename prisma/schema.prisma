@@ -45,6 +45,7 @@ model User {
   accounts          Account[]
   jobs              Job[]
   answers           Answer[]
+  interviews        Interview[]
   cvVersions        CvVersion[]
   contacts          Contact[]
   files             JobFile[]
@@ -224,10 +225,11 @@ model Job {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  userId String
-  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  events JobEvent[]
-  files  JobFile[]
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  events     JobEvent[]
+  files      JobFile[]
+  interviews Interview[]
 
   @@index([userId])
 }
@@ -276,22 +278,53 @@ model JobEvent {
   @@index([jobId])
 }
 
+// How well a question went, in a practice interview or by her own mark.
+enum AnswerLevel {
+  KNOWN // הצלחתי
+  HALF // חצי
+  UNKNOWN // לא ידעתי
+}
+
 // "תשובות מוכנות": an answer to a common interview question, written once.
+// The questions of the practice interviews join the same list.
 model Answer {
-  id        String   @id @default(cuid())
+  id        String       @id @default(cuid())
   question  String
-  answer    String   @default("")
+  answer    String       @default("")
   // Starred answers come first. Hidden ones aren't shown on the jobs page,
   // but stay (on the interview-prep page, and to bring back).
-  starred   Boolean  @default(false)
-  hidden    Boolean  @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  starred   Boolean      @default(false)
+  hidden    Boolean      @default(false)
+  // Empty until it was asked in a practice interview or marked by hand.
+  level     AnswerLevel?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// A practice interview that ended (src/lib/interview.ts): only its feedback,
+// with the questions and the answers given. The job may be deleted later, so
+// the company and the role are kept here too ("" = a general interview).
+model Interview {
+  id        String   @id @default(cuid())
+  kind      String
+  company   String   @default("")
+  role      String   @default("")
+  // { summary, good[], improve[], questions[] }: Feedback in src/lib/interview.ts.
+  feedback  Json
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId  String?
+  job    Job?    @relation(fields: [jobId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([jobId])
 }
 
 model CvVersion {

@@ -2,13 +2,14 @@
 
 import { headers } from "next/headers";
 import { z } from "zod";
-import type { JobStatus } from "@/generated/prisma/enums";
+import type { AnswerLevel, JobStatus } from "@/generated/prisma/enums";
 import { isAdmin } from "@/lib/admin";
 import { parseAllowedEmails } from "@/lib/allowed-emails";
 import { auth } from "@/lib/auth";
 import { dateToDay, dayToDate, todayInIsrael } from "@/lib/dates";
 import { feedbackEmail, feedbackSchema } from "@/lib/feedback";
 import { cleanFileName, cvNameFromFile, MAX_FILE_BYTES, MAX_FILES_PER_JOB } from "@/lib/files";
+import { LEVEL_VALUES } from "@/lib/interview";
 import { fromLegacyBackup } from "@/lib/legacy-backup";
 import { authErrorText, MIN_PASSWORD } from "@/lib/login";
 import { sendEmail } from "@/lib/mail";
@@ -394,7 +395,7 @@ export async function saveAnswer(id: string | null, input: unknown): Promise<Act
 export async function deleteAnswer(id: string) {
   const user = await requireUser();
   const where = { id: idSchema.parse(id), userId: user.id };
-  const answer = await prisma.answer.findFirst({ where, select: { id: true, question: true, answer: true, starred: true, hidden: true, createdAt: true } });
+  const answer = await prisma.answer.findFirst({ where, select: { id: true, question: true, answer: true, starred: true, hidden: true, level: true, createdAt: true } });
   await prisma.answer.deleteMany({ where });
   refreshPages();
   return answer ? { ...answer, createdAt: answer.createdAt.toISOString() } : null;
@@ -402,7 +403,7 @@ export async function deleteAnswer(id: string) {
 
 export type AnswerSnapshot = NonNullable<Awaited<ReturnType<typeof deleteAnswer>>>;
 
-const answerSnapshot = answerSchema.extend({ id: idSchema, starred: z.boolean(), hidden: z.boolean(), createdAt: z.iso.datetime() });
+const answerSnapshot = answerSchema.extend({ id: idSchema, starred: z.boolean(), hidden: z.boolean(), level: z.enum(LEVEL_VALUES).nullable(), createdAt: z.iso.datetime() });
 
 // "ביטול" after deleting: the same answer, in the same place in the order.
 export async function restoreAnswer(snapshot: AnswerSnapshot) {
@@ -418,6 +419,25 @@ export async function setAnswerFlags(id: string, flags: { starred?: boolean; hid
   const user = await requireUser();
   const data = z.object({ starred: z.boolean().optional(), hidden: z.boolean().optional() }).strict().parse(flags);
   await prisma.answer.updateMany({ where: { id: idSchema.parse(id), userId: user.id }, data });
+  refreshPages();
+}
+
+// "הצלחתי / חצי / לא ידעתי" on a question; null takes the mark off. One that
+// is known now also shows under an open job, ready for a real call.
+export async function setAnswerLevel(id: string, level: AnswerLevel | null) {
+  const user = await requireUser();
+  const value = z.enum(LEVEL_VALUES).nullable().parse(level);
+  await prisma.answer.updateMany({
+    where: { id: idSchema.parse(id), userId: user.id },
+    data: { level: value, ...(value === "KNOWN" ? { hidden: false } : {}) },
+  });
+  refreshPages();
+}
+
+// A past practice interview. Its questions stay in the list.
+export async function deleteInterview(id: string) {
+  const user = await requireUser();
+  await prisma.interview.deleteMany({ where: { id: idSchema.parse(id), userId: user.id } });
   refreshPages();
 }
 

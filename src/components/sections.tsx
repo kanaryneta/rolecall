@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { addCommonQuestions } from "@/app/actions";
-import { orderAnswers } from "@/lib/answers";
+import { addCommonQuestions, setAnswerLevel } from "@/app/actions";
+import { filterByLevel, type LevelFilter } from "@/lib/answers";
 import { AnswerActs } from "@/components/ready-answers";
+import { LEVELS } from "@/lib/interview";
+import { LevelPill } from "@/components/interview";
 import { addDays, daysBetween, numericDay, relativeDay, shortDay, weekStart, type Day } from "@/lib/dates";
 import { sortJobs } from "@/lib/sort";
 import { sentOn } from "@/lib/stats";
@@ -130,6 +132,11 @@ export function WeekCalendar({ data, today, openJob }: Pick<Props, "data" | "tod
 
 export function Answers({ data, editItem, notify }: Pick<Props, "data" | "editItem"> & { notify: (text: string, undo?: () => void) => void }) {
   const [pending, startTransition] = useTransition();
+  const [picked, setFilter] = useState<LevelFilter>("all");
+  const { counts } = filterByLevel(data.answers, "all");
+  // The last question of a level moved to another one: back to all of them.
+  const filter = picked !== "all" && counts[picked] === 0 ? "all" : picked;
+  const { list } = filterByLevel(data.answers, filter);
   return (
     <>
       <div className="ph">
@@ -144,17 +151,39 @@ export function Answers({ data, editItem, notify }: Pick<Props, "data" | "editIt
           </button>
         </>
       ) : (
-        [...orderAnswers(data.answers).shown, ...orderAnswers(data.answers).hidden].map((a) => (
+        <>
+        {LEVELS.some((l) => counts[l.value] > 0) && (
+          <div className="qa lv-filter" role="group" aria-label="סינון לפי איך הלך">
+            <button className="btn sm" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>הכול ({data.answers.length})</button>
+            {LEVELS.map((l) => (
+              <button key={l.value} className="btn sm" aria-pressed={filter === l.value} disabled={counts[l.value] === 0} onClick={() => setFilter(l.value)}>
+                {l.label} ({counts[l.value]})
+              </button>
+            ))}
+          </div>
+        )}
+        {list.map((a) => (
           <details key={a.id} className="qa-item">
             <summary>
               {a.starred && <span className="star" aria-label="מסומנת בכוכב">★ </span>}
-              {a.question}
-              {a.hidden && <span className="warn"> (מוסתרת במשרה פתוחה)</span>}
+              <span dir="auto">{a.question}</span>
+              {a.level && <> <LevelPill level={a.level} /></>}
+              {a.hidden && !a.level && <span className="warn"> (מוסתרת במשרה פתוחה)</span>}
             </summary>
             <p className={a.answer ? "" : "no"}>{a.answer || "עוד לא נכתבה תשובה"}</p>
+            <div className="lv-pick" role="group" aria-label="איך הלך לי בשאלה הזו">
+              <span className="warn">איך הלך?</span>
+              {LEVELS.map((l) => (
+                <button key={l.value} className="btn sm" aria-pressed={a.level === l.value} disabled={pending}
+                  onClick={() => startTransition(() => setAnswerLevel(a.id, a.level === l.value ? null : l.value))}>
+                  {l.label}
+                </button>
+              ))}
+            </div>
             <AnswerActs answer={a} editAnswer={(id) => editItem("answer", id)} notify={notify} />
           </details>
-        ))
+        ))}
+        </>
       )}
     </>
   );

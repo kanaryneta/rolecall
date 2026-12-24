@@ -1,5 +1,6 @@
-import type { JobEventKind, JobStatus } from "@/generated/prisma/enums";
+import type { AnswerLevel, JobEventKind, JobStatus } from "@/generated/prisma/enums";
 import type { Day } from "@/lib/dates";
+import type { Feedback, InterviewKind } from "@/lib/interview";
 
 // What the browser gets. Plain JSON (strings, not Dates), so the same objects
 // work in Server Components, Client Components and tests. Built from database
@@ -55,7 +56,9 @@ export type JobView = {
   events: JobEventView[]; // newest first
 };
 
-export type AnswerView = { id: string; question: string; answer: string; starred: boolean; hidden: boolean };
+export type AnswerView = { id: string; question: string; answer: string; starred: boolean; hidden: boolean; level: AnswerLevel | null };
+// A practice interview that ended. company and role are "" for a general one.
+export type InterviewView = { id: string; kind: InterviewKind; company: string; role: string; feedback: Feedback; day: Day };
 export type CvView = { id: string; name: string; forRoles: string; link: string; notes: string; file: FileView | null };
 export type ContactView = {
   id: string;
@@ -71,6 +74,7 @@ export type ContactView = {
 export type TrackerData = {
   jobs: JobView[];
   answers: AnswerView[];
+  interviews: InterviewView[]; // newest first
   cvs: CvView[];
   contacts: ContactView[];
   weeklyGoal: number;

@@ -16,7 +16,7 @@ export type MailType = keyof typeof MAIL_TYPES;
 const HEBREW_STYLE =
   "Write in Hebrew. Plain text only: short headings on their own line and '- ' bullets, no Markdown symbols such as ** or #. Gender-neutral wording.";
 
-function facts(job: JobView, keys: (keyof JobView)[]) {
+export function facts(job: JobView, keys: (keyof JobView)[]) {
   return keys
     .map((k) => {
       const v = k === "status" ? statusInfo(job.status).label : job[k];

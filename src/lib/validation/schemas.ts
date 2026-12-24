@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isDay } from "@/lib/dates";
+import { LEVEL_VALUES } from "@/lib/interview";
 import { STATUS_VALUES } from "@/lib/statuses";
 
 // Everything that reaches a Server Action comes from the browser and is
@@ -93,7 +94,13 @@ export const backupJob = jobInputSchema.partial().extend({
 export const backupSchema = z.object({
   jobs: z.array(backupJob).max(2000).default([]),
   answers: z
-    .array(answerSchema.extend({ starred: z.boolean().default(false), hidden: z.boolean().default(false) }))
+    .array(
+      answerSchema.extend({
+        starred: z.boolean().default(false),
+        hidden: z.boolean().default(false),
+        level: z.enum(LEVEL_VALUES).nullable().default(null),
+      }),
+    )
     .max(500)
     .default([]),
   cvs: z.array(cvSchema).max(200).default([]),
