@@ -17,6 +17,9 @@ export function RefreshWhenStale() {
     let fetchedAt = Date.now();
     let day = new Date().toDateString(); // the device's day (in Israel, like the app)
     const refresh = () => {
+      // Not under a practice interview: a refresh can load the whole page again
+      // (a new version of the site) and lose it. It refreshes when it closes.
+      if (document.getElementById("interview")) return;
       fetchedAt = Date.now();
       day = new Date().toDateString();
       router.refresh();
