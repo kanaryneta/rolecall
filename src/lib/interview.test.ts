@@ -13,9 +13,14 @@ const turns: Turn[] = [
 ];
 
 const q = (number: number, more: Partial<FeedbackWire["questions"][number]> = {}) => ({
-  number, question: `שאלה ${number}`, level: "known" as const, missing: "", better: `תשובה ${number}`, sameAs: 0, ...more,
+  number, question: `שאלה ${number}`, level: "known" as const, missing: "", better: `תשובה ${number}`, sameAs: 0, topic: "נושא", hint: "רמז", ...more,
 });
 const raw = (questions: FeedbackWire["questions"]): FeedbackWire => ({ summary: " היה טוב ", good: [], improve: [], questions });
+
+const newId = () => {
+  let n = 0;
+  return () => `n${++n}`;
+};
 
 describe("the conversation", () => {
   it("leaves out a last question that wasn't answered", () => {
@@ -32,7 +37,7 @@ describe("the conversation", () => {
 
 describe("the prompts", () => {
   it("never send the phone number or the email", () => {
-    for (const prompt of [interviewerSystem(job, "pro", "he", []), feedbackPrompt(job, "pro", "he", turns, [])]) {
+    for (const prompt of [interviewerSystem(job, "pro", "he", []), feedbackPrompt(job, "pro", "he", turns, [], [])]) {
       expect(prompt).toContain("מנדיי");
       expect(prompt).toContain("גייסו כסף");
       expect(prompt).not.toContain("5551234");
@@ -51,24 +56,26 @@ describe("the prompts", () => {
 });
 
 describe("readFeedback", () => {
-  it("adds new questions, and hides under an open job the ones not known yet", () => {
-    const { feedback, add, update } = readFeedback(raw([q(1), q(2, { level: "half" })]), turns, "he", []);
+  it("adds new questions, each tied to its place in the feedback", () => {
+    const { feedback, add, update } = readFeedback(raw([q(1), q(2, { level: "half" })]), turns, "he", [], newId());
     expect(add).toEqual([
-      { question: "שאלה 1", answer: "תשובה 1", level: "KNOWN", fromInterview: true },
+      { id: "n1", question: "שאלה 1", answer: "תשובה 1", level: "KNOWN", topic: "נושא", hint: "רמז", fromInterview: true },
       // "לא יודע/ת" counts as not known, though Claude said half.
-      { question: "שאלה 2", answer: "תשובה 2", level: "UNKNOWN", fromInterview: true },
+      { id: "n2", question: "שאלה 2", answer: "תשובה 2", level: "UNKNOWN", topic: "נושא", hint: "רמז", fromInterview: true },
     ]);
     expect(update).toEqual([]);
     expect(feedback.summary).toBe("היה טוב");
     expect(feedback.questions[0].answer).toBe("פונקציה שזוכרת משתנים");
+    expect(feedback.questions.map((x) => x.answerId)).toEqual(["n1", "n2"]);
     expect(parseFeedback(feedback)).toEqual(feedback);
   });
 
-  it("only marks a question that is already in the list, and never replaces its answer", () => {
-    const existing = [{ id: "a", answer: "התשובה שלי" }, { id: "b", answer: "" }];
-    const { add, update } = readFeedback(raw([q(1, { sameAs: 1 }), q(2, { sameAs: 2 })]), turns, "he", existing);
+  it("only marks a question that is already in the list, and never replaces what it has", () => {
+    const existing = [{ id: "a", answer: "התשובה שלי", topic: "SQL", hint: "שלי" }, { id: "b", answer: "", topic: "", hint: "" }];
+    const { feedback, add, update } = readFeedback(raw([q(1, { sameAs: 1 }), q(2, { sameAs: 2 })]), turns, "he", existing);
     expect(add).toEqual([]);
-    expect(update).toEqual([{ id: "a", level: "KNOWN" }, { id: "b", level: "UNKNOWN", answer: "תשובה 2" }]);
+    expect(update).toEqual([{ id: "a", level: "KNOWN" }, { id: "b", level: "UNKNOWN", answer: "תשובה 2", topic: "נושא", hint: "רמז" }]);
+    expect(feedback.questions.map((x) => x.answerId)).toEqual(["a", "b"]);
   });
 
   it("skips what Claude left out, and a number that isn't in the list", () => {

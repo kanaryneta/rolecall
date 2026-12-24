@@ -9,6 +9,7 @@ export const CHOICES = {
   "jobs-order": ["urgent", "recent"],
   "week-days": ["3", "7"],
   "contacts-order": ["name", "recent"],
+  "topics-view": ["grid", "list"],
 } as const;
 
 export type ChoiceKey = keyof typeof CHOICES;

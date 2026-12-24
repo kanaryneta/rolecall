@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { AnswerLevel } from "@/generated/prisma/enums";
 import { facts } from "@/lib/ai-prompts";
+import { cleanHint, cleanTopic, listTopics, topicRules } from "@/lib/topics";
 import type { AnswerView, JobView } from "@/lib/types";
 
 // The practice interview ("ראיון לתרגול"): Claude plays the interviewer, one
@@ -33,8 +34,8 @@ export type Lang = "he" | "en";
 export const DONT_KNOW: Record<Lang, string> = { he: "אני לא יודע/ת", en: "I don't know" };
 
 export const LEVELS: { value: AnswerLevel; label: string }[] = [
-  { value: "KNOWN", label: "הצלחתי" },
-  { value: "HALF", label: "חצי" },
+  { value: "KNOWN", label: "ידעתי" },
+  { value: "HALF", label: "חלקית" },
   { value: "UNKNOWN", label: "לא ידעתי" },
 ];
 export const LEVEL_VALUES = LEVELS.map((l) => l.value) as [AnswerLevel, ...AnswerLevel[]];
@@ -115,13 +116,15 @@ const wire = z.object({
       missing: z.string(),
       better: z.string(),
       sameAs: z.number().int(),
+      topic: z.string(),
+      hint: z.string(),
     }),
   ),
 });
 export const feedbackFormat = wire;
 export type FeedbackWire = z.infer<typeof wire>;
 
-export function feedbackPrompt(job: JobFacts, kind: InterviewKind, lang: Lang, turns: Turn[], known: string[]) {
+export function feedbackPrompt(job: JobFacts, kind: InterviewKind, lang: Lang, turns: Turn[], known: string[], topics: string[]) {
   return `Below is a practice job interview (${INTERVIEW_KINDS[kind].label}). Give the candidate honest, kind and specific feedback. The answers may have been dictated, so ignore typing and spelling mistakes.
 Write in Hebrew, addressing the candidate without gender (no masculine or feminine forms), plain text with no Markdown. Technical terms stay in English.
 
@@ -135,8 +138,10 @@ questions: one item for every <exchange>, in order:
 - missing: one or two sentences on what was missing or wrong. "" when nothing was.
 - better: a good answer to learn, ${lang === "en" ? "in English, " : ""}3 to 6 sentences, in the first person when it is about the candidate. For a question of knowledge: the correct answer, and if you are not sure of something, say so. For a question about the candidate: build only on what they said and on the job's "fit" notes, never invent experience, and put [square brackets] where they should fill in a detail.
 - sameAs: the number of the question in <existing_questions> that asks the same thing, or 0.
+- ${topicRules}
 
 ${jobText(job)}
+${listTopics(topics)}
 <existing_questions>
 ${known.map((q, i) => `${i + 1}. ${q}`).join("\n") || "(none)"}
 </existing_questions>
@@ -160,6 +165,7 @@ const feedbackSchema = z.object({
       level: z.enum(LEVEL_VALUES),
       missing: z.string(),
       better: z.string(),
+      answerId: z.string().optional(), // the question in the list (Answer)
     }),
   ),
 });
@@ -175,32 +181,33 @@ const FROM_WIRE = { known: "KNOWN", half: "HALF", unknown: "UNKNOWN" } as const;
 
 // Claude's feedback joined with what was really said, and what it changes in
 // the list of questions: a question that is already there only gets the new
-// level (and the answer, if it had none); the others are added.
-export function readFeedback(raw: FeedbackWire, turns: Turn[], lang: Lang, existing: Pick<AnswerView, "id" | "answer">[]) {
+// level (and the answer, the topic and the hint, if it had none); the others
+// are added.
+export function readFeedback(raw: FeedbackWire, turns: Turn[], lang: Lang, existing: Pick<AnswerView, "id" | "answer" | "topic" | "hint">[], newId: () => string = () => crypto.randomUUID()) {
   const items = exchanges(turns).flatMap((e, i) => {
     const q = raw.questions.find((x) => x.number === i + 1);
     if (!q) return [];
     // "לא יודע/ת" is never a good answer, whatever Claude says.
     const level: AnswerLevel = e.answer === DONT_KNOW[lang] ? "UNKNOWN" : FROM_WIRE[q.level];
     const question = (q.question.trim() || e.question).slice(0, 300);
-    return [{ question, answer: e.answer, level, missing: q.missing.trim(), better: q.better.trim(), same: existing[q.sameAs - 1] }];
+    return [{ question, answer: e.answer, level, missing: q.missing.trim(), better: q.better.trim(), topic: cleanTopic(q.topic), hint: cleanHint(q.hint), same: existing[q.sameAs - 1] }];
   });
 
-  const add: { question: string; answer: string; level: AnswerLevel; fromInterview: true }[] = [];
-  const update: { id: string; level: AnswerLevel; answer?: string }[] = [];
-  for (const { question, better, level, same } of items) {
+  const add: { id: string; question: string; answer: string; level: AnswerLevel; topic: string; hint: string; fromInterview: true }[] = [];
+  const update: { id: string; level: AnswerLevel; answer?: string; topic?: string; hint?: string }[] = [];
+  const questions = items.map(({ question, answer, better, level, missing, topic, hint, same }) => {
+    const twin = add.find((a) => a.question === question);
+    const answerId = same?.id ?? twin?.id ?? newId();
     if (same) {
-      if (!update.some((u) => u.id === same.id)) update.push({ id: same.id, level, ...(same.answer ? {} : { answer: better }) });
-    } else if (!add.some((a) => a.question === question)) {
+      if (!update.some((u) => u.id === same.id)) {
+        update.push({ id: same.id, level, ...(!same.answer && { answer: better }), ...(!same.topic && { topic }), ...(!same.hint && { hint }) });
+      }
+    } else if (!twin) {
       // In a list of its own, apart from the answers written by hand.
-      add.push({ question, answer: better, level, fromInterview: true });
+      add.push({ id: answerId, question, answer: better, level, topic, hint, fromInterview: true });
     }
-  }
-  const feedback: Feedback = {
-    summary: raw.summary.trim(),
-    good: raw.good,
-    improve: raw.improve,
-    questions: items.map(({ question, answer, level, missing, better }) => ({ question, answer, level, missing, better })),
-  };
+    return { question, answer, level, missing, better, answerId };
+  });
+  const feedback: Feedback = { summary: raw.summary.trim(), good: raw.good, improve: raw.improve, questions };
   return { feedback, add, update };
 }

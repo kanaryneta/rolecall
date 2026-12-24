@@ -19,7 +19,7 @@ function phoneMatches(phone: string, query: string) {
   return q.length >= MIN_PHONE_DIGITS && phoneDigits(phone).includes(q);
 }
 
-function textMatches(values: string[], query: string) {
+export function textMatches(values: string[], query: string) {
   const q = query.trim().toLocaleLowerCase("he");
   return q !== "" && values.some((v) => v.toLocaleLowerCase("he").includes(q));
 }

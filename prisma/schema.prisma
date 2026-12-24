@@ -280,8 +280,8 @@ model JobEvent {
 
 // How well a question went, in a practice interview or by her own mark.
 enum AnswerLevel {
-  KNOWN // הצלחתי
-  HALF // חצי
+  KNOWN // ידעתי
+  HALF // חלקית
   UNKNOWN // לא ידעתי
 }
 
@@ -300,6 +300,10 @@ model Answer {
   // Added by a practice interview: in a list of its own on the interview-prep
   // page, and not under an open job, until it's moved to the ready answers.
   fromInterview Boolean      @default(false)
+  // The field it belongs to ("מסדי נתונים"), and a hint for practicing it as a
+  // card (src/lib/practice.ts). Written by Claude; "" = none yet.
+  topic         String       @default("")
+  hint          String       @default("")
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 

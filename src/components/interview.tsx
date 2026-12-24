@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useMemo, useState, useTransition } from "react";
 import { deleteInterview } from "@/app/actions";
-import { shortDay } from "@/lib/dates";
+import { dayOfMonth, shortMonth } from "@/lib/dates";
 import { DONT_KNOW, exchanges, INTERVIEW_KINDS, KIND_VALUES, levelLabel, QUESTIONS, type Feedback, type InterviewKind, type Lang, type Turn } from "@/lib/interview";
+import { postJson } from "@/lib/post-json";
 import { isClosed } from "@/lib/statuses";
 import type { InterviewView, JobView } from "@/lib/types";
 import type { AnswerLevel } from "@/generated/prisma/enums";
@@ -27,13 +28,6 @@ const MIN_TYPING = 600;
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 type Stage = "setup" | "chat" | "grading" | "done";
-
-async function post(path: string, body: unknown) {
-  const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
-  const data = await response?.json().catch(() => null);
-  if (!response?.ok || !data) throw new Error(data?.error ?? "אין חיבור כרגע. לנסות שוב בעוד רגע?");
-  return data;
-}
 
 export function Interview({ jobs, jobId: startJob, addDescription, onClose }: {
   jobs: JobView[];
@@ -67,7 +61,7 @@ export function Interview({ jobs, jobId: startJob, addDescription, onClose }: {
     const typing = setTimeout(() => setReply("typing"), first ? 0 : SENT_TO_READ + READ_TO_TYPING);
     try {
       const [{ text }] = await Promise.all([
-        post("/api/interview", { jobId: jobId || null, kind, lang, turns: history }),
+        postJson("/api/interview", { jobId: jobId || null, kind, lang, turns: history }),
         pause(first ? 0 : SENT_TO_READ + READ_TO_TYPING + MIN_TYPING),
       ]);
       setTurns([...history, { role: "interviewer", text }]);
@@ -85,7 +79,7 @@ export function Interview({ jobs, jobId: startJob, addDescription, onClose }: {
     setStage("grading");
     setError("");
     try {
-      const result = await post("/api/interview/feedback", { jobId: jobId || null, kind, lang, turns: history });
+      const result = await postJson("/api/interview/feedback", { jobId: jobId || null, kind, lang, turns: history });
       setFeedback(result.feedback);
       setStage("done"); // the page gets the new questions on leaving, see leave()
     } catch (e) {
@@ -213,7 +207,7 @@ export function Interview({ jobs, jobId: startJob, addDescription, onClose }: {
         <div className="iv-done">
           <h2>המשוב על הראיון</h2>
           <FeedbackView feedback={feedback} />
-          <p className="warn">השאלות נוספו ל&quot;שאלות מהראיונות&quot; בעמוד &quot;הכנה לראיון&quot;, ושם אפשר לסנן ולתרגל אותן.</p>
+          <p className="warn">השאלות נוספו ל&quot;שאלות מהראיונות&quot; בעמוד &quot;הכנה לראיון&quot;, ואפשר לתרגל אותן שם בכרטיסיות.</p>
           <button className="btn pri" onClick={close}>סיום</button>
         </div>
       )}
@@ -255,30 +249,47 @@ function FeedbackView({ feedback }: { feedback: Feedback }) {
   );
 }
 
-// "ראיונות קודמים" on the "הכנה לראיון" page.
+// "ראיונות קודמים" on the "הכנה לראיון" page: the last two, and a button for
+// the rest. A tap opens the whole feedback.
+const FEW = 2;
+
 export function PastInterviews({ interviews }: { interviews: InterviewView[] }) {
+  const [all, setAll] = useState(false);
   const [pending, startTransition] = useTransition();
   if (interviews.length === 0) return null;
   return (
-    <section className="box">
-      <div className="ph"><h3>ראיונות קודמים</h3></div>
-      {interviews.map((v) => (
-        <details key={v.id} className="qa-item">
-          <summary>{v.company || "ראיון כללי"} · {INTERVIEW_KINDS[v.kind].label} <span className="warn">{shortDay(v.day)}</span></summary>
-          <FeedbackView feedback={v.feedback} />
-          <div className="acts">
-            <button
-              className="ib del"
-              aria-label="מחיקת הראיון"
-              title="מחיקה"
-              disabled={pending}
-              onClick={() => { if (window.confirm("למחוק את המשוב של הראיון הזה? השאלות יישארו ברשימה.")) startTransition(() => deleteInterview(v.id)); }}
-            >
-              <Icon name="trash" />
-            </button>
-          </div>
-        </details>
-      ))}
+    <section>
+      <h3 className="prep-h">ראיונות קודמים</h3>
+      <div className="past">
+        {(all ? interviews : interviews.slice(0, FEW)).map((v) => {
+          const { questions } = v.feedback;
+          const known = questions.filter((q) => q.level === "KNOWN").length;
+          return (
+            <details key={v.id} className="past-iv">
+              <summary>
+                <span className="date"><b>{dayOfMonth(v.day)}</b> {shortMonth(v.day)}</span>
+                <span className="what">
+                  <b>{v.company || "ראיון כללי"}</b>
+                  <span>{INTERVIEW_KINDS[v.kind].label}</span>
+                  <span>ידעתי {known} מתוך {questions.length}</span>
+                </span>
+                <Icon name="chevron" />
+              </summary>
+              <FeedbackView feedback={v.feedback} />
+              <button
+                className="ib del"
+                aria-label="מחיקת הראיון"
+                title="מחיקה"
+                disabled={pending}
+                onClick={() => { if (window.confirm("למחוק את המשוב של הראיון הזה? השאלות יישארו ברשימה.")) startTransition(() => deleteInterview(v.id)); }}
+              >
+                <Icon name="trash" />
+              </button>
+            </details>
+          );
+        })}
+      </div>
+      {interviews.length > FEW && <button className="btn gh more-b" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "להציג פחות" : `לכל ${interviews.length} הראיונות`}</button>}
     </section>
   );
 }

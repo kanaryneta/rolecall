@@ -395,7 +395,7 @@ export async function saveAnswer(id: string | null, input: unknown): Promise<Act
 export async function deleteAnswer(id: string) {
   const user = await requireUser();
   const where = { id: idSchema.parse(id), userId: user.id };
-  const answer = await prisma.answer.findFirst({ where, select: { id: true, question: true, answer: true, starred: true, hidden: true, level: true, fromInterview: true, createdAt: true } });
+  const answer = await prisma.answer.findFirst({ where, select: { id: true, question: true, answer: true, starred: true, hidden: true, level: true, fromInterview: true, topic: true, hint: true, createdAt: true } });
   await prisma.answer.deleteMany({ where });
   refreshPages();
   return answer ? { ...answer, createdAt: answer.createdAt.toISOString() } : null;
@@ -423,7 +423,7 @@ export async function setAnswerFlags(id: string, flags: { starred?: boolean; hid
   refreshPages();
 }
 
-// "הצלחתי / חצי / לא ידעתי" on a question; null takes the mark off.
+// "ידעתי / חלקית / לא ידעתי" on a question; null takes the mark off.
 export async function setAnswerLevel(id: string, level: AnswerLevel | null) {
   const user = await requireUser();
   const value = z.enum(LEVEL_VALUES).nullable().parse(level);
