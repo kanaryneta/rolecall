@@ -90,6 +90,9 @@ export function ChatPanel({ open, id, label, className = "", avatar, status, sta
   );
 }
 
+// Like a person: a message is read first, and a moment later the dots show.
+export const READ_TO_TYPING = 700;
+
 // Under the user's last message: "נשלח", and "נקרא" once it arrived.
 export function Seen({ read, sent }: { read: boolean; sent: boolean }) {
   return (
