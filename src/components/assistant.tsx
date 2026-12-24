@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { acceptProposal } from "@/app/actions";
 import { turnsForApi, type ChatEvent, type ChatMessage, type ChatPart } from "@/lib/assistant";
 import { greetingText, introText, type Greet } from "@/lib/greeting";
 import type { JobView } from "@/lib/types";
 import { userKey } from "@/lib/user-storage";
 import { AssistantFace } from "@/components/assistant-face";
+import { ChatPanel, Seen, Typing } from "@/components/chat-panel";
 import { StatusPill } from "@/components/ui";
-import { useChatFit } from "@/components/use-chat-fit";
 
 // The personal assistant: a round button with her face at the bottom of every
 // page, which opens a chat. Her answers are written as they arrive; under
@@ -47,8 +47,7 @@ export function Assistant({ userId, jobs, firstName, greet }: { userId: string; 
   const [typing, setTyping] = useState(false);
   const [seenId, setSeenId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
-  const logRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLElement>(null);
+  const watch = useMemo(() => ({ messages, typing }), [messages, typing]);
   const [restored, setRestored] = useState(false);
 
   // The conversation from the last visit, after the first render (the server
@@ -94,20 +93,12 @@ export function Assistant({ userId, jobs, firstName, greet }: { userId: string; 
     };
   }, [greet.sessionId]);
 
-  // Down to the newest message, while she writes too.
-  useEffect(() => {
-    const log = logRef.current;
-    if (log && open) log.scrollTop = log.scrollHeight;
-  }, [messages, typing, open]);
-
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
-
-  useChatFit(open, panelRef, logRef);
 
   async function send(text: string) {
     text = text.trim();
@@ -235,97 +226,49 @@ export function Assistant({ userId, jobs, firstName, greet }: { userId: string; 
         <AssistantFace />
       </button>
 
-      {/* On a phone, a solid cover behind the chat: the iPhone keyboard is
-          see-through, and the page behind it would show and jump. */}
-      {open && <div className="asst-cover" aria-hidden="true" />}
-
-      <section ref={panelRef} id="assistant" className="asst" role="dialog" aria-label="העוזרת" hidden={!open}>
-        {/* Like the Claude app: round floating buttons, her face in the middle. */}
-        <header>
+      <ChatPanel
+        open={open}
+        id="assistant"
+        label="העוזרת"
+        avatar={<AssistantFace />}
+        status={<><b>העוזרת</b> · {typing ? "מקלידה…" : "מחוברת"}</>}
+        start={
           <button className="circ" aria-label="שיחה חדשה" title="שיחה חדשה" onClick={restart} disabled={busy || messages.length === 0}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6" /><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z" /></svg>
           </button>
-          <div className="who">
-            <span className="avatar"><AssistantFace /></span>
-            <span className="status" aria-live="polite"><b>העוזרת</b> · {typing ? "מקלידה…" : "מחוברת"}</span>
+        }
+        onClose={() => setOpen(false)}
+        watch={watch}
+        compose={{ placeholder: "הודעה לעוזרת", value: draft, max: 15000, disabled: busy, onChange: setDraft, onSend: () => send(draft) }}
+      >
+        <div className="msg bot">{introText(firstName)}</div>
+        {messages.length === 0 && (
+          <div className="starters">
+            {STARTERS.map((s, i) =>
+              i === 0 ? (
+                <button key={s} className="btn sm" onClick={() => { setDraft("הנה מייל שקיבלתי:\n\n"); }}>{s}</button>
+              ) : (
+                <button key={s} className="btn sm" onClick={() => send(s)}>{s}</button>
+              ),
+            )}
           </div>
-          <button className="circ" aria-label="סגירה" onClick={() => setOpen(false)}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-          </button>
-        </header>
+        )}
 
-        <div className="log" ref={logRef}>
-          <div className="msg bot">{introText(firstName)}</div>
-          {messages.length === 0 && (
-            <div className="starters">
-              {STARTERS.map((s, i) =>
-                i === 0 ? (
-                  <button key={s} className="btn sm" onClick={() => { setDraft("הנה מייל שקיבלתי:\n\n"); }}>{s}</button>
-                ) : (
-                  <button key={s} className="btn sm" onClick={() => send(s)}>{s}</button>
-                ),
-              )}
-            </div>
-          )}
+        {messages.map((m) => (
+          <div key={m.id} className={`turn ${m.role === "user" ? "me" : "bot"}`}>
+            {m.parts.map((p, i) =>
+              p.type === "text" ? (
+                <div key={i} className={`msg ${m.role === "user" ? "me" : "bot"}`} dir="auto">{p.text}</div>
+              ) : (
+                <Suggestion key={i} part={p} job={jobs.find((j) => j.id === p.jobId)} onDecide={(accept) => decide(m.id, i, accept)} />
+              ),
+            )}
+            {m === lastMine && <Seen read={seenId === m.id || messages[messages.length - 1] !== m} sent={busy} />}
+          </div>
+        ))}
 
-          {messages.map((m) => (
-            <div key={m.id} className={`turn ${m.role === "user" ? "me" : "bot"}`}>
-              {m.parts.map((p, i) =>
-                p.type === "text" ? (
-                  <div key={i} className={`msg ${m.role === "user" ? "me" : "bot"}`} dir="auto">{p.text}</div>
-                ) : (
-                  <Suggestion key={i} part={p} job={jobs.find((j) => j.id === p.jobId)} onDecide={(accept) => decide(m.id, i, accept)} />
-                ),
-              )}
-              {m === lastMine && (
-                <div className="seen">
-                  {seenId === m.id || messages[messages.length - 1] !== m ? (
-                    <>נקרא <svg viewBox="0 0 24 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m1 8 4 4 8-9M9 12l2 0 9-9" /></svg></>
-                  ) : busy ? (
-                    "נשלח"
-                  ) : null}
-                </div>
-              )}
-            </div>
-          ))}
-
-          {typing && (
-            <div className="msg bot dots" role="status" aria-label="העוזרת מקלידה">
-              <span /><span /><span />
-            </div>
-          )}
-        </div>
-
-        <form
-          className="compose"
-          onSubmit={(e) => {
-            e.preventDefault();
-            send(draft);
-          }}
-        >
-          {/* First, so it's on the right, like in the Claude app. */}
-          <button className="send" aria-label="שליחה" disabled={busy || !draft.trim()}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
-          </button>
-          <textarea
-            rows={1}
-            value={draft}
-            maxLength={15000}
-            placeholder="הודעה לעוזרת"
-            aria-label="הודעה לעוזרת"
-            enterKeyHint="send"
-            autoComplete="off"
-            dir="auto"
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                send(draft);
-              }
-            }}
-          />
-        </form>
-      </section>
+        {typing && <Typing label="העוזרת מקלידה" />}
+      </ChatPanel>
     </>
   );
 }
