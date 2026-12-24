@@ -27,7 +27,12 @@ async function post(path: string, body: unknown) {
   return data;
 }
 
-export function Interview({ jobs, jobId: startJob, onClose }: { jobs: JobView[]; jobId: string | null; onClose: () => void }) {
+export function Interview({ jobs, jobId: startJob, addDescription, onClose }: {
+  jobs: JobView[];
+  jobId: string | null;
+  addDescription: (jobId: string) => void; // opens the job's form over this window
+  onClose: () => void;
+}) {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>("setup");
   const [jobId, setJobId] = useState(startJob ?? "");
@@ -133,18 +138,20 @@ export function Interview({ jobs, jobId: startJob, onClose }: { jobs: JobView[];
           <div className="iv-setup">
             <h2>ראיון לתרגול</h2>
             <p>{QUESTIONS} שאלות, אחת בכל פעם. המשוב מגיע בסוף, כמו בראיון אמיתי. אפשר גם לענות בדיבור, עם המיקרופון שבמקלדת הטלפון.</p>
-            <label className="label">
-              לאיזו משרה
-              <select className="input" value={jobId} onChange={(e) => setJobId(e.target.value)}>
+            <div className="label">
+              <label htmlFor="iv-job">לאיזו משרה</label>
+              <select id="iv-job" className="input" value={jobId} onChange={(e) => setJobId(e.target.value)}>
                 <option value="">ראיון כללי, בלי משרה</option>
                 {jobs.filter((j) => !isClosed(j.status) || j.id === startJob).map((j) => (
                   <option key={j.id} value={j.id}>{j.company} · {j.role}</option>
                 ))}
               </select>
               {job && !job.description.trim() && (
-                <span className="warn" role="status">למשרה הזו אין תיאור. כדאי להוסיף את דרישות המשרה כדי לקבל שאלות מדויקות יותר.</span>
+                <span className="warn" role="status">למשרה הזו אין תיאור. כדאי להוסיף את דרישות המשרה כדי לקבל שאלות מדויקות יותר.{" "}
+                  <button type="button" className="link" onClick={() => addDescription(job.id)}>להוספת תיאור</button>
+                </span>
               )}
-            </label>
+            </div>
             <div className="label">
               סוג הראיון
               <Slide className="seg" role="group" aria-label="סוג הראיון">

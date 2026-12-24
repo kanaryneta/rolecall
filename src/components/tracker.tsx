@@ -50,7 +50,8 @@ const NAV: { page: Page; label: string; short?: string; icon: Parameters<typeof 
   { page: "contacts", label: "אנשי קשר", short: "אנשים", icon: "users" },
 ];
 
-type JobFormState = { id: string | null; preset?: Partial<JobInputFields> } | null;
+// toDescription: opened from the practice interview, which waits under it.
+type JobFormState = { id: string | null; preset?: Partial<JobInputFields>; toDescription?: boolean } | null;
 
 export function Tracker({ data, account, greet, today }: { data: TrackerData; account: AccountView; greet: Greet; today: Day }) {
   const [query, setQuery] = useState("");
@@ -392,13 +393,14 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
         <JobForm
           job={jobForm.id ? data.jobs.find((j) => j.id === jobForm.id) ?? null : null}
           preset={jobForm.preset}
+          toDescription={jobForm.toDescription}
           today={today}
           cvs={data.cvs}
           contacts={data.contacts}
           onClose={() => setJobForm(null)}
           onSaved={(id) => {
             setJobForm(null);
-            go("jobs", { type: "job", id });
+            if (!jobForm.toDescription) go("jobs", { type: "job", id });
           }}
         />
       )}
@@ -406,7 +408,14 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
         <ItemForm kind={itemForm.kind} item={itemData} onClose={() => setItemForm(null)}
           onDeleted={(kind, name) => { if (kind === "contact") contactDeleted(name); }} />
       )}
-      {interview && <Interview jobs={data.jobs} jobId={interview.jobId} onClose={() => setInterview(null)} />}
+      {interview && (
+        <Interview
+          jobs={data.jobs}
+          jobId={interview.jobId}
+          addDescription={(id) => setJobForm({ id, toDescription: true })}
+          onClose={() => setInterview(null)}
+        />
+      )}
       {backupOpen && <BackupDialog data={data} onClose={() => setBackupOpen(false)} />}
       {accountOpen && <AccountDialog account={account} onClose={() => setAccountOpen(false)} />}
       {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}
