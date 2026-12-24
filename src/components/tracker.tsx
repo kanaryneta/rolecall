@@ -370,7 +370,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
                   <h3>ראיון לתרגול</h3>
                   <p>שיחה עם מראיין למשרה שבוחרים, ומשוב בסוף.</p>
                 </div>
-                <button className="btn pri" onClick={() => setInterview({ jobId: null })}>להתחיל</button>
+                <button className="btn" onClick={() => setInterview({ jobId: null })}>להתחיל</button>
               </section>
               <section className="box iv-start">
                 <span className="pile" aria-hidden="true"><i /><i /><i>?</i></span>
@@ -378,7 +378,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
                   <h3>תרגול שאלות</h3>
                   <p>כרטיסיות עם רמז ותשובה. בוחרים מה לתרגל.</p>
                 </div>
-                <button className="btn pri" onClick={() => setPracticing(true)}>לתרגל</button>
+                <button className="btn" onClick={() => setPracticing(true)}>לתרגל</button>
               </section>
             </div>
             <PracticeQuestions data={data} editItem={editItem} notify={(text, undo) => setToast({ text, undo })} />

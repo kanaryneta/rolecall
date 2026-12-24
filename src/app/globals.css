@@ -1062,7 +1062,14 @@ dialog.dlg .jf-top h2 { margin: 0; }
    (src/components/practice-questions.tsx) and the past interviews. */
 .iv-starts { display: grid; gap: 12px; }
 @media (min-width: 900px) { .iv-starts { grid-template-columns: 1fr 1fr; } }
-.iv-starts > .box { margin: 0; }
+/* The button is stretched over the whole card, so a tap anywhere starts. */
+.iv-starts > .box { margin: 0; position: relative; transition: border-color .15s, background .15s; }
+.iv-starts .btn { min-width: 84px; background: var(--tint); border-color: transparent; color: var(--hi); font-weight: 700; }
+.iv-starts .btn::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
+.iv-starts .btn:focus-visible { outline: none; }
+.iv-starts > .box:has(.btn:focus-visible) { outline: 3px solid var(--hi); outline-offset: 2px; }
+@media (hover: hover) { .iv-starts > .box:hover { border-color: var(--hi); } }
+.iv-starts > .box:active { background: var(--pan); }
 .pile { position: relative; width: 60px; height: 60px; flex: none; }
 .pile i {
   position: absolute; inset: 5px 13px; border-radius: 7px; background: light-dark(#c3ebd9, #1f5a45); transform: rotate(-20deg) translateX(-7px);
