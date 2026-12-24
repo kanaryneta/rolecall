@@ -51,6 +51,7 @@ const same = (values: string[]) => values.map((value) => ({ value, label: value 
 type Props = {
   job: JobView | null; // null = a new job
   preset?: Partial<JobInputFields>;
+  toDescription?: boolean; // opens at "על המשרה" (from the practice interview)
   today: Day;
   cvs: CvView[];
   contacts: ContactView[];
@@ -58,13 +59,14 @@ type Props = {
   onSaved: (id: string) => void;
 };
 
-export function JobForm({ job, preset, today, cvs, contacts, onClose, onSaved }: Props) {
+export function JobForm({ job, preset, toDescription, today, cvs, contacts, onClose, onSaved }: Props) {
   const [initial] = useState<JobInputFields>(() => (job ? pick(job) : { ...emptyJob(today), ...preset }));
   const [values, setValues] = useState(initial);
   // Folded, except a section that something was already typed for (a phone
   // number from the search box).
-  const [open, setOpen] = useState<SectionId[]>(() => Object.entries(preset ?? {}).flatMap(([key, value]) => (value ? sectionOf(key) ?? [] : [])));
+  const [open, setOpen] = useState<SectionId[]>(() => toDescription ? ["details"] : Object.entries(preset ?? {}).flatMap(([key, value]) => (value ? sectionOf(key) ?? [] : [])));
   const formRef = useRef<HTMLFormElement>(null);
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const [errors, setErrors] = useState<Record<string, string[] | undefined>>({});
   const [pending, startTransition] = useTransition();
   const [posting, setPosting] = useState("");
@@ -97,6 +99,11 @@ export function JobForm({ job, preset, today, cvs, contacts, onClose, onSaved }:
   useEffect(() => {
     formRef.current?.querySelector(".err")?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [errors]);
+
+  // Only scrolled to, without the cursor: the keyboard waits for a tap.
+  useEffect(() => {
+    if (toDescription) descriptionRef.current?.scrollIntoView({ block: "center" });
+  }, [toDescription]);
 
   // Closing without saving asks first, but only if something was changed.
   const mayClose = () =>
@@ -202,7 +209,7 @@ export function JobForm({ job, preset, today, cvs, contacts, onClose, onSaved }:
         <Field label="ציפיות שכר שאמרתי" wide><input placeholder="מה נאמר בפועל" {...text("salary")} /></Field>
         {urlField("link", "קישור למודעה")}
         {urlField("website", "אתר החברה")}
-        <Field label="על המשרה (תקציר ודרישות)" wide><textarea {...text("description")} /></Field>
+        <Field label="על המשרה (תקציר ודרישות)" wide><textarea ref={descriptionRef} placeholder="אפשר להדביק כאן את דרישות המשרה מהמודעה" {...text("description")} /></Field>
       </>
     ),
     prep: (
