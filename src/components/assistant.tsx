@@ -7,7 +7,7 @@ import { greetingText, introText, type Greet } from "@/lib/greeting";
 import type { JobView } from "@/lib/types";
 import { userKey } from "@/lib/user-storage";
 import { AssistantFace } from "@/components/assistant-face";
-import { ChatPanel, Seen, Typing } from "@/components/chat-panel";
+import { ChatPanel, READ_TO_TYPING, Seen, Typing } from "@/components/chat-panel";
 import { StatusPill } from "@/components/ui";
 
 // The personal assistant: a round button with her face at the bottom of every
@@ -123,6 +123,7 @@ export function Assistant({ userId, jobs, firstName, greet }: { userId: string; 
       });
 
     let answered = false;
+    let typingSoon: ReturnType<typeof setTimeout> | undefined;
     try {
       const response = await fetch("/api/assistant", {
         method: "POST",
@@ -144,9 +145,10 @@ export function Assistant({ userId, jobs, firstName, greet }: { userId: string; 
           const event = JSON.parse(line) as ChatEvent;
           if (event.t === "seen") {
             setSeenId(mine.id);
-            setTyping(true);
+            typingSoon = setTimeout(() => setTyping(true), READ_TO_TYPING);
           } else if (event.t === "typing") setTyping(true);
           else if (event.t === "text") {
+            clearTimeout(typingSoon);
             setTyping(false);
             answered = true;
             add({ type: "text", text: event.v });
@@ -164,6 +166,7 @@ export function Assistant({ userId, jobs, firstName, greet }: { userId: string; 
     } catch {
       add({ type: "text", text: "אין לי חיבור כרגע. אפשר לנסות שוב בעוד רגע?" });
     } finally {
+      clearTimeout(typingSoon);
       setTyping(false);
       setBusy(false);
     }

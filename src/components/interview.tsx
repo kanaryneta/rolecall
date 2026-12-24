@@ -8,7 +8,7 @@ import { DONT_KNOW, exchanges, INTERVIEW_KINDS, KIND_VALUES, levelLabel, QUESTIO
 import { isClosed } from "@/lib/statuses";
 import type { InterviewView, JobView } from "@/lib/types";
 import type { AnswerLevel } from "@/generated/prisma/enums";
-import { ChatPanel, Seen, Typing } from "@/components/chat-panel";
+import { ChatPanel, READ_TO_TYPING, Seen, Typing } from "@/components/chat-panel";
 import { InterviewerFace } from "@/components/interviewer-face";
 import { Slide } from "@/components/slide";
 import { Icon } from "@/components/ui";
@@ -18,6 +18,13 @@ import { Icon } from "@/components/ui";
 // feedback. On a computer it takes the whole screen. The
 // conversation is kept only here, until the feedback is saved by the server
 // (src/app/api/interview).
+
+// After an answer is sent: "נשלח", then "נקרא", then the dots, then the next
+// question. The question waits for the dots to show, so the order always holds.
+type Reply = "sent" | "read" | "typing";
+const SENT_TO_READ = 700;
+const MIN_TYPING = 600;
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 type Stage = "setup" | "chat" | "grading" | "done";
 
@@ -43,6 +50,7 @@ export function Interview({ jobs, jobId: startJob, addDescription, onClose }: {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [reply, setReply] = useState<Reply>("sent");
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const answered = exchanges(turns).length;
@@ -53,12 +61,21 @@ export function Interview({ jobs, jobId: startJob, addDescription, onClose }: {
     setStage("chat");
     setError("");
     setBusy(true);
+    const first = history.length === 0; // nothing to read yet
+    setReply(first ? "typing" : "sent");
+    const read = setTimeout(() => setReply("read"), first ? 0 : SENT_TO_READ);
+    const typing = setTimeout(() => setReply("typing"), first ? 0 : SENT_TO_READ + READ_TO_TYPING);
     try {
-      const { text } = await post("/api/interview", { jobId: jobId || null, kind, lang, turns: history });
+      const [{ text }] = await Promise.all([
+        post("/api/interview", { jobId: jobId || null, kind, lang, turns: history }),
+        pause(first ? 0 : SENT_TO_READ + READ_TO_TYPING + MIN_TYPING),
+      ]);
       setTurns([...history, { role: "interviewer", text }]);
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      clearTimeout(read);
+      clearTimeout(typing);
       setBusy(false);
     }
   }
@@ -97,7 +114,7 @@ export function Interview({ jobs, jobId: startJob, addDescription, onClose }: {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  const watch = useMemo(() => ({ stage, turns, busy, error }), [stage, turns, busy, error]);
+  const watch = useMemo(() => ({ stage, turns, busy, reply, error }), [stage, turns, busy, reply, error]);
   const locked = busy || !!error;
 
   return (
@@ -110,7 +127,7 @@ export function Interview({ jobs, jobId: startJob, addDescription, onClose }: {
       status={
         <>
           <b>{job ? job.company : "ראיון כללי"}</b>
-          {stage === "chat" && ` · ${busy ? "מקליד…" : `שאלה ${asked} מתוך ${QUESTIONS}`}`}
+          {stage === "chat" && ` · ${busy && reply === "typing" ? "מקליד…" : `שאלה ${asked} מתוך ${QUESTIONS}`}`}
           {stage === "done" && " · משוב"}
         </>
       }
@@ -166,10 +183,10 @@ export function Interview({ jobs, jobId: startJob, addDescription, onClose }: {
           {turns.map((t, i) => (
             <div key={i} className={`turn ${t.role === "me" ? "me" : "bot"}`}>
               <div className={`msg ${t.role === "me" ? "me" : "bot"}`} dir="auto">{t.text}</div>
-              {t.role === "me" && i >= turns.length - 2 && <Seen read={i < turns.length - 1} sent={busy} />}
+              {t.role === "me" && i >= turns.length - 2 && <Seen read={i < turns.length - 1 || (busy && reply !== "sent")} sent={busy} />}
             </div>
           ))}
-          {busy && <Typing label="המראיין מקליד" />}
+          {busy && reply === "typing" && <Typing label="המראיין מקליד" />}
           {error && <Retry text={error} onRetry={() => ask(turns)} />}
         </>
       )}
