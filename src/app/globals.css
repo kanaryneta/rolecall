@@ -1028,7 +1028,7 @@ dialog.dlg .jf-top h2 { margin: 0; }
 /* The practice interview (src/components/interview.tsx): the assistant's chat,
    over the whole screen, with one readable column in the middle. */
 .asst.iv {
-  inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0;
+  inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none;
   color: var(--ink); animation-name: asst-up;
 }
 .asst.iv > * { width: 100%; max-width: 760px; margin-inline: auto; }
@@ -1037,6 +1037,19 @@ dialog.dlg .jf-top h2 { margin: 0; }
 .iv-skip { padding: 4px 16px 0; }
 .iv-skip .btn { border-radius: 999px; }
 .asst.iv > .compose { width: calc(100% - 24px); max-width: 736px; margin-bottom: 12px; }
+.asst.iv::backdrop { background: var(--chat-bg); }
+/* On a phone: only the part above the keyboard (use-chat-fit.ts), like the
+   assistant, so the question stays in sight while answering. */
+@media (max-width: 760px) {
+  .asst.iv {
+    inset: var(--vv-top, 0px) 0 auto; height: var(--vv-h, 100dvh);
+    padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
+  }
+  .asst.iv.kb { padding-bottom: 0; }
+  .asst.iv.kb > header { padding-block: 6px 0; }
+  .asst.iv.kb .avatar { width: 40px; height: 40px; padding: 2px; }
+  .asst.iv.kb > .compose { margin-bottom: 6px; }
+}
 .iv-setup, .iv-done { display: grid; gap: 18px; align-content: start; padding-bottom: 24px; }
 .iv-setup h2, .iv-done h2 { font-size: calc(26px * var(--fs)); }
 .iv-setup .pri, .iv-done > .pri { min-height: 50px; }
