@@ -2,6 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { isAdmin } from "@/lib/admin";
 import { monthStart, summarizeDays } from "@/lib/activity";
 import { dateToDay, dayToDate, todayInIsrael, type Day } from "@/lib/dates";
+import { KIND_VALUES, parseFeedback } from "@/lib/interview";
 import { prisma } from "@/lib/prisma";
 import type { AccountView, JobView, Source, TrackerData } from "@/lib/types";
 
@@ -72,18 +73,24 @@ export function toJobView(row: JobRow): JobView {
 // Everything the home page shows, in one round of queries that run together
 // (the database is in the US: each query that waits for another costs time).
 export async function loadTrackerData(userId: string): Promise<TrackerData> {
-  const [jobs, answers, cvs, contacts, user] = await Promise.all([
+  const [jobs, answers, cvs, contacts, user, interviews] = await Promise.all([
     prisma.job.findMany({ where: { userId }, include: jobInclude, orderBy: { updatedAt: "desc" } }),
     // Answers added together share a time; the id keeps their order.
     prisma.answer.findMany({ where: { userId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
     prisma.cvVersion.findMany({ where: { userId }, include: { file: { select: fileSelect } }, orderBy: { createdAt: "asc" } }),
     prisma.contact.findMany({ where: { userId }, orderBy: { name: "asc" } }),
     prisma.user.findUnique({ where: { id: userId }, select: { weeklyGoal: true } }),
+    prisma.interview.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 30 }),
   ]);
 
   return {
     jobs: jobs.map(toJobView),
-    answers: answers.map(({ id, question, answer, starred, hidden }) => ({ id, question, answer, starred, hidden })),
+    answers: answers.map(({ id, question, answer, starred, hidden, level }) => ({ id, question, answer, starred, hidden, level })),
+    interviews: interviews.flatMap(({ id, company, role, createdAt, ...row }) => {
+      const kind = KIND_VALUES.find((k) => k === row.kind);
+      const feedback = parseFeedback(row.feedback);
+      return kind && feedback ? [{ id, kind, company, role, feedback, day: todayInIsrael(createdAt) }] : [];
+    }),
     cvs: cvs.map(({ id, name, forRoles, link, notes, file }) => ({
       id, name, forRoles, link, notes, file: file ? toFileView(file) : null,
     })),

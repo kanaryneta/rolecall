@@ -26,6 +26,8 @@ import { Logo } from "@/components/logo";
 import { ReadyAnswers } from "@/components/ready-answers";
 import { Contacts } from "@/components/contacts";
 import { Cvs } from "@/components/cvs";
+import { Interview, PastInterviews } from "@/components/interview";
+import { InterviewerFace } from "@/components/interviewer-face";
 import { Answers, Lessons, WeekCalendar } from "@/components/sections";
 import { Icon, StatusPill } from "@/components/ui";
 import { Slide } from "@/components/slide";
@@ -57,6 +59,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
   const moved = useRef(false);
   const [jobForm, setJobForm] = useState<JobFormState>(null);
   const [itemForm, setItemForm] = useState<{ kind: ItemKind; id: string | null } | null>(null);
+  const [interview, setInterview] = useState<{ jobId: string | null } | null>(null);
   const [backupOpen, setBackupOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -266,6 +269,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
                   ai={ai}
                   onEdit={() => setJobForm({ id: openJob.id })}
                   onAddCv={() => go("cv")}
+                  onInterview={() => setInterview({ jobId: openJob.id })}
                   onDelete={() => removeJob(openJob.id, openJob.company)}
                   onClose={back}
                 />
@@ -354,7 +358,16 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
       {page === "prep" && (
         <main className="band">
           <div className="wrap stack">
+            <section className="box iv-start">
+              <InterviewerFace />
+              <div>
+                <h3>ראיון לתרגול</h3>
+                <p>שיחה עם מראיין למשרה שבוחרים, ומשוב בסוף.</p>
+              </div>
+              <button className="btn pri" onClick={() => setInterview({ jobId: null })}>להתחיל</button>
+            </section>
             <section className="box"><Answers data={data} editItem={editItem} notify={(text, undo) => setToast({ text, undo })} /></section>
+            <PastInterviews interviews={data.interviews} />
             <section className="box"><Lessons data={data} openJob={openJobById} /></section>
           </div>
         </main>
@@ -393,6 +406,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
         <ItemForm kind={itemForm.kind} item={itemData} onClose={() => setItemForm(null)}
           onDeleted={(kind, name) => { if (kind === "contact") contactDeleted(name); }} />
       )}
+      {interview && <Interview jobs={data.jobs} jobId={interview.jobId} onClose={() => setInterview(null)} />}
       {backupOpen && <BackupDialog data={data} onClose={() => setBackupOpen(false)} />}
       {accountOpen && <AccountDialog account={account} onClose={() => setAccountOpen(false)} />}
       {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}

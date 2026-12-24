@@ -8,6 +8,7 @@ import type { JobView } from "@/lib/types";
 import { userKey } from "@/lib/user-storage";
 import { AssistantFace } from "@/components/assistant-face";
 import { StatusPill } from "@/components/ui";
+import { useChatFit } from "@/components/use-chat-fit";
 
 // The personal assistant: a round button with her face at the bottom of every
 // page, which opens a chat. Her answers are written as they arrive; under
@@ -106,37 +107,7 @@ export function Assistant({ userId, jobs, firstName, greet }: { userId: string; 
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  // On a phone the chat fills the screen. The keyboard doesn't shrink the
-  // page on an iPhone, it covers it: the chat follows the part still visible
-  // (visualViewport), so the box she types in stays above the keyboard. The
-  // page behind it doesn't scroll meanwhile.
-  useEffect(() => {
-    const panel = panelRef.current;
-    const vv = window.visualViewport;
-    if (!open || !panel || !vv || !matchMedia("(max-width: 760px)").matches) return;
-    // The screen's full height, to tell when the keyboard is open. Not
-    // window.innerHeight: on an iPhone it shrinks with the keyboard too.
-    let full = Math.max(document.documentElement.clientHeight, vv.height);
-    const fit = () => {
-      full = Math.max(full, vv.height);
-      panel.style.setProperty("--vv-top", `${vv.offsetTop}px`);
-      panel.style.setProperty("--vv-h", `${vv.height}px`);
-      // The keyboard is open: no room to leave for the home bar.
-      panel.classList.toggle("kb", vv.height < full - 120);
-      const log = logRef.current;
-      if (log) log.scrollTop = log.scrollHeight;
-    };
-    fit();
-    vv.addEventListener("resize", fit);
-    vv.addEventListener("scroll", fit);
-    document.documentElement.classList.add("asst-open");
-    return () => {
-      vv.removeEventListener("resize", fit);
-      vv.removeEventListener("scroll", fit);
-      document.documentElement.classList.remove("asst-open");
-      panel.classList.remove("kb");
-    };
-  }, [open]);
+  useChatFit(open, panelRef, logRef);
 
   async function send(text: string) {
     text = text.trim();

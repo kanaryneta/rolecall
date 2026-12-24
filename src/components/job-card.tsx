@@ -36,11 +36,12 @@ type Props = {
   ai: ReturnType<typeof useAiStream>;
   onEdit: () => void;
   onAddCv: () => void; // to the CV page, when the version has no file yet
+  onInterview: () => void; // a practice interview for this job
   onDelete: () => void;
   onClose: () => void;
 };
 
-export function JobCard({ job, cv, today, ai, onEdit, onAddCv, onDelete, onClose }: Props) {
+export function JobCard({ job, cv, today, ai, onEdit, onAddCv, onInterview, onDelete, onClose }: Props) {
   const [pending, startTransition] = useTransition();
   const [note, setNote] = useState("");
   const [lesson, setLesson] = useState("");
@@ -283,6 +284,7 @@ export function JobCard({ job, cv, today, ai, onEdit, onAddCv, onDelete, onClose
               <Icon name="globe" /> {job.research ? "מחקר מחדש" : "מחקר על חברה"}
             </button>
           </div>
+          <button className="btn" onClick={onInterview}><Icon name="chat" /> ראיון לתרגול</button>
         </div>
       </div>
 

@@ -14,7 +14,7 @@ const job = makeJob({
   notes: "הצוות קטן",
   events: [{ id: "1", kind: "STATUS", status: "APPLIED", text: "נוסף: הוגש", createdAt: "2026-12-01T10:00:00.000Z" }],
 });
-const data: TrackerData = { jobs: [job], answers: [], cvs: [], contacts: [], weeklyGoal: 10 };
+const data: TrackerData = { jobs: [job], answers: [], interviews: [], cvs: [], contacts: [], weeklyGoal: 10 };
 
 describe("assistant", () => {
   it("knows the jobs, but never the phone or the email", () => {
