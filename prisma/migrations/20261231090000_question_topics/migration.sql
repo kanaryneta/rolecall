@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Answer" ADD COLUMN     "hint" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "topic" TEXT NOT NULL DEFAULT '';

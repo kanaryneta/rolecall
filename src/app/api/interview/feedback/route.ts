@@ -23,7 +23,7 @@ export async function POST(request: Request) {
 
   const [job, existing] = await Promise.all([
     jobId ? loadJob(userId, jobId) : null,
-    prisma.answer.findMany({ where: { userId }, select: { id: true, question: true, answer: true }, orderBy: { updatedAt: "desc" }, take: 200 }),
+    prisma.answer.findMany({ where: { userId }, select: { id: true, question: true, answer: true, topic: true, hint: true }, orderBy: { updatedAt: "desc" }, take: 200 }),
   ]);
   if (jobId && !job) return new Response("Not found", { status: 404 });
   if (!(await takeAiCredit(session.user))) return Response.json({ error: AI_LIMIT_TEXT }, { status: 429 });
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
       model: MODEL,
       max_tokens: 16000,
       output_config: { effort: "medium", format: betaZodOutputFormat(feedbackFormat) },
-      messages: [{ role: "user", content: feedbackPrompt(job, kind, lang, turns, existing.map((a) => a.question)) }],
+      messages: [{ role: "user", content: feedbackPrompt(job, kind, lang, turns, existing.map((a) => a.question), existing.map((a) => a.topic)) }],
       ...FALLBACK,
     });
     const { feedback, add, update } = message.parsed_output

@@ -94,6 +94,12 @@ export function shortDay(day: Day): string {
   return new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "short", timeZone: "UTC" }).format(dayToDate(day));
 }
 
+// "20" and "דצמ׳", for a date written as a big number over the month.
+export const dayOfMonth = (day: Day) => dayToDate(day).getUTCDate();
+export function shortMonth(day: Day): string {
+  return new Intl.DateTimeFormat("he-IL", { month: "short", timeZone: "UTC" }).format(dayToDate(day));
+}
+
 // "20/12"
 export function numericDay(day: Day): string {
   const date = dayToDate(day);

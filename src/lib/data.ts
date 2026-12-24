@@ -85,7 +85,7 @@ export async function loadTrackerData(userId: string): Promise<TrackerData> {
 
   return {
     jobs: jobs.map(toJobView),
-    answers: answers.map(({ id, question, answer, starred, hidden, level, fromInterview }) => ({ id, question, answer, starred, hidden, level, fromInterview })),
+    answers: answers.map(({ id, question, answer, starred, hidden, level, fromInterview, topic, hint }) => ({ id, question, answer, starred, hidden, level, fromInterview, topic, hint })),
     interviews: interviews.flatMap(({ id, company, role, createdAt, ...row }) => {
       const kind = KIND_VALUES.find((k) => k === row.kind);
       const feedback = parseFeedback(row.feedback);

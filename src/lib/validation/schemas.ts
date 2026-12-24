@@ -47,6 +47,8 @@ export type JobInput = z.infer<typeof jobInputSchema>;
 export const answerSchema = z.object({
   question: text(300).min(1, "חסרה שאלה"),
   answer: longText,
+  topic: text(60).default(""),
+  hint: text(300).default(""),
 });
 
 export const cvSchema = z.object({

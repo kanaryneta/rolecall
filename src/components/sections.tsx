@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { addCommonQuestions, setAnswerLevel } from "@/app/actions";
-import { filterByLevel, splitAnswers, type LevelFilter } from "@/lib/answers";
+import { orderAnswers, splitAnswers } from "@/lib/answers";
 import { AnswerActs } from "@/components/ready-answers";
 import { LEVELS } from "@/lib/interview";
 import { LevelPill } from "@/components/interview";
@@ -155,39 +155,14 @@ export function Answers({ data, editItem, notify }: AnswersProps) {
   );
 }
 
-// What practice interviews asked, apart from the answers above, so they don't
-// mix. A good one can be moved there. Nothing until the first interview.
-export function PracticeQuestions({ data, editItem, notify }: AnswersProps) {
-  const { practice } = splitAnswers(data.answers);
-  if (practice.length === 0) return null;
-  return (
-    <section className="box">
-      <div className="ph"><h3>שאלות מהראיונות</h3></div>
-      <QuestionList filterable answers={practice} editItem={editItem} notify={notify} />
-    </section>
-  );
-}
-
-function QuestionList({ answers, filterable = false, editItem, notify }: Omit<AnswersProps, "data"> & { answers: AnswerView[]; filterable?: boolean }) {
+// The questions with their answers, for the list above and for a topic of the
+// practice questions (src/components/practice-questions.tsx).
+export function QuestionList({ answers, editItem, notify }: Omit<AnswersProps, "data"> & { answers: AnswerView[] }) {
   const [pending, startTransition] = useTransition();
-  const [picked, setFilter] = useState<LevelFilter>("all");
-  const { counts } = filterByLevel(answers, "all");
-  // The last question of a level moved to another one: back to all of them.
-  const filter = picked !== "all" && counts[picked] === 0 ? "all" : picked;
-  const { list } = filterByLevel(answers, filter);
+  const { shown, hidden } = orderAnswers(answers);
   return (
     <>
-      {filterable && LEVELS.some((l) => counts[l.value] > 0) && (
-        <div className="qa lv-filter" role="group" aria-label="סינון לפי איך הלך">
-          <button className="btn sm" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>הכול ({answers.length})</button>
-          {LEVELS.map((l) => (
-            <button key={l.value} className="btn sm" aria-pressed={filter === l.value} disabled={counts[l.value] === 0} onClick={() => setFilter(l.value)}>
-              {l.label} ({counts[l.value]})
-            </button>
-          ))}
-        </div>
-      )}
-      {list.map((a) => (
+      {[...shown, ...hidden].map((a) => (
         <details key={a.id} className="qa-item">
           <summary>
             {a.starred && <span className="star" aria-label="מסומנת בכוכב">★ </span>}

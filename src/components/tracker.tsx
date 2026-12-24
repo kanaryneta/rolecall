@@ -29,7 +29,9 @@ import { Cvs } from "@/components/cvs";
 import { Interview, PastInterviews } from "@/components/interview";
 import { InterviewerFace } from "@/components/interviewer-face";
 import { splitAnswers } from "@/lib/answers";
-import { Answers, Lessons, PracticeQuestions, WeekCalendar } from "@/components/sections";
+import { Practice } from "@/components/practice";
+import { PracticeQuestions } from "@/components/practice-questions";
+import { Answers, Lessons, WeekCalendar } from "@/components/sections";
 import { Icon, StatusPill } from "@/components/ui";
 import { Slide } from "@/components/slide";
 import { Attention, Numbers, WeeklyGoal } from "@/components/week-boxes";
@@ -62,6 +64,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
   const [jobForm, setJobForm] = useState<JobFormState>(null);
   const [itemForm, setItemForm] = useState<{ kind: ItemKind; id: string | null } | null>(null);
   const [interview, setInterview] = useState<{ jobId: string | null } | null>(null);
+  const [practicing, setPracticing] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -360,17 +363,27 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
       {page === "prep" && (
         <main className="band">
           <div className="wrap stack">
-            <section className="box iv-start">
-              <InterviewerFace />
-              <div>
-                <h3>ראיון לתרגול</h3>
-                <p>שיחה עם מראיין למשרה שבוחרים, ומשוב בסוף.</p>
-              </div>
-              <button className="btn pri" onClick={() => setInterview({ jobId: null })}>להתחיל</button>
-            </section>
-            <section className="box"><Answers data={data} editItem={editItem} notify={(text, undo) => setToast({ text, undo })} /></section>
+            <div className="iv-starts">
+              <section className="box iv-start">
+                <InterviewerFace />
+                <div>
+                  <h3>ראיון לתרגול</h3>
+                  <p>שיחה עם מראיין למשרה שבוחרים, ומשוב בסוף.</p>
+                </div>
+                <button className="btn" onClick={() => setInterview({ jobId: null })}>להתחיל</button>
+              </section>
+              <section className="box iv-start">
+                <span className="pile" aria-hidden="true"><i /><i /><i>?</i></span>
+                <div>
+                  <h3>תרגול שאלות</h3>
+                  <p>כרטיסיות עם רמז ותשובה. בוחרים מה לתרגל.</p>
+                </div>
+                <button className="btn" onClick={() => setPracticing(true)}>לתרגל</button>
+              </section>
+            </div>
             <PracticeQuestions data={data} editItem={editItem} notify={(text, undo) => setToast({ text, undo })} />
             <PastInterviews interviews={data.interviews} />
+            <section className="box"><Answers data={data} editItem={editItem} notify={(text, undo) => setToast({ text, undo })} /></section>
             <section className="box"><Lessons data={data} openJob={openJobById} /></section>
           </div>
         </main>
@@ -418,6 +431,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
           onClose={() => setInterview(null)}
         />
       )}
+      {practicing && <Practice answers={data.answers} interviews={data.interviews} onClose={() => setPracticing(false)} />}
       {backupOpen && <BackupDialog data={data} onClose={() => setBackupOpen(false)} />}
       {accountOpen && <AccountDialog account={account} onClose={() => setAccountOpen(false)} />}
       {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}

@@ -14,7 +14,7 @@ import { Field, Modal } from "@/components/ui";
 
 // One small form for the toolbox lists: ready answers, CV versions, contacts.
 
-type FieldSpec = { key: string; label: string; type: "text" | "area" | "tel" | "email" | "url" | "select"; options?: string[]; tall?: boolean };
+type FieldSpec = { key: string; label: string; type: "text" | "area" | "tel" | "email" | "url" | "select"; options?: string[]; tall?: boolean; practiceOnly?: boolean };
 
 export const ITEM_KINDS = {
   answer: {
@@ -22,6 +22,8 @@ export const ITEM_KINDS = {
     fields: [
       { key: "question", label: "השאלה *", type: "text" },
       { key: "answer", label: "התשובה שלי", type: "area", tall: true },
+      { key: "topic", label: "נושא", type: "text", practiceOnly: true },
+      { key: "hint", label: "רמז לתרגול", type: "text", practiceOnly: true },
     ],
     save: saveAnswer,
     remove: deleteAnswer,
@@ -109,7 +111,8 @@ export function ItemForm({ kind, item, onClose, onDeleted }: Props) {
       <form onSubmit={submit}>
         <h2>{item ? `עריכה: ${spec.title}` : spec.title}</h2>
         <div className="fg">
-          {(spec.fields as FieldSpec[]).map((f) => {
+          {/* The topic and the hint belong to the questions practiced as cards. */}
+          {(spec.fields as FieldSpec[]).filter((f) => !f.practiceOnly || item?.fromInterview).map((f) => {
             const common = {
               className: "input",
               value: values[f.key],
