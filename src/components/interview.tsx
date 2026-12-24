@@ -144,7 +144,7 @@ export function Interview({ jobs, jobId: startJob, addDescription, onClose }: {
       {stage === "setup" && (
         <div className="iv-setup">
           <h2>ראיון לתרגול</h2>
-          <p>{QUESTIONS} שאלות, אחת בכל פעם. המשוב מגיע בסוף, כמו בראיון אמיתי.</p>
+          <p>{QUESTIONS} שאלות, אחת בכל פעם. המראיין ירמוז אם התשובה בכיוון, והמשוב המלא מגיע בסוף.</p>
           <div className="label">
             <label htmlFor="iv-job">לאיזו משרה</label>
             <select id="iv-job" className="input" value={jobId} onChange={(e) => setJobId(e.target.value)}>
