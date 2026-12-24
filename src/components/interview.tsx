@@ -213,7 +213,7 @@ export function Interview({ jobs, jobId: startJob, addDescription, onClose }: {
         <div className="iv-done">
           <h2>המשוב על הראיון</h2>
           <FeedbackView feedback={feedback} />
-          <p className="warn">השאלות נוספו לרשימה בעמוד &quot;הכנה לראיון&quot;, ושם אפשר לסנן ולתרגל אותן.</p>
+          <p className="warn">השאלות נוספו ל&quot;שאלות מהראיונות&quot; בעמוד &quot;הכנה לראיון&quot;, ושם אפשר לסנן ולתרגל אותן.</p>
           <button className="btn pri" onClick={close}>סיום</button>
         </div>
       )}

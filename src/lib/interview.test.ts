@@ -54,9 +54,9 @@ describe("readFeedback", () => {
   it("adds new questions, and hides under an open job the ones not known yet", () => {
     const { feedback, add, update } = readFeedback(raw([q(1), q(2, { level: "half" })]), turns, "he", []);
     expect(add).toEqual([
-      { question: "שאלה 1", answer: "תשובה 1", level: "KNOWN", hidden: false },
+      { question: "שאלה 1", answer: "תשובה 1", level: "KNOWN", fromInterview: true },
       // "לא יודע/ת" counts as not known, though Claude said half.
-      { question: "שאלה 2", answer: "תשובה 2", level: "UNKNOWN", hidden: true },
+      { question: "שאלה 2", answer: "תשובה 2", level: "UNKNOWN", fromInterview: true },
     ]);
     expect(update).toEqual([]);
     expect(feedback.summary).toBe("היה טוב");

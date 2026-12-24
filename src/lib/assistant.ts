@@ -133,7 +133,7 @@ Today is ${today}.
 Statuses, in order: ${STATUSES.map((s) => `${s.value} = ${s.label}`).join(", ")}.
 Weekly goal: ${data.weeklyGoal} applications.
 CV versions: ${data.cvs.map((c) => c.name).join(", ") || "(none)"}.
-Prepared answers they have: ${data.answers.map((a) => a.question).join(" | ") || "(none)"}.
+Prepared answers they have: ${data.answers.filter((a) => !a.fromInterview).map((a) => a.question).join(" | ") || "(none)"}.
 
 <jobs count="${data.jobs.length}">
 ${jobsForAssistant(data) || "(no jobs yet)"}

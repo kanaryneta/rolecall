@@ -99,6 +99,7 @@ export const backupSchema = z.object({
         starred: z.boolean().default(false),
         hidden: z.boolean().default(false),
         level: z.enum(LEVEL_VALUES).nullable().default(null),
+        fromInterview: z.boolean().default(false),
       }),
     )
     .max(500)

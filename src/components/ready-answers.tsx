@@ -106,7 +106,7 @@ export function AnswerActs({
   onGone?: () => void;
 }) {
   const [pending, startTransition] = useTransition();
-  const flag = (flags: { starred?: boolean; hidden?: boolean }) => startTransition(() => setAnswerFlags(answer.id, flags));
+  const flag = (flags: { starred?: boolean; hidden?: boolean; fromInterview?: boolean }) => startTransition(() => setAnswerFlags(answer.id, flags));
 
   function remove() {
     onGone?.();
@@ -120,6 +120,12 @@ export function AnswerActs({
     onGone?.();
     flag({ hidden: true });
     notify(`"${answer.question}" הוסתרה`, () => flag({ hidden: false }));
+  }
+
+  // From a practice interview to the ready answers, which wait under an open job.
+  function toReady() {
+    flag({ fromInterview: false, hidden: false });
+    notify(`"${answer.question}" עברה לשאלות שחוזרות בכל ראיון`, () => flag({ fromInterview: true }));
   }
 
   return (
@@ -137,7 +143,9 @@ export function AnswerActs({
       <button className="ib" aria-label="עריכה" title="עריכה" onClick={() => editAnswer(answer.id)}>
         <Icon name="pen" />
       </button>
-      {answer.hidden ? (
+      {answer.fromInterview ? (
+        <button className="btn sm" disabled={pending} onClick={toReady}>לשאלות הקבועות שלי</button>
+      ) : answer.hidden ? (
         <button className="ib" aria-label="להציג שוב" title="להציג שוב" disabled={pending} onClick={() => flag({ hidden: false })}>
           <Icon name="eye" />
         </button>
