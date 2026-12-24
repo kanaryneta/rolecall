@@ -87,8 +87,7 @@ export function Interview({ jobs, jobId: startJob, addDescription, onClose }: {
     try {
       const result = await post("/api/interview/feedback", { jobId: jobId || null, kind, lang, turns: history });
       setFeedback(result.feedback);
-      setStage("done");
-      router.refresh(); // the questions are in the list now
+      setStage("done"); // the page gets the new questions on leaving, see leave()
     } catch (e) {
       setError((e as Error).message);
     }
@@ -103,9 +102,17 @@ export function Interview({ jobs, jobId: startJob, addDescription, onClose }: {
     else ask(history);
   }
 
+  // The page is refreshed only now, not when the feedback arrives: when a new
+  // version of the site went up meanwhile, a refresh loads the whole page
+  // again, and the feedback closed by itself a second later (24.12.2026).
+  // RefreshWhenStale waits for the same reason.
+  function leave() {
+    onClose();
+    if (stage !== "setup") router.refresh();
+  }
   // Leaving in the middle loses the conversation, so it asks first.
   function close() {
-    if (stage === "setup" || stage === "done" || answered === 0 || window.confirm("לצאת בלי משוב? השיחה לא תישמר.")) onClose();
+    if (stage === "setup" || stage === "done" || answered === 0 || window.confirm("לצאת בלי משוב? השיחה לא תישמר.")) leave();
   }
   // Esc closes it, unless the job's form is open over it.
   const onEscape = useEffectEvent(() => { if (!document.querySelector("dialog[open]")) close(); });
@@ -206,7 +213,7 @@ export function Interview({ jobs, jobId: startJob, addDescription, onClose }: {
         <div className="iv-done">
           <h2>המשוב על הראיון</h2>
           <FeedbackView feedback={feedback} />
-          <p className="warn">השאלות נוספו לרשימה בעמוד &quot;הכנה לראיון&quot;, ושם אפשר לסנן ולתרגל אותן.</p>
+          <p className="warn">השאלות נוספו ל&quot;שאלות מהראיונות&quot; בעמוד &quot;הכנה לראיון&quot;, ושם אפשר לסנן ולתרגל אותן.</p>
           <button className="btn pri" onClick={close}>סיום</button>
         </div>
       )}

@@ -288,17 +288,20 @@ enum AnswerLevel {
 // "תשובות מוכנות": an answer to a common interview question, written once.
 // The questions of the practice interviews join the same list.
 model Answer {
-  id        String       @id @default(cuid())
-  question  String
-  answer    String       @default("")
+  id            String       @id @default(cuid())
+  question      String
+  answer        String       @default("")
   // Starred answers come first. Hidden ones aren't shown on the jobs page,
   // but stay (on the interview-prep page, and to bring back).
-  starred   Boolean      @default(false)
-  hidden    Boolean      @default(false)
+  starred       Boolean      @default(false)
+  hidden        Boolean      @default(false)
   // Empty until it was asked in a practice interview or marked by hand.
-  level     AnswerLevel?
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
+  level         AnswerLevel?
+  // Added by a practice interview: in a list of its own on the interview-prep
+  // page, and not under an open job, until it's moved to the ready answers.
+  fromInterview Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)

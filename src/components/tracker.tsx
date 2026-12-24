@@ -28,7 +28,8 @@ import { Contacts } from "@/components/contacts";
 import { Cvs } from "@/components/cvs";
 import { Interview, PastInterviews } from "@/components/interview";
 import { InterviewerFace } from "@/components/interviewer-face";
-import { Answers, Lessons, WeekCalendar } from "@/components/sections";
+import { splitAnswers } from "@/lib/answers";
+import { Answers, Lessons, PracticeQuestions, WeekCalendar } from "@/components/sections";
 import { Icon, StatusPill } from "@/components/ui";
 import { Slide } from "@/components/slide";
 import { Attention, Numbers, WeeklyGoal } from "@/components/week-boxes";
@@ -326,7 +327,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
                   open, not under the list. */}
               {(openJob || openContact) && (
                 <ReadyAnswers
-                  answers={data.answers}
+                  answers={splitAnswers(data.answers).ready}
                   editAnswer={(id) => editItem("answer", id)}
                   notify={(text, undo) => setToast({ text, undo })}
                 />
@@ -368,6 +369,7 @@ export function Tracker({ data, account, greet, today }: { data: TrackerData; ac
               <button className="btn pri" onClick={() => setInterview({ jobId: null })}>להתחיל</button>
             </section>
             <section className="box"><Answers data={data} editItem={editItem} notify={(text, undo) => setToast({ text, undo })} /></section>
+            <PracticeQuestions data={data} editItem={editItem} notify={(text, undo) => setToast({ text, undo })} />
             <PastInterviews interviews={data.interviews} />
             <section className="box"><Lessons data={data} openJob={openJobById} /></section>
           </div>

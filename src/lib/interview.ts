@@ -186,14 +186,14 @@ export function readFeedback(raw: FeedbackWire, turns: Turn[], lang: Lang, exist
     return [{ question, answer: e.answer, level, missing: q.missing.trim(), better: q.better.trim(), same: existing[q.sameAs - 1] }];
   });
 
-  const add: { question: string; answer: string; level: AnswerLevel; hidden: boolean }[] = [];
+  const add: { question: string; answer: string; level: AnswerLevel; fromInterview: true }[] = [];
   const update: { id: string; level: AnswerLevel; answer?: string }[] = [];
   for (const { question, better, level, same } of items) {
     if (same) {
       if (!update.some((u) => u.id === same.id)) update.push({ id: same.id, level, ...(same.answer ? {} : { answer: better }) });
     } else if (!add.some((a) => a.question === question)) {
-      // Not under an open job until it's known: that list is for a real call.
-      add.push({ question, answer: better, level, hidden: level !== "KNOWN" });
+      // In a list of its own, apart from the answers written by hand.
+      add.push({ question, answer: better, level, fromInterview: true });
     }
   }
   const feedback: Feedback = {

@@ -395,7 +395,7 @@ export async function saveAnswer(id: string | null, input: unknown): Promise<Act
 export async function deleteAnswer(id: string) {
   const user = await requireUser();
   const where = { id: idSchema.parse(id), userId: user.id };
-  const answer = await prisma.answer.findFirst({ where, select: { id: true, question: true, answer: true, starred: true, hidden: true, level: true, createdAt: true } });
+  const answer = await prisma.answer.findFirst({ where, select: { id: true, question: true, answer: true, starred: true, hidden: true, level: true, fromInterview: true, createdAt: true } });
   await prisma.answer.deleteMany({ where });
   refreshPages();
   return answer ? { ...answer, createdAt: answer.createdAt.toISOString() } : null;
@@ -403,7 +403,7 @@ export async function deleteAnswer(id: string) {
 
 export type AnswerSnapshot = NonNullable<Awaited<ReturnType<typeof deleteAnswer>>>;
 
-const answerSnapshot = answerSchema.extend({ id: idSchema, starred: z.boolean(), hidden: z.boolean(), level: z.enum(LEVEL_VALUES).nullable(), createdAt: z.iso.datetime() });
+const answerSnapshot = answerSchema.extend({ id: idSchema, starred: z.boolean(), hidden: z.boolean(), level: z.enum(LEVEL_VALUES).nullable(), fromInterview: z.boolean(), createdAt: z.iso.datetime() });
 
 // "ביטול" after deleting: the same answer, in the same place in the order.
 export async function restoreAnswer(snapshot: AnswerSnapshot) {
@@ -414,22 +414,22 @@ export async function restoreAnswer(snapshot: AnswerSnapshot) {
   refreshPages();
 }
 
-// The star and "hide under an open job".
-export async function setAnswerFlags(id: string, flags: { starred?: boolean; hidden?: boolean }) {
+// The star, "hide under an open job", and moving a question from a practice
+// interview to the ready answers (and back).
+export async function setAnswerFlags(id: string, flags: { starred?: boolean; hidden?: boolean; fromInterview?: boolean }) {
   const user = await requireUser();
-  const data = z.object({ starred: z.boolean().optional(), hidden: z.boolean().optional() }).strict().parse(flags);
+  const data = z.object({ starred: z.boolean().optional(), hidden: z.boolean().optional(), fromInterview: z.boolean().optional() }).strict().parse(flags);
   await prisma.answer.updateMany({ where: { id: idSchema.parse(id), userId: user.id }, data });
   refreshPages();
 }
 
-// "הצלחתי / חצי / לא ידעתי" on a question; null takes the mark off. One that
-// is known now also shows under an open job, ready for a real call.
+// "הצלחתי / חצי / לא ידעתי" on a question; null takes the mark off.
 export async function setAnswerLevel(id: string, level: AnswerLevel | null) {
   const user = await requireUser();
   const value = z.enum(LEVEL_VALUES).nullable().parse(level);
   await prisma.answer.updateMany({
     where: { id: idSchema.parse(id), userId: user.id },
-    data: { level: value, ...(value === "KNOWN" ? { hidden: false } : {}) },
+    data: { level: value },
   });
   refreshPages();
 }

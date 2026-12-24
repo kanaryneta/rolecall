@@ -9,9 +9,14 @@ export function orderAnswers(answers: AnswerView[]) {
   return { shown: ordered.filter((a) => !a.hidden), hidden: ordered.filter((a) => a.hidden) };
 }
 
+// The answers written by hand, and the questions practice interviews added:
+// two lists on the "הכנה לראיון" page. Only the first is under an open job.
+export function splitAnswers(answers: AnswerView[]) {
+  return { ready: answers.filter((a) => !a.fromInterview), practice: answers.filter((a) => a.fromInterview) };
+}
+
 // The filter on the "הכנה לראיון" page: how many questions have each level,
-// and the ones of the level chosen. Hidden ones too: a question that isn't
-// known yet is hidden under an open job, and here is where it's practiced.
+// and the ones of the level chosen. Ones hidden under an open job too.
 export type LevelFilter = AnswerLevel | "all";
 
 export function filterByLevel(answers: AnswerView[], filter: LevelFilter) {
